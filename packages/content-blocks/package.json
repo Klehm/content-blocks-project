@@ -17,7 +17,7 @@
     },
     "devDependencies": {
         "@hotwired/stimulus": "^3.2.0",
-        "@playwright/test": "^1.52.0",
+        "@playwright/test": "^1.65.2",
         "jsdom": "^26.1.0",
         "vitest": "^3.2.1"
     }
