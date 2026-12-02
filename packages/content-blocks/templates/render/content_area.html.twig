@@ -29,13 +29,17 @@
 {% set structure = structure ?? { sections: 'editable', columns: true } %}
 {# The empty-state class is a builder affordance ("nothing here yet, add a
    section"), so it follows the chrome rather than the mode. #}
-<div class="cb-content-area{% if chrome and isEmpty %} cb-content-area--empty{% endif %}{% if ordered ?? false %} cb-content-area--ordered{% endif %}"{% if isPreview %} data-cb-preview="1"{% endif %}{% if chrome %} data-cb-sections="{{ structure.sections }}"{% endif %}>
+<div class="cb-content-area{% if chrome and isEmpty %} cb-content-area--empty{% endif %}{% if ordered ?? false %} cb-content-area--ordered{% endif %}{% if gutter ?? null %} cb-content-area--gutter{% endif %}"{% if gutter ?? null %} style="--cb-gutter-default:{{ gutter }}"{% endif %}{% if isPreview %} data-cb-preview="1"{% endif %}{% if chrome %} data-cb-sections="{{ structure.sections }}"{% endif %}>
 {% for section in visibleSections %}
     {{ include('@ContentBlocks/render/section.html.twig', { section: section, isPreview: isPreview, chrome: chrome, handle: structure.sections != 'hidden' }, with_context = false) }}
 {% endfor %}
 {# Always in the builder, where a section can turn into a slider in place. #}
 {% if chrome or visibleSections|filter(s => s.slider ?? null) is not empty %}
     <script type="module" src="{{ cb_asset_path('slider') }}"></script>
+{% endif %}
+{# Opens a tab or panel from the URL; the builder has no URL to follow. #}
+{% if not chrome and visibleSections|filter(s => 'tabs' in (s.displays ?? {}) or 'accordion' in (s.displays ?? {})) is not empty %}
+    <script type="module" src="{{ cb_asset_path('panels') }}"></script>
 {% endif %}
 {% if chrome and structure.sections == 'hidden' and isEmpty %}
     {# Blocks only: the section the first block needs is the server's to add. #}

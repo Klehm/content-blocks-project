@@ -38,7 +38,7 @@
     <figure class="cb-kit-gallery__item">
         {# An image without alt text would leave the link with no name. #}
         {% set name = item.alt|default('')|trim is empty ? (item.caption|default('')|trim ?: 'cb_kit.front.linked_image'|trans({'%url%': link}, 'content_blocks_kit')) : null %}
-        {% if link is not empty %}<a href="{{ link }}"{% if name %} aria-label="{{ name }}"{% endif %}>{% endif %}
+        {% if link is not empty %}<a href="{{ link }}"{% if item.newTab|default(false) %} target="_blank" rel="noopener noreferrer"{% endif %}{% if name %} aria-label="{{ name }}"{% endif %}>{% endif %}
         <img class="cb-kit-gallery__img" src="{{ img.src }}" alt="{{ item.alt|default('') }}"{{ cb_lang(item, 'alt') }}
              {%- if img.srcset %} srcset="{{ img.srcset }}"{% endif %}{% if img.sizes %} sizes="{{ img.sizes }}"{% endif %} loading="lazy" decoding="async">
         {% if link is not empty %}</a>{% endif %}

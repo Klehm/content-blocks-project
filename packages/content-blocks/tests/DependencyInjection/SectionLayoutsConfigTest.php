@@ -102,6 +102,31 @@ final class SectionLayoutsConfigTest extends TestCase
         ]]);
     }
 
+    public function testATypoOfTheAnchorIsRefused(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('did you mean "anchor"');
+
+        $this->build(['section' => ['initial_settings' => ['anchr' => 'top']]]);
+    }
+
+    public function testTheGutterIsAParameterAndNullByDefault(): void
+    {
+        $this->assertNull($this->build([])->getParameter('content_blocks.section.gutter'));
+        $this->assertSame(
+            'clamp(1rem, 4vw, 2rem)',
+            $this->build(['section' => ['gutter' => 'clamp(1rem, 4vw, 2rem)']])
+                ->getParameter('content_blocks.section.gutter'),
+        );
+    }
+
+    public function testAGutterThatCouldEndTheRuleIsRefused(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->build(['section' => ['gutter' => '1rem; color: red']]);
+    }
+
     /** Core keys stay typed: a wrong value still fails at cache:clear. */
     public function testACoreKeyIsStillValidated(): void
     {

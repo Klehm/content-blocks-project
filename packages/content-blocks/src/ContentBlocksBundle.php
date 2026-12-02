@@ -58,6 +58,14 @@ final class ContentBlocksBundle extends AbstractBundle
                             ->min(1)
                             ->defaultValue(1320)
                         ->end()
+                        ->scalarNode('gutter')
+                            ->info('Inline padding of every section, a CSS length (e.g. 1rem or clamp(1rem, 4vw, 2rem)). Null keeps none. A host overrides it per viewport with --cb-section-gutter.')
+                            ->defaultNull()
+                            ->validate()
+                                ->ifTrue(static fn (mixed $v): bool => !\is_string($v) || !Section\SectionGutter::isValid($v))
+                                ->thenInvalid('content_blocks.section.gutter must be a CSS length, got %s.')
+                            ->end()
+                        ->end()
                         ->arrayNode('layouts')
                             ->info('Column layouts offered by the add-section buttons, keyed by name and merged over the built-in full, two_cols and three_cols. Column spans are on a 12-unit grid; `name: false` hides a layout.')
                             ->useAttributeAsKey('name')
@@ -298,6 +306,7 @@ final class ContentBlocksBundle extends AbstractBundle
             ->ignoreExtraKeys(false)
             ->children()
                 ->scalarNode('classes')->end()
+                ->scalarNode('anchor')->end()
                 ->enumNode('display')->values(Section\SectionDisplay::ALL)->end()
                 ->enumNode('displayTablet')->values(Section\SectionDisplay::ALL)->end()
                 ->enumNode('displayMobile')->values(Section\SectionDisplay::ALL)->end()
@@ -311,6 +320,7 @@ final class ContentBlocksBundle extends AbstractBundle
                 ->enumNode('sliderControls')->values(Section\SectionDisplay::CONTROLS)->end()
                 ->integerNode('sliderAutoplay')->min(0)->max(Section\SectionDisplay::MAX_AUTOPLAY)->end()
                 ->booleanNode('sliderLoop')->end()
+                ->booleanNode('sliderPeek')->end()
                 ->enumNode('widthMode')->values(['full', 'centered'])->end()
                 ->integerNode('maxWidth')->min(1)->end()
                 ->scalarNode('columnWidths')->end()
@@ -339,6 +349,10 @@ final class ContentBlocksBundle extends AbstractBundle
             $core = array_keys($node->getChildNodeDefinitions());
             foreach (array_diff(array_keys($value), $core) as $key) {
                 foreach ($core as $known) {
+                    // `anchorId` extends `anchor`: a host's own key, no typo.
+                    if (str_starts_with(strtolower((string) $key), strtolower($known))) {
+                        continue;
+                    }
                     $distance = levenshtein(strtolower((string) $key), strtolower($known));
                     if ($distance > 0 && $distance <= (\strlen($known) > 4 ? 2 : 1)) {
                         throw new \InvalidArgumentException(sprintf('Unknown key "%s": did you mean "%s"?', $key, $known));
@@ -440,6 +454,7 @@ final class ContentBlocksBundle extends AbstractBundle
             ->set('content_blocks.css_layer', $config['css_layer'])
             ->set('content_blocks.section.default_width_mode', $config['section']['default_width_mode'])
             ->set('content_blocks.section.default_max_width', $config['section']['default_max_width'])
+            ->set('content_blocks.section.gutter', $config['section']['gutter'])
             ->set('content_blocks.section.initial_settings', $config['section']['initial_settings'] ?? [])
             ->set('content_blocks.section.layouts', Section\SectionLayoutRegistry::resolve($config['section']['layouts'] ?? []))
             ->set('content_blocks.picker.categories', BlockType\BlockCategoryRegistry::resolve($config['picker']['categories']))

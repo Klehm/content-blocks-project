@@ -17,6 +17,7 @@ use ContentBlocks\Rendering\RenderMode;
 use ContentBlocks\Rendering\RenderTree;
 use ContentBlocks\Rendering\ViewportOrder;
 use ContentBlocks\Section\ColumnSettings;
+use ContentBlocks\Section\SectionAnchor;
 use ContentBlocks\Section\SectionDisplay;
 use ContentBlocks\Section\SectionSettingsDefaults;
 use ContentBlocks\Section\SectionStyleRegistry;
@@ -229,12 +230,16 @@ final class ContentAreaNormalizer implements ContentAreaNormalizerInterface
         return [
             'id' => $section->getId(),
             'layout' => $section->getLayout(),
+            'anchor' => SectionAnchor::fromSettings($settings),
             'display' => $displays,
             'accordion' => \in_array(SectionDisplay::ACCORDION, $displays, true)
                 ? SectionDisplay::accordionOptions($settings)
                 : null,
             'slider' => \in_array(SectionDisplay::SLIDER, $displays, true)
-                ? SectionDisplay::sliderOptions($settings) + ['perView' => SectionDisplay::perView($settings)]
+                ? SectionDisplay::sliderOptions($settings) + [
+                    'perView' => SectionDisplay::perView($settings),
+                    'peek' => ($settings[SectionDisplay::SLIDER_PEEK] ?? false) === true,
+                ]
                 : null,
             'order' => self::order($node['order']),
             'settings' => $settings,

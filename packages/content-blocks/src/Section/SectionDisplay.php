@@ -32,6 +32,8 @@ final class SectionDisplay
     public const SLIDER_CONTROLS = 'sliderControls';
     public const SLIDER_AUTOPLAY = 'sliderAutoplay';
     public const SLIDER_LOOP = 'sliderLoop';
+    /** Shows a sliver of the next slide. */
+    public const SLIDER_PEEK = 'sliderPeek';
     public const CONTROLS = ['both', 'arrows', 'dots', 'none'];
     public const MAX_PER_VIEW = 6;
     public const MAX_AUTOPLAY = 60;

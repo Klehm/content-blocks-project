@@ -7,9 +7,9 @@
 
 .cb-section--styled {
     padding-top: var(--cb-s-pad-d-t, 0);
-    padding-right: var(--cb-s-pad-d-r, 0);
+    padding-right: var(--cb-s-pad-d-r, var(--cb-s-gutter, 0));
     padding-bottom: var(--cb-s-pad-d-b, 0);
-    padding-left: var(--cb-s-pad-d-l, 0);
+    padding-left: var(--cb-s-pad-d-l, var(--cb-s-gutter, 0));
     margin-top: var(--cb-s-mar-d-t, 0);
     margin-right: var(--cb-s-mar-d-r, 0);
     margin-bottom: var(--cb-s-mar-d-b, 0);
@@ -60,9 +60,9 @@
 @media (max-width: 991px) {
     .cb-section--styled {
         padding-top: var(--cb-s-pad-t-t, var(--cb-s-pad-d-t, 0));
-        padding-right: var(--cb-s-pad-t-r, var(--cb-s-pad-d-r, 0));
+        padding-right: var(--cb-s-pad-t-r, var(--cb-s-pad-d-r, var(--cb-s-gutter, 0)));
         padding-bottom: var(--cb-s-pad-t-b, var(--cb-s-pad-d-b, 0));
-        padding-left: var(--cb-s-pad-t-l, var(--cb-s-pad-d-l, 0));
+        padding-left: var(--cb-s-pad-t-l, var(--cb-s-pad-d-l, var(--cb-s-gutter, 0)));
         margin-top: var(--cb-s-mar-t-t, var(--cb-s-mar-d-t, 0));
         margin-right: var(--cb-s-mar-t-r, var(--cb-s-mar-d-r, 0));
         margin-bottom: var(--cb-s-mar-t-b, var(--cb-s-mar-d-b, 0));
@@ -78,9 +78,9 @@
 @media (max-width: 575px) {
     .cb-section--styled {
         padding-top:    var(--cb-s-pad-m-t, var(--cb-s-pad-t-t, var(--cb-s-pad-d-t, 0)));
-        padding-right:  var(--cb-s-pad-m-r, var(--cb-s-pad-t-r, var(--cb-s-pad-d-r, 0)));
+        padding-right:  var(--cb-s-pad-m-r, var(--cb-s-pad-t-r, var(--cb-s-pad-d-r, var(--cb-s-gutter, 0))));
         padding-bottom: var(--cb-s-pad-m-b, var(--cb-s-pad-t-b, var(--cb-s-pad-d-b, 0)));
-        padding-left:   var(--cb-s-pad-m-l, var(--cb-s-pad-t-l, var(--cb-s-pad-d-l, 0)));
+        padding-left:   var(--cb-s-pad-m-l, var(--cb-s-pad-t-l, var(--cb-s-pad-d-l, var(--cb-s-gutter, 0))));
         margin-top:    var(--cb-s-mar-m-t, var(--cb-s-mar-t-t, var(--cb-s-mar-d-t, 0)));
         margin-right:  var(--cb-s-mar-m-r, var(--cb-s-mar-t-r, var(--cb-s-mar-d-r, 0)));
         margin-bottom: var(--cb-s-mar-m-b, var(--cb-s-mar-t-b, var(--cb-s-mar-d-b, 0)));

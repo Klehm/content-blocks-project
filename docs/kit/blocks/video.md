@@ -63,6 +63,7 @@ Rendered markup: `.cb-kit-video` (a `<figure>`), `.cb-kit-video__player` on the 
 ## Notes
 
 - Uploads need `video/mp4` and/or `video/webm` added to `content_blocks.upload.allowed_mime_types`: they are not in the default list.
+- A YouTube or Vimeo page pasted as the file is refused, with a message naming the `embed` block.
 - Autoplay is always muted, since browsers refuse unmuted autoplay, and a video without autoplay always shows its controls, since it could not be started otherwise.
 - The poster goes through [`ImageUrlResolverInterface`](../../guide/host-services.md#imageurlresolverinterface-responsive-images).
 - Captions are a WebVTT file given by path or URL, rendered as a default `<track kind="captions">`. The file must be served as `text/vtt`. Both the file and its language are translatable, so each language can point at its own file.

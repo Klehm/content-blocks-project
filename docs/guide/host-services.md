@@ -285,6 +285,34 @@ parameters:
 
 Like `maxWidth`, this drives the form radio pre-selection (`SectionSettingsType`), the defaults provider (`CoreSectionDefaults`), and the render fallback (`BuiltInSectionDecorator`) in lock-step.
 
+### Section gutter
+
+Out of the box a section has no inline padding, so in full width its content
+touches the edges of the screen. Set one gutter for every section:
+
+```yaml
+# config/packages/content_blocks.yaml
+content_blocks:
+    section:
+        gutter: 'clamp(1rem, 4vw, 2rem)'   # any CSS length; null (default) = none
+```
+
+The area gets `cb-content-area--gutter`, and each section an inline padding of
+that size. A section whose own padding is set in its *Style* tab keeps it, side
+by side: the gutter is only what an unset side falls back on. The background
+still spans the full width, and a centered section caps its row inside the
+gutter. To change it per screen, set `--cb-section-gutter` in your CSS, which
+wins over the configured value:
+
+```css
+@media (max-width: 540px) {
+    .cb-content-area { --cb-section-gutter: 0.75rem; }
+}
+```
+
+Off by default because it changes the public page of a site that already
+spaces its sections itself.
+
 ### Initial settings of a new section
 
 A default only reaches what the render falls back on — width mode and max width
@@ -421,6 +449,26 @@ Its custom properties and classes:
 A style preset may carry `display: tabs` or `display: accordion` in its
 `settings`, like any other section setting.
 
+### Section anchors and links to a tab
+
+The **Anchor** field (*Advanced* panel, setting `anchor`) gives a section its
+`id`, so `/page#pricing` scrolls to it. A pasted `#` is dropped and spaces become
+dashes on save; what is left must be a letter followed by letters, digits, `-`
+or `_` (64 at most), or the sidebar refuses it. The render checks again, since
+an import or a preset never meets the form. Two sections with the same anchor
+(a duplicate keeps it) both render, but only the first one in the page gets the
+`id`.
+
+A tab or an accordion panel opens from the URL: `#pricing-2` opens the second
+panel of the section anchored `pricing`, counting from 1. A panel's own id
+(`#cb-tabs-12-1-panel`), or the id of anything inside a closed panel, works too.
+A small script does it, linked only by a public page with tabs or an accordion
+(`content_blocks_asset_panels`, a public route like the slider's); it also
+follows a later change of the hash. An element whose own id is `pricing-2`
+wins over the panel rule.
+
+The headless tree carries the anchor as `sections[].anchor`.
+
 ### Display per viewport
 
 *Display* has the same desktop / tablet / mobile switch as the spacing fields.
@@ -459,6 +507,9 @@ sidebar sets:
   hover and keyboard focus, stops in a hidden tab, and never runs for visitors
   who ask for reduced motion, nor in the builder.
 - **Arrows loop back** (`sliderLoop`): the last slide's arrow goes to the first.
+- **Show a glimpse of the next slide** (`sliderPeek`): the slides narrow so
+  the start of the next one shows at the edge, a hint that the row scrolls.
+  The sliver is `--cb-slide-peek` (default `12%` of the row) plus a gap.
 
 The arrows, dots and ARIA roles come from a small script the page loads only
 when a section needs it (`content_blocks_asset_slider`, a public route like the
@@ -499,7 +550,8 @@ and keep any other key as it is: a field you added to the section form with a
 type extension (see [Add a section field](./recipes/add-section-field.md)) can
 be preset too, at the top level or under `styling`. A key one or two letters
 away from a core key is refused at `cache:clear` as a typo
-(`widthMod` → *did you mean "widthMode"?*). Custom keys also travel with the
+(`widthMod` → *did you mean "widthMode"?*), unless it extends that key:
+`anchorId` stays yours. Custom keys also travel with the
 section through duplicate, copy/paste, section templates and export/import.
 
 ### Adding (or overriding) defaults via a provider

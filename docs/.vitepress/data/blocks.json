@@ -117,10 +117,13 @@
             "customWidth": 600,
             "customHeightAuto": true,
             "customHeight": 400,
+            "customHeightTablet": null,
+            "customHeightMobile": null,
             "ratio": "auto",
             "fit": "cover",
             "align": "center",
             "url": "",
+            "newTab": false,
             "caption": "",
             "borderRadius": {
                 "linked": true
@@ -172,7 +175,8 @@
                     "src": "",
                     "alt": "",
                     "caption": "",
-                    "url": ""
+                    "url": "",
+                    "newTab": false
                 }
             ]
         }
@@ -306,7 +310,8 @@
                     "title": "Card title",
                     "content": "Card text",
                     "url": "",
-                    "buttonText": ""
+                    "buttonText": "",
+                    "newTab": false
                 }
             ]
         }

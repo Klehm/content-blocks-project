@@ -13,6 +13,7 @@ use ContentBlocks\Form\Type\Styling\BoxSpacingType;
 use ContentBlocks\Kit\Security\SafeLinkConstraint;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\RangeType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
@@ -99,7 +100,19 @@ class ImageBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
                 'required' => false,
                 'row_attr' => ['data-cb-condition' => 'size:custom;customHeightAuto:false'],
                 'attr' => ['min' => 16, 'max' => 1920, 'step' => 10],
-            ])
+            ]);
+        // Blank inherits the wider viewport's height.
+        foreach (['customHeightTablet' => 'tablet', 'customHeightMobile' => 'mobile'] as $name => $viewport) {
+            $builder->add($name, IntegerType::class, [
+                'label' => 'cb_kit.block.image.field.height_' . $viewport,
+                'translation_domain' => 'content_blocks_kit',
+                'required' => false,
+                'row_attr' => ['data-cb-condition' => 'size:custom;customHeightAuto:false'],
+                'attr' => ['min' => 16, 'max' => 1920, 'placeholder' => 'cb_kit.block.image.field.height_inherit'],
+                'constraints' => [new Assert\Range(min: 16, max: 1920)],
+            ]);
+        }
+        $builder
             // Ignored under a fixed custom height, which already pins the box.
             ->add('ratio', ChoiceType::class, [
                 'label' => 'cb_kit.block.image.field.ratio',
@@ -126,6 +139,12 @@ class ImageBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
                 'required' => false,
                 'default_protocol' => null,
                 'constraints' => [new Assert\Length(max: 1024), new SafeLinkConstraint()],
+            ])
+            ->add('newTab', CheckboxType::class, [
+                'label' => 'cb_kit.block.button.field.new_tab',
+                'translation_domain' => 'content_blocks_kit',
+                'required' => false,
+                'row_attr' => ['data-cb-condition' => 'url'],
             ])
             ->add('caption', TextType::class, [
                 'cb_translatable' => true,
@@ -176,10 +195,13 @@ class ImageBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
             'customWidth' => 600,
             'customHeightAuto' => true,
             'customHeight' => 400,
+            'customHeightTablet' => null,
+            'customHeightMobile' => null,
             'ratio' => 'auto',
             'fit' => 'cover',
             'align' => 'center',
             'url' => '',
+            'newTab' => false,
             'caption' => '',
             'borderRadius' => ['linked' => true],
         ];

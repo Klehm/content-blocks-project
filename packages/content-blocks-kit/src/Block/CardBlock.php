@@ -113,7 +113,7 @@ class CardBlock extends AbstractKitBlock implements BlockPreviewHintInterface, B
             'layout' => 'grid',
             'columns' => 3,
             'items' => [
-                ['src' => '', 'title' => 'Card title', 'content' => 'Card text', 'url' => '', 'buttonText' => ''],
+                ['src' => '', 'title' => 'Card title', 'content' => 'Card text', 'url' => '', 'buttonText' => '', 'newTab' => false],
             ],
         ];
     }

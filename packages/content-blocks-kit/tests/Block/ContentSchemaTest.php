@@ -92,7 +92,7 @@ final class ContentSchemaTest extends TestCase
     {
         $item = $this->defs()['block.card']['properties']['data']['properties']['items']['items'];
 
-        $this->assertSame(['src', 'title', 'content', 'url', 'buttonText'], array_keys($item['properties']));
+        $this->assertSame(['src', 'title', 'content', 'url', 'buttonText', 'newTab'], array_keys($item['properties']));
         $this->assertStringContainsString('never invent', $item['properties']['src']['description']);
     }
 

@@ -19,6 +19,15 @@
     width: 100%;
 }
 
+/* Gutter (`section.gutter`), the host's --cb-section-gutter first. A styled
+   section takes it as its padding fallback instead (styling.css). */
+.cb-content-area--gutter > .cb-section {
+    --cb-s-gutter: var(--cb-section-gutter, var(--cb-gutter-default));
+}
+.cb-content-area--gutter > .cb-section:not(.cb-section--styled) {
+    padding-inline: var(--cb-s-gutter);
+}
+
 /* Caps the inner row, NOT the <section>, so the background still spans
    the viewport. See docs/internals/rendering.md */
 .cb-section--centered > .cb-row,
@@ -393,6 +402,11 @@
     }
 }
 
+/* Peek: the slides leave room for a sliver of the next one, and its gap. */
+.cb-section--slider-peek > .cb-row {
+    --cb-slide-peek-w: calc(var(--cb-slide-peek, 12%) + var(--cb-slide-gap));
+}
+
 .cb-section--display-slider:not(.cb-section--responsive) > .cb-row {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -400,7 +414,7 @@
     overscroll-behavior-x: contain;
 }
 .cb-section--display-slider:not(.cb-section--responsive) > .cb-row > .cb-col {
-    flex: 0 0 calc((100% - (var(--cb-slide-n) - 1) * var(--cb-slide-gap)) / var(--cb-slide-n));
+    flex: 0 0 calc((100% - (var(--cb-slide-n) - 1) * var(--cb-slide-gap) - var(--cb-slide-peek-w, 0px)) / var(--cb-slide-n));
     scroll-snap-align: start;
 }
 .cb-section--display-slider:not(.cb-section--responsive) > .cb-slider__controls {
@@ -415,7 +429,7 @@
         overscroll-behavior-x: contain;
     }
     .cb-section--responsive.cb-section--display-slider > .cb-row > .cb-col {
-        flex: 0 0 calc((100% - (var(--cb-slide-n) - 1) * var(--cb-slide-gap)) / var(--cb-slide-n));
+        flex: 0 0 calc((100% - (var(--cb-slide-n) - 1) * var(--cb-slide-gap) - var(--cb-slide-peek-w, 0px)) / var(--cb-slide-n));
         scroll-snap-align: start;
     }
     .cb-section--responsive.cb-section--display-slider > .cb-slider__controls {
@@ -431,7 +445,7 @@
         overscroll-behavior-x: contain;
     }
     .cb-section--t-slider > .cb-row > .cb-col {
-        flex: 0 0 calc((100% - (var(--cb-slide-n) - 1) * var(--cb-slide-gap)) / var(--cb-slide-n));
+        flex: 0 0 calc((100% - (var(--cb-slide-n) - 1) * var(--cb-slide-gap) - var(--cb-slide-peek-w, 0px)) / var(--cb-slide-n));
         scroll-snap-align: start;
     }
     .cb-section--t-slider > .cb-slider__controls {
@@ -447,7 +461,7 @@
         overscroll-behavior-x: contain;
     }
     .cb-section--m-slider > .cb-row > .cb-col {
-        flex: 0 0 calc((100% - (var(--cb-slide-n) - 1) * var(--cb-slide-gap)) / var(--cb-slide-n));
+        flex: 0 0 calc((100% - (var(--cb-slide-n) - 1) * var(--cb-slide-gap) - var(--cb-slide-peek-w, 0px)) / var(--cb-slide-n));
         scroll-snap-align: start;
     }
     .cb-section--m-slider > .cb-slider__controls {

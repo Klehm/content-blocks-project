@@ -55,6 +55,23 @@ final class GalleryCardImageSeamTest extends TestCase
         $this->assertStringContainsString('srcset="/hero.jpg 800w"', $html);
     }
 
+    public function testACardButtonAndAGalleryLinkMayOpenInANewTab(): void
+    {
+        $card = $this->render('card', ['items' => [
+            ['title' => 'A', 'url' => '/a', 'buttonText' => 'Go', 'newTab' => true],
+            ['title' => 'B', 'url' => '/b', 'buttonText' => 'Go'],
+        ]]);
+        $gallery = $this->render('gallery', ['items' => [
+            ['src' => '/a.jpg', 'alt' => 'A', 'url' => '/a', 'newTab' => true],
+            ['src' => '/b.jpg', 'alt' => 'B', 'url' => '/b'],
+        ]]);
+
+        foreach ([$card, $gallery] as $html) {
+            $this->assertSame(1, substr_count($html, 'target="_blank" rel="noopener noreferrer"'));
+            $this->assertMatchesRegularExpression('#href="/a"\s*target="_blank"#', $html);
+        }
+    }
+
     #[DataProvider('imageBearingBlocks')]
     public function testPassthroughKeepsTodaysMarkup(string $block): void
     {

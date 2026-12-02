@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A preset or initial-settings key that extends a core key is the host's**,
+  not a typo: `anchorId` is kept, where the new `anchor` would have made it
+  one, and refused at `cache:clear`. A key one or two letters off (`anchr`) is
+  still refused.
+
 - **An edit in the sidebar costs one request, and the preview follows at
   once.** A block or section save now returns the saved element's preview
   markup, which the builder swaps in straight away. Before, it waited 500 ms
@@ -43,6 +48,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A section can have an anchor**, its `id`, set in the sidebar's *Advanced*
+  panel (`anchor` setting, allowed in presets): `/page#pricing` scrolls to it.
+  A pasted `#` is dropped and spaces become dashes; anything that cannot be an
+  id is refused, and checked again at render. Two sections with the same
+  anchor both render, the first keeps the `id`. Also `sections[].anchor` in
+  the headless tree.
+- **A tab or an accordion panel opens from the URL**: `#pricing-2` opens the
+  second panel of the section anchored `pricing`, and a panel's own id or
+  anything inside a closed panel works too. A small script,
+  `content_blocks_asset_panels` (public route), is linked only by a public
+  page with tabs or an accordion.
+- **A slider can show a glimpse of the next slide** (`sliderPeek`, *Show a
+  glimpse of the next slide*): the slides narrow so the start of the next one
+  shows at the edge. `--cb-slide-peek` sets the sliver (12% of the row).
+  `slider.peek` in the headless tree.
+- **A gutter for every section**, `content_blocks.section.gutter` (a CSS
+  length, `null` by default): an inline padding on each section, which a
+  section's own left or right padding still overrides. `--cb-section-gutter`
+  overrides it from the host's CSS, per screen. Off by default, since it moves
+  the public page of a site that spaces its sections itself.
 - **A block can follow the blocks it reads, without reloading the preview.**
   A total under a product list used to keep its old figure after an edit, or
   cost a full reload on every keystroke. A block type implementing

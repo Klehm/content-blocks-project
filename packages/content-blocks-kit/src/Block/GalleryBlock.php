@@ -129,7 +129,7 @@ class GalleryBlock extends AbstractKitBlock implements BlockPreviewHintInterface
             'fit' => 'cover',
             'borderRadius' => ['linked' => true],
             'items' => [
-                ['src' => '', 'alt' => '', 'caption' => '', 'url' => ''],
+                ['src' => '', 'alt' => '', 'caption' => '', 'url' => '', 'newTab' => false],
             ],
         ];
     }

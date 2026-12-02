@@ -11,12 +11,14 @@ use ContentBlocks\BlockType\BlockPurposeInterface;
 use ContentBlocks\Form\Type\ImageUploadType;
 use ContentBlocks\Form\Type\VideoUploadType;
 use ContentBlocks\Kit\Security\SafeLinkConstraint;
+use ContentBlocks\Kit\Twig\EmbedExtension;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
@@ -60,6 +62,9 @@ class VideoBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
                 'label' => 'cb_kit.block.video.field.file',
                 'translation_domain' => 'content_blocks_kit',
                 'help' => 'cb_kit.block.video.file_help',
+                'constraints' => [new Assert\Callback(self::refuseEmbedUrl(...))],
+                // On the field, not the form: the other fields still save.
+                'error_bubbling' => false,
             ])
             ->add('poster', ImageUploadType::class, [
                 'cb_translatable' => true,
@@ -181,5 +186,18 @@ class VideoBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
     public function supportsPreviewHotReload(): bool
     {
         return true;
+    }
+
+    /** A YouTube or Vimeo page is not a file: say which block plays it. */
+    public static function refuseEmbedUrl(mixed $value, ExecutionContextInterface $context): void
+    {
+        if (!\is_string($value) || !str_contains($value, '/')) {
+            return;
+        }
+        if ((new EmbedExtension())->buildEmbedUrl($value) !== null) {
+            $context->buildViolation('cb_kit.block.video.embed_url')
+                ->setTranslationDomain('content_blocks_kit')
+                ->addViolation();
+        }
     }
 }

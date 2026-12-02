@@ -631,6 +631,12 @@
             oldEl.removeAttribute('style');
         }
         if (wasOutlined) oldEl.classList.add('cb-overlay-outline');
+        const id = newEl.getAttribute('id');
+        if (id !== null) {
+            oldEl.setAttribute('id', id);
+        } else {
+            oldEl.removeAttribute('id');
+        }
         // slider.js watches the attribute and rebuilds its controls.
         const slider = newEl.getAttribute('data-cb-slider');
         if (slider !== null) {

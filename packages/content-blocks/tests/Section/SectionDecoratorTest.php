@@ -96,6 +96,30 @@ final class SectionDecoratorTest extends TestCase
         $this->assertSame(['cb-section--display-tabs'], $tabs->classes);
     }
 
+    public function testAnAnchorBecomesTheSectionId(): void
+    {
+        $decorator = new BuiltInSectionDecorator(new SectionStyleRegistry([]));
+
+        $this->assertSame(['id' => 'faq'], $decorator->decorate(['anchor' => 'faq'], new Section())->attributes);
+        $this->assertSame([], $decorator->decorate(['anchor' => 'f aq"'], new Section())->attributes);
+        $this->assertSame([], $decorator->decorate([], new Section())->attributes);
+    }
+
+    public function testThePeekOnlyMarksASlider(): void
+    {
+        $decorator = new BuiltInSectionDecorator(new SectionStyleRegistry([]));
+
+        $slider = $decorator->decorate(['display' => 'slider', 'sliderPeek' => true], new Section());
+        $mobile = $decorator->decorate(['displayMobile' => 'slider', 'sliderPeek' => true], new Section());
+        $grid = $decorator->decorate(['sliderPeek' => true], new Section());
+        $off = $decorator->decorate(['display' => 'slider'], new Section());
+
+        $this->assertContains('cb-section--slider-peek', $slider->classes);
+        $this->assertContains('cb-section--slider-peek', $mobile->classes);
+        $this->assertNotContains('cb-section--slider-peek', $grid->classes);
+        $this->assertSame(['cb-section--display-slider'], $off->classes);
+    }
+
     public function testASectionThatChangesNamesEveryViewportResolved(): void
     {
         $decorator = new BuiltInSectionDecorator(new SectionStyleRegistry([]));
