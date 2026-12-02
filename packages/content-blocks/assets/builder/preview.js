@@ -237,13 +237,14 @@ export default class Preview {
             return;
         }
         const id = parseInt(blockId, 10);
-        const html = this._takePreviewMarkup('block', id);
-        if (html === null) {
+        const markup = this._takePreviewMarkup('block', id);
+        if (markup === null) {
             this._scheduleBlockRefresh(id);
             return;
         }
         clearTimeout(this._reloadTimer);
-        this._swapBlock(id, html);
+        this._swapBlock(id, markup.html);
+        this._swapDependents(markup);
     }
 
     _onSectionSaved(event) {
@@ -259,13 +260,13 @@ export default class Preview {
             return;
         }
         const id = parseInt(sectionId, 10);
-        const html = this._takePreviewMarkup('section', id);
-        if (html === null) {
+        const markup = this._takePreviewMarkup('section', id);
+        if (markup === null) {
             this._scheduleSectionRefresh(id);
             return;
         }
         clearTimeout(this._reloadTimer);
-        this._patchSection(id, html);
+        this._patchSection(id, markup.html);
     }
 
     /**
@@ -279,15 +280,34 @@ export default class Preview {
         const kind = event.type === 'cb:section:preview' ? 'section' : 'block';
         const id = Number(kind === 'section' ? detail.sectionId : detail.blockId);
         if (!id || typeof detail.html !== 'string') return;
-        this._previewMarkup = { kind, id, html: detail.html };
+        this._previewMarkup = { ...detail, kind, id };
     }
 
-    /** The markup the last save shipped for this node, at most once. */
+    /** What the last save shipped for this node, at most once. */
     _takePreviewMarkup(kind, id) {
         const markup = this._previewMarkup;
         this._previewMarkup = null;
 
-        return markup && markup.kind === kind && markup.id === id ? markup.html : null;
+        return markup && markup.kind === kind && markup.id === id ? markup : null;
+    }
+
+    /**
+     * The blocks that read the one an action changed, re-rendered by the
+     * server in the same response. One it could not swap: a full reload.
+     *
+     * @see docs/internals/frontend.md#blocks-that-read-other-blocks
+     */
+    _swapDependents(payload) {
+        if (payload?.dependentsReload === true) {
+            this.reload();
+            return;
+        }
+        const dependents = Array.isArray(payload?.dependents) ? payload.dependents : [];
+        for (const { id, html } of dependents) {
+            if (Number.isInteger(id) && typeof html === 'string') {
+                this._swapBlock(id, html, { dependent: true });
+            }
+        }
     }
 
     _scheduleReload() {
@@ -342,16 +362,20 @@ export default class Preview {
         }
 
         this._swapBlock(blockId, payload.html);
+        this._swapDependents(payload);
     }
 
-    _swapBlock(blockId, html) {
+    /** `dependent`: another block than the edited one; a miss is not news. */
+    _swapBlock(blockId, html, { dependent = false } = {}) {
         if (!this.hasIframeTarget) {
             this.reload();
             return;
         }
         try {
             this.iframeTarget.contentWindow?.postMessage(
-                { type: 'cb:block:replace', blockId, html },
+                dependent
+                    ? { type: 'cb:block:replace', blockId, html, dependent: true }
+                    : { type: 'cb:block:replace', blockId, html },
                 window.location.origin,
             );
         } catch (_) {

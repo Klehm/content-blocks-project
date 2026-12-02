@@ -233,6 +233,9 @@ return static function (ContainerConfigurator $container): void {
     $services->set(ContentBlocks\Rendering\BlockRenderer::class);
     // Rendering override seam: host decorates/replaces via the interface.
     $services->alias(ContentBlocks\Rendering\BlockRendererInterface::class, ContentBlocks\Rendering\BlockRenderer::class);
+    $services->set(ContentBlocks\Rendering\AreaBlocks::class);
+    $services->alias(ContentBlocks\Rendering\AreaBlocksInterface::class, ContentBlocks\Rendering\AreaBlocks::class);
+    $services->set(ContentBlocks\Rendering\PreviewDependents::class);
 
     // The same tree as data. See docs/guide/headless.md
     $services->set(ContentBlocks\Headless\BlockJsonNormalizerCollection::class)

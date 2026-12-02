@@ -380,6 +380,32 @@ final class SectionsControllerTest extends ControllerTestCase
         $this->assertTrue($payload['deleted']);
     }
 
+    public function testADeletedSectionShipsTheBlocksThatReadItsOwn(): void
+    {
+        $area = $this->makeArea(1);
+        $section = $this->makeSection($area, 2);
+        $this->makeBlock($this->makeColumn($section, 3), 10);
+        $kept = $this->makeColumn($this->makeSection($area, 4, 1), 5);
+        $this->makeBlock($kept, 11, type: DependentFakeBlockType::TYPE);
+        $em = $this->makeEm([$section]);
+        $registry = $this->makeDependentRegistry();
+        $controller = new SectionsController(
+            $em,
+            $this->makeAccessChecker(),
+            $this->makeCsrfManager(),
+            new SectionCloner(),
+            $this->makeUnusedRenderer(),
+            $registry,
+            $this->makeJournal($em),
+            dependents: $this->makeDependents($registry),
+        );
+
+        $response = $controller->delete(2, $this->makeJsonRequest());
+
+        $payload = json_decode((string) $response->getContent(), true);
+        $this->assertSame([['id' => 11, 'html' => '<div>11</div>']], $payload['dependents']);
+    }
+
     public function testDeleteIsBracketedByItsTwoEvents(): void
     {
         $area = $this->makeArea(1);

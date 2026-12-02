@@ -341,6 +341,85 @@ public function supportsPreviewHotReload(): bool
 
 This is about the rendered view, not the edit form — a block whose *form* uses JavaScript (upload widget, rich-text editor) can still opt in, because that JS lives in the sidebar, never in the preview. If the view needs a little JS of its own, re-initialise idempotently from the `cb:block:rendered` event. See [Rendering → Preview hot reload](./rendering.md#preview-hot-reload) for the full details.
 
+## Blocks that read other blocks
+
+A block can show what other blocks hold: a total under a product list, a table
+of contents over the page's titles. Two things make it work.
+
+**Its view reads its neighbours through `AreaBlocksInterface`**, in a
+`BlockDataResolverInterface` of your own. It lists the blocks a mode renders,
+in page order, and the data that mode reads: the draft in the builder, the
+published state on the public page. Walking `$area->getSections()` yourself
+would show a visitor unpublished content.
+
+```php
+use ContentBlocks\Entity\Block;
+use ContentBlocks\Rendering\AreaBlocksInterface;
+use ContentBlocks\Rendering\BlockDataResolverInterface;
+use ContentBlocks\Rendering\RenderContext;
+use ContentBlocks\Rendering\RenderMode;
+
+final class ProductTotalResolver implements BlockDataResolverInterface
+{
+    public function __construct(private AreaBlocksInterface $areaBlocks) {}
+
+    public function resolve(Block $block, RenderContext $context, array $data): array
+    {
+        $area = $block->getColumn()?->getSection()?->getContentArea();
+        if ($block->getType() !== 'product_total' || $area === null) {
+            return $data;
+        }
+        $mode = $context->mode ?? RenderMode::PUBLIC;
+        $count = 0;
+        foreach ($this->areaBlocks->blocks($area, $mode) as $other) {
+            if ($other->getType() === 'product_list') {
+                $count += \count($this->areaBlocks->data($other, $mode)['products'] ?? []);
+            }
+        }
+
+        return ['count' => $count] + $data;
+    }
+}
+```
+
+**Its type implements `PreviewDependentInterface`**, so the builder knows to
+re-render it when one of those blocks changes:
+
+```php
+use ContentBlocks\BlockType\PreviewDependentInterface;
+
+final class ProductTotalBlock extends AbstractBlockType implements PreviewDependentInterface
+{
+    public function dependsOn(Block $block, Block $changed): bool
+    {
+        return $changed->getType() === 'product_list';
+    }
+}
+```
+
+`dependsOn()` runs after a block is edited, added, duplicated, moved or
+deleted (`$changed->isDeleted()` is then true), section moves, duplicates and
+deletes included, once per live block of your type in the same area. It gets
+both blocks, so it can narrow down to the one a field targets:
+
+```php
+public function dependsOn(Block $block, Block $changed): bool
+{
+    $source = ($block->getDraftData() ?? [])['source'] ?? null;
+
+    return $changed->getType() === 'product_list'
+        && ($source === null || $source === $changed->getId());
+}
+```
+
+The server renders the blocks that answer `true` in the response of the action
+itself, and the builder swaps them in place: no extra request, no reload. Your
+block must [opt into hot reload](#opting-into-preview-hot-reload); one that
+does not gets a full reload instead, as does one whose render throws. A
+dependency is not transitive: a block that reads a total is not refreshed
+when the total is. Undo, paste, templates and imports reload the whole
+preview, so they need nothing.
+
 ## Showing up in section-library thumbnails
 
 Every card in the section library carries a thumbnail: a small diagram of the saved section, drawn from its stored payload — real column proportions, one tile per block. It is **not** a screenshot, so there is nothing to store, no image processing, and no headless browser anywhere.

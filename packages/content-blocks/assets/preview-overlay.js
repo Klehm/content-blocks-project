@@ -565,9 +565,11 @@
      *
      * @see docs/internals/frontend.md#hot-reload-and-when-it-is-refused
      */
-    function replaceBlock(blockId, html) {
+    function replaceBlock(blockId, html, dependent = false) {
         const oldEl = document.querySelector(`[data-cb-block-id="${blockId}"]`);
         if (!oldEl) {
+            // Another block's refresh: the sidebar is not on this one.
+            if (dependent) return;
             // The block vanished (e.g. deleted in another path) — let the
             // parent know so it can clear the stale sidebar.
             postToParent('cb:focus:not-found');
@@ -1439,7 +1441,7 @@
         if (data.type === 'cb:block:replace'
             && Number.isFinite(data.blockId)
             && typeof data.html === 'string') {
-            replaceBlock(data.blockId, data.html);
+            replaceBlock(data.blockId, data.html, data.dependent === true);
             return;
         }
 

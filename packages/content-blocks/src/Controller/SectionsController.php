@@ -18,6 +18,7 @@ use ContentBlocks\Event\BeforeSectionDeleteEvent;
 use ContentBlocks\History\ActionJournal;
 use ContentBlocks\History\JournalScope;
 use ContentBlocks\Rendering\BlockRendererInterface;
+use ContentBlocks\Rendering\PreviewDependents;
 use ContentBlocks\Rendering\RenderContext;
 use ContentBlocks\Section\SectionClonerInterface;
 use ContentBlocks\Section\SectionLayoutRegistry;
@@ -60,6 +61,7 @@ final class SectionsController
         ?ContentManipulatorInterface $content = null,
         private readonly BuilderStructureResolverInterface $structure = new ConfiguredBuilderStructureResolver(),
         private readonly ?EventDispatcherInterface $events = null,
+        private readonly ?PreviewDependents $dependents = null,
     ) {
         $this->content = $content ?? new ContentManipulator(
             $em,
@@ -152,7 +154,7 @@ final class SectionsController
                 $this->content->moveSection($section, $rawPosition);
                 $this->em->flush();
 
-                return new JsonResponse(['moved' => true]);
+                return new JsonResponse($this->withDependents(['moved' => true], $section));
             }
 
             if (!\in_array($direction, ['up', 'down'], true)) {
@@ -174,7 +176,7 @@ final class SectionsController
 
             $this->em->flush();
 
-            return new JsonResponse(['moved' => true]);
+            return new JsonResponse($this->withDependents(['moved' => true], $section));
         });
     }
 
@@ -208,12 +210,35 @@ final class SectionsController
             if ($this->sectionSupportsHotReload($copy)) {
                 $response['hotReload'] = true;
                 $response['html'] = $this->blockRenderer->renderSection($copy, RenderContext::forPreview());
+                $response = $this->withDependents($response, $copy);
             } else {
                 $response['hotReload'] = false;
             }
 
             return new JsonResponse($response);
         });
+    }
+
+    /**
+     * Every block of the section changed with it, a deleted one included.
+     *
+     * @param array<string, mixed> $response
+     *
+     * @return array<string, mixed>
+     */
+    private function withDependents(array $response, Section $section): array
+    {
+        if ($this->dependents === null) {
+            return $response;
+        }
+        $blocks = [];
+        foreach ($section->getColumns() as $column) {
+            foreach ($column->getBlocks() as $block) {
+                $blocks[] = $block;
+            }
+        }
+
+        return $response + $this->dependents->payload($blocks);
     }
 
     /**
@@ -268,7 +293,7 @@ final class SectionsController
             $this->content->deleteSection($section);
             $this->em->flush();
 
-            return new JsonResponse(['deleted' => true]);
+            return new JsonResponse($this->withDependents(['deleted' => true], $section));
         });
         $this->events?->dispatch(new AfterSectionDeleteEvent($section, $area));
 

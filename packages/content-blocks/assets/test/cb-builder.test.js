@@ -2261,3 +2261,85 @@ describe('cb-builder: order per viewport', () => {
         expect(global.fetch).not.toHaveBeenCalled();
     });
 });
+
+describe('cb-builder: blocks that read other blocks', () => {
+    let controller, sidebar, iframe, postSpy, reloadSpy, reqSpy;
+    const replaced = () => postSpy.mock.calls
+        .map(([message]) => message)
+        .filter((message) => message.type === 'cb:block:replace');
+
+    beforeEach(() => {
+        ({ controller, sidebar, iframe } = setupController({ areaId: 99 }));
+        postSpy = vi.spyOn(iframe.contentWindow, 'postMessage').mockImplementation(() => {});
+        reloadSpy = vi.spyOn(controller, 'reload').mockImplementation(() => {});
+        reqSpy = vi.spyOn(controller, '_jsonRequest');
+        vi.spyOn(controller, '_offerUndo').mockImplementation(() => {});
+    });
+
+    it('a save swaps the blocks that read the saved one, flagged as such', () => {
+        sidebar.setAttribute('data-cb-sidebar-block-id', '7');
+        controller._onPreviewMarkup({
+            type: 'cb:block:preview',
+            detail: { blockId: 7, html: '<p>7</p>', dependents: [{ id: 8, html: '<p>8</p>' }] },
+        });
+
+        controller._onBlockSaved({ detail: { blockId: 7 } });
+
+        expect(replaced()).toEqual([
+            { type: 'cb:block:replace', blockId: 7, html: '<p>7</p>' },
+            { type: 'cb:block:replace', blockId: 8, html: '<p>8</p>', dependent: true },
+        ]);
+        expect(reloadSpy).not.toHaveBeenCalled();
+    });
+
+    it('one the server could not render reloads the preview', () => {
+        sidebar.setAttribute('data-cb-sidebar-block-id', '7');
+        controller._onPreviewMarkup({
+            type: 'cb:block:preview',
+            detail: { blockId: 7, html: '<p>7</p>', dependentsReload: true },
+        });
+
+        controller._onBlockSaved({ detail: { blockId: 7 } });
+
+        expect(reloadSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('the render fallback swaps them too', async () => {
+        global.fetch = vi.fn(() => Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({
+                hotReload: true, html: '<p>7</p>', dependents: [{ id: 8, html: '<p>8</p>' }],
+            }),
+        }));
+
+        await controller._refreshBlock(7);
+
+        expect(replaced().map((message) => message.blockId)).toEqual([7, 8]);
+    });
+
+    it.each([
+        ['adding', (c) => c._addBlock(3, 'source'), { id: 7, hotReload: true, html: '<p>7</p>' }],
+        ['deleting', (c) => c._deleteBlock(7), { deleted: true }],
+        ['moving', (c) => c._moveBlock(7, 3, 0), { moved: true }],
+        ['duplicating', (c) => c._duplicateBlock(7), { id: 9, hotReload: true, html: '<p>9</p>' }],
+        ['deleting a section', (c) => c._deleteSection(2), { deleted: true }],
+        ['moving a section', (c) => c._moveSection(2, 'up'), { moved: true }],
+        ['duplicating a section', (c) => c._duplicateSection(2), { id: 4, hotReload: true, html: '<section></section>' }],
+    ])('%s swaps them in place', async (_, act, result) => {
+        vi.spyOn(controller, '_mountSidebar').mockImplementation(() => {});
+        reqSpy.mockResolvedValueOnce({ ...result, dependents: [{ id: 8, html: '<p>8</p>' }] });
+
+        await act(controller);
+
+        expect(replaced()).toContainEqual({ type: 'cb:block:replace', blockId: 8, html: '<p>8</p>', dependent: true });
+        expect(reloadSpy).not.toHaveBeenCalled();
+    });
+
+    it('a move the server did not make swaps nothing', async () => {
+        reqSpy.mockResolvedValueOnce({ moved: false });
+
+        await controller._moveBlock(7, 3, 0);
+
+        expect(replaced()).toEqual([]);
+    });
+});

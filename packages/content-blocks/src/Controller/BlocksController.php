@@ -20,6 +20,7 @@ use ContentBlocks\Event\BeforeBlockDeleteEvent;
 use ContentBlocks\History\ActionJournal;
 use ContentBlocks\History\JournalScope;
 use ContentBlocks\Rendering\BlockRendererInterface;
+use ContentBlocks\Rendering\PreviewDependents;
 use ContentBlocks\Rendering\RenderContext;
 use ContentBlocks\Security\AccessCheckerInterface;
 use ContentBlocks\Security\ContentBlocksAccessDeniedException;
@@ -58,6 +59,7 @@ final class BlocksController
         private readonly ?EventDispatcherInterface $events = null,
         ?ContentManipulatorInterface $content = null,
         private readonly BuilderStructureResolverInterface $structure = new ConfiguredBuilderStructureResolver(),
+        private readonly ?PreviewDependents $dependents = null,
     ) {
         $this->content = $content ?? new ContentManipulator($em, $blockTypeRegistry, collectionIds: $collectionIds);
     }
@@ -65,6 +67,17 @@ final class BlocksController
     private function getCsrfTokenManager(): CsrfTokenManagerInterface
     {
         return $this->csrfTokenManager;
+    }
+
+    /**
+     * @param array<string, mixed> $response
+     * @param list<Block>          $changed
+     *
+     * @return array<string, mixed>
+     */
+    private function withDependents(array $response, array $changed): array
+    {
+        return $this->dependents === null ? $response : $response + $this->dependents->payload($changed);
     }
 
     #[Route('/types', name: 'content_blocks_block_types', methods: ['GET'])]
@@ -116,11 +129,11 @@ final class BlocksController
             // A static block ships its markup for in-place insertion; a
             // JS-dependent one opts out and the builder reloads the iframe.
             if ($blockType->supportsPreviewHotReload()) {
-                return new JsonResponse([
+                return new JsonResponse($this->withDependents([
                     'id' => $block->getId(),
                     'hotReload' => true,
                     'html' => $this->blockRenderer->renderBlock($block, RenderContext::forPreview()),
-                ]);
+                ], [$block]));
             }
 
             return new JsonResponse([
@@ -214,7 +227,7 @@ final class BlocksController
             }
             $this->em->flush();
 
-            return new JsonResponse(['moved' => true]);
+            return new JsonResponse($this->withDependents(['moved' => true], [$block]));
         });
     }
 
@@ -251,6 +264,7 @@ final class BlocksController
             if ($blockType !== null && $blockType->supportsPreviewHotReload()) {
                 $response['hotReload'] = true;
                 $response['html'] = $this->blockRenderer->renderBlock($copy, RenderContext::forPreview());
+                $response = $this->withDependents($response, [$copy]);
             } else {
                 $response['hotReload'] = false;
             }
@@ -287,7 +301,7 @@ final class BlocksController
             $this->content->deleteBlock($block);
             $this->em->flush();
 
-            return new JsonResponse(['deleted' => true]);
+            return new JsonResponse($this->withDependents(['deleted' => true], [$block]));
         });
         $this->events?->dispatch(new AfterBlockDeleteEvent($block, $area));
 

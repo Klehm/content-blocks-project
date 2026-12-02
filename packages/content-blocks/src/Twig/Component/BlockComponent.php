@@ -14,6 +14,7 @@ use ContentBlocks\Form\Type\BlockFormType;
 use ContentBlocks\History\ActionJournal;
 use ContentBlocks\History\JournalScope;
 use ContentBlocks\Rendering\BlockRendererInterface;
+use ContentBlocks\Rendering\PreviewDependents;
 use ContentBlocks\Rendering\RenderContext;
 use ContentBlocks\Security\AccessCheckerInterface;
 use ContentBlocks\Security\ContentBlocksAccessDeniedException;
@@ -70,6 +71,7 @@ final class BlockComponent
         private readonly ?EventDispatcherInterface $events = null,
         private readonly bool $blockStyling = true,
         private readonly ?BlockRendererInterface $previewRenderer = null,
+        private readonly ?PreviewDependents $previewDependents = null,
     ) {
     }
 
@@ -276,7 +278,7 @@ final class BlockComponent
             $this->dispatchBrowserEvent('cb:block:preview', [
                 'blockId' => $this->blockId,
                 'html' => $html,
-            ]);
+            ] + ($this->previewDependents?->payload([$block]) ?? []));
         }
         $this->dispatchBrowserEvent('cb:block:saved', ['blockId' => $this->blockId]);
     }

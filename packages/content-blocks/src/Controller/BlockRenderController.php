@@ -7,6 +7,7 @@ namespace ContentBlocks\Controller;
 use ContentBlocks\BlockType\BlockTypeRegistry;
 use ContentBlocks\Entity\Block;
 use ContentBlocks\Rendering\BlockRendererInterface;
+use ContentBlocks\Rendering\PreviewDependents;
 use ContentBlocks\Rendering\RenderContext;
 use ContentBlocks\Security\AccessCheckerInterface;
 use ContentBlocks\Security\ContentBlocksAccessDeniedException;
@@ -29,6 +30,7 @@ final class BlockRenderController
         private readonly AccessCheckerInterface $accessChecker,
         private readonly BlockRendererInterface $blockRenderer,
         private readonly BlockTypeRegistry $blockTypeRegistry,
+        private readonly ?PreviewDependents $dependents = null,
     ) {
     }
 
@@ -68,10 +70,12 @@ final class BlockRenderController
         $locale = $request->query->get('locale');
         $locale = \is_string($locale) && $locale !== '' ? $locale : null;
 
+        $context = RenderContext::forPreview($locale);
+
         return new JsonResponse([
             'hotReload' => true,
             'type' => $type,
-            'html' => $this->blockRenderer->renderBlock($block, RenderContext::forPreview($locale)),
-        ]);
+            'html' => $this->blockRenderer->renderBlock($block, $context),
+        ] + ($this->dependents?->payload([$block], $context) ?? []));
     }
 }

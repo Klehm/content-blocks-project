@@ -48,6 +48,7 @@ export default class Structure {
         // a full reload. See frontend.md#hot-reload-and-when-it-is-refused
         if (result.hotReload && typeof result.html === 'string') {
             this._insertBlockInPreview(columnId, result.html);
+            this._swapDependents(result);
         } else {
             this.reload();
         }
@@ -91,6 +92,7 @@ export default class Structure {
         // from the preview in place instead of reloading the whole iframe.
         this._applyDraftState(true);
         this._removeBlockFromPreview(blockId);
+        this._swapDependents(result);
         this._offerUndo('block', blockId);
     }
 
@@ -110,6 +112,7 @@ export default class Structure {
         // A reorder only changes sibling order: relocate the live block node
         // in place (preserving its DOM + JS state) instead of reloading.
         this._reorderInPreview({ type: 'cb:block:reorder:apply', blockId, toColumnId, position: finalPosition });
+        this._swapDependents(result);
     }
 
     async _moveSection(sectionId, direction) {
@@ -120,6 +123,7 @@ export default class Structure {
         // Already at the edge — the server couldn't move it, so neither do we.
         if (result.moved === false) return;
         this._reorderInPreview({ type: 'cb:section:move:apply', sectionId, direction });
+        this._swapDependents(result);
     }
 
     async _reorderSection(sectionId, position) {
@@ -129,6 +133,7 @@ export default class Structure {
         this._applyDraftState(true);
         if (result.moved === false) return;
         this._reorderInPreview({ type: 'cb:section:reorder:apply', sectionId, position });
+        this._swapDependents(result);
     }
 
     async _duplicateSection(sectionId) {
@@ -141,6 +146,7 @@ export default class Structure {
         // reload so their scripts run.
         if (result.hotReload && typeof result.html === 'string') {
             this._duplicateInPreview({ type: 'cb:section:duplicate:apply', sourceId: sectionId, html: result.html });
+            this._swapDependents(result);
         } else {
             this.reload();
         }
@@ -155,6 +161,7 @@ export default class Structure {
         // Same policy as _addBlock, landing right after the source.
         if (result.hotReload && typeof result.html === 'string') {
             this._duplicateInPreview({ type: 'cb:block:duplicate:apply', sourceId: blockId, html: result.html });
+            this._swapDependents(result);
         } else {
             this.reload();
         }
@@ -174,6 +181,7 @@ export default class Structure {
         }
         this._applyDraftState(true);
         this._removeSectionFromPreview(sectionId);
+        this._swapDependents(result);
         this._offerUndo('section', sectionId);
     }
 
