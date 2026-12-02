@@ -12,6 +12,7 @@ use ContentBlocks\Event\BeforeSectionSaveEvent;
 use ContentBlocks\Form\Type\PaletteColorType;
 use ContentBlocks\Form\Type\SectionSettingsType;
 use ContentBlocks\Palette\ColorPaletteRegistry;
+use ContentBlocks\Rendering\BlockRendererInterface;
 use ContentBlocks\Section\SectionSettingsDefaults;
 use ContentBlocks\Section\SectionStyle;
 use ContentBlocks\Section\SectionStyleProviderInterface;
@@ -441,6 +442,41 @@ final class SectionSidebarControllerTest extends ControllerTestCase
 
     // -------- plumbing --------
 
+    public function testASaveAnswersWithTheSavedSectionsPreviewMarkup(): void
+    {
+        $section = $this->makeSettingsSection(id: 5);
+        $renderer = $this->createMock(BlockRendererInterface::class);
+        $renderer->expects($this->once())->method('renderSection')
+            ->willReturnCallback(function (Section $rendered) use ($section): string {
+                $this->assertSame($section, $rendered);
+
+                return '<section data-mode="' . $rendered->getDraftSettings()['widthMode'] . '"></section>';
+            });
+        $controller = $this->makeController([$section], renderer: $renderer);
+
+        $response = $controller->settings(5, $this->makeFormRequest(['widthMode' => 'centered']));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(
+            ['hotReload' => true, 'html' => '<section data-mode="centered"></section>'],
+            json_decode((string) $response->getContent(), true),
+        );
+    }
+
+    // The builder then fetches the markup from the render endpoint.
+    public function testARenderThatThrowsStillSavesAndAnswers204(): void
+    {
+        $section = $this->makeSettingsSection(id: 5);
+        $renderer = $this->createMock(BlockRendererInterface::class);
+        $renderer->method('renderSection')->willThrowException(new \RuntimeException('broken view'));
+        $controller = $this->makeController([$section], renderer: $renderer);
+
+        $response = $controller->settings(5, $this->makeFormRequest(['widthMode' => 'centered']));
+
+        $this->assertSame(204, $response->getStatusCode());
+        $this->assertSame('centered', $section->getDraftSettings()['widthMode'] ?? null);
+    }
+
     private function makeSettingsSection(int $id, array $settings = []): Section
     {
         $area = $this->makeArea(1);
@@ -462,6 +498,7 @@ final class SectionSidebarControllerTest extends ControllerTestCase
         bool $sectionStyling = true,
         ?BuilderStructure $structure = null,
         ?EventDispatcher $events = null,
+        ?BlockRendererInterface $renderer = null,
     ): SectionSidebarController {
         $styleRegistry = new SectionStyleRegistry([
             new class () implements SectionStyleProviderInterface {
@@ -496,6 +533,7 @@ final class SectionSidebarControllerTest extends ControllerTestCase
             $sectionStyling,
             new FixedBuilderStructureResolver($structure ?? new BuilderStructure()),
             $events,
+            $renderer,
         );
     }
 

@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **An edit in the sidebar costs one request, and the preview follows at
+  once.** A block or section save now returns the saved element's preview
+  markup, which the builder swaps in straight away. Before, it waited 500 ms
+  and asked `/block/{id}/render` (or `/section/{id}/render`) for it. A section
+  settings save answers `200` with `{hotReload, html}` where it answered
+  `204`; a block type that opts out of hot reload, or a render that fails,
+  falls back to the render endpoint as before, and never fails the save.
 - **The upload endpoint's errors are translated.** `error` is now a sentence
   in the request's language naming the file and the limit, where it was an
   English string, and PHP's own wording (`upload_max_filesize`) no longer

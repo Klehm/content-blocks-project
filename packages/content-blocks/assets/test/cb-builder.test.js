@@ -396,6 +396,51 @@ describe('cb-builder: block hot reload', () => {
         vi.useRealTimers();
     });
 
+    it('a save that shipped the markup swaps the block at once, with no request', () => {
+        vi.useFakeTimers();
+        sidebar.setAttribute('data-cb-sidebar-block-id', '7');
+        const html = '<div class="cb-block" data-cb-block-id="7">Fresh</div>';
+        global.fetch = vi.fn();
+        const postSpy = vi.spyOn(iframe.contentWindow, 'postMessage').mockImplementation(() => {});
+        const reloadSpy = vi.spyOn(controller, 'reload').mockImplementation(() => {});
+        controller.connect();
+
+        // As Live dispatches them: the markup first, then the saved-event.
+        sidebar.dispatchEvent(new CustomEvent('cb:block:preview', {
+            bubbles: true, detail: { blockId: 7, html },
+        }));
+        sidebar.dispatchEvent(new CustomEvent('cb:block:saved', {
+            bubbles: true, detail: { blockId: 7 },
+        }));
+
+        expect(postSpy).toHaveBeenCalledWith(
+            { type: 'cb:block:replace', blockId: 7, html },
+            window.location.origin,
+        );
+        vi.advanceTimersByTime(Controller.SAVE_RELOAD_DEBOUNCE_MS + 10);
+        expect(global.fetch).not.toHaveBeenCalled();
+        expect(reloadSpy).not.toHaveBeenCalled();
+        controller.disconnect();
+        vi.useRealTimers();
+    });
+
+    it('markup shipped for another block is dropped, and the render is fetched', () => {
+        vi.useFakeTimers();
+        sidebar.setAttribute('data-cb-sidebar-block-id', '7');
+        const refreshSpy = vi.spyOn(controller, '_refreshBlock').mockImplementation(() => {});
+        const postSpy = vi.spyOn(iframe.contentWindow, 'postMessage').mockImplementation(() => {});
+
+        controller._onPreviewMarkup({ type: 'cb:block:preview', detail: { blockId: 8, html: '<p></p>' } });
+        controller._onBlockSaved({ detail: { blockId: 7 } });
+        vi.advanceTimersByTime(Controller.SAVE_RELOAD_DEBOUNCE_MS + 10);
+
+        expect(postSpy).not.toHaveBeenCalled();
+        expect(refreshSpy).toHaveBeenCalledWith(7);
+        // Taken once: a later save of block 8 shipping nothing fetches too.
+        expect(controller._takePreviewMarkup('block', 8)).toBeNull();
+        vi.useRealTimers();
+    });
+
     it('_refreshBlock posts cb:block:replace when the server allows hot reload', async () => {
         const html = '<div class="cb-block" data-cb-block-id="7">Fresh</div>';
         global.fetch = vi.fn(() => Promise.resolve({
@@ -471,6 +516,33 @@ describe('cb-builder: section hot reload', () => {
         vi.advanceTimersByTime(Controller.SAVE_RELOAD_DEBOUNCE_MS + 10);
         expect(refreshSpy).toHaveBeenCalledWith(5);
         expect(reloadSpy).not.toHaveBeenCalled();
+        vi.useRealTimers();
+    });
+
+    it('a save that shipped the markup patches the section at once, with no request', () => {
+        vi.useFakeTimers();
+        sidebar.setAttribute('data-cb-sidebar-section-id', '5');
+        const html = '<section class="cb-section" data-cb-section-id="5"></section>';
+        global.fetch = vi.fn();
+        const postSpy = vi.spyOn(iframe.contentWindow, 'postMessage').mockImplementation(() => {});
+        const reloadSpy = vi.spyOn(controller, 'reload').mockImplementation(() => {});
+        controller.connect();
+
+        sidebar.dispatchEvent(new CustomEvent('cb:section:preview', {
+            bubbles: true, detail: { sectionId: 5, html },
+        }));
+        sidebar.dispatchEvent(new CustomEvent('cb:section:saved', {
+            bubbles: true, detail: { sectionId: 5 },
+        }));
+
+        expect(postSpy).toHaveBeenCalledWith(
+            { type: 'cb:section:patch', sectionId: 5, html },
+            window.location.origin,
+        );
+        vi.advanceTimersByTime(Controller.SAVE_RELOAD_DEBOUNCE_MS + 10);
+        expect(global.fetch).not.toHaveBeenCalled();
+        expect(reloadSpy).not.toHaveBeenCalled();
+        controller.disconnect();
         vi.useRealTimers();
     });
 

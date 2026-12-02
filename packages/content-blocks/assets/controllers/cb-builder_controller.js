@@ -81,6 +81,7 @@ class BuilderController extends Controller {
         this._onMessage = this._onMessage.bind(this);
         this._onBlockSaved = this._onBlockSaved.bind(this);
         this._onSectionSaved = this._onSectionSaved.bind(this);
+        this._onPreviewMarkup = this._onPreviewMarkup.bind(this);
         this._onColumnAddRequested = this._onColumnAddRequested.bind(this);
         this._onColumnDeleteRequested = this._onColumnDeleteRequested.bind(this);
         this._onResizeMove = this._onResizeMove.bind(this);
@@ -118,6 +119,10 @@ class BuilderController extends Controller {
         // dispatchBrowserEvent on save; the events bubble up to here.
         this.element.addEventListener('cb:block:saved', this._onBlockSaved);
         this.element.addEventListener('cb:section:saved', this._onSectionSaved);
+        // Dispatched right before the saved-events when the save shipped the
+        // preview markup, which spares the render request.
+        this.element.addEventListener('cb:block:preview', this._onPreviewMarkup);
+        this.element.addEventListener('cb:section:preview', this._onPreviewMarkup);
         // The section sidebar asks; the columns change through the queue.
         this.element.addEventListener('cb:column:add-requested', this._onColumnAddRequested);
         this.element.addEventListener('cb:column:delete-requested', this._onColumnDeleteRequested);
@@ -162,6 +167,8 @@ class BuilderController extends Controller {
         document.removeEventListener('visibilitychange', this._onVisibilityChange);
         this.element.removeEventListener('cb:block:saved', this._onBlockSaved);
         this.element.removeEventListener('cb:section:saved', this._onSectionSaved);
+        this.element.removeEventListener('cb:block:preview', this._onPreviewMarkup);
+        this.element.removeEventListener('cb:section:preview', this._onPreviewMarkup);
         this.element.removeEventListener('cb:column:add-requested', this._onColumnAddRequested);
         this.element.removeEventListener('cb:column:delete-requested', this._onColumnDeleteRequested);
         this.element.removeEventListener('live:connect', this._onLiveConnect);

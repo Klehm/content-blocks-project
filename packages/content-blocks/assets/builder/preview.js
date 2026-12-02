@@ -221,8 +221,8 @@ export default class Preview {
     }
 
     /**
-     * Hot-swaps the focused block where possible, the server having the final
-     * say. Both paths share one debounce, so a burst of saves is one refresh.
+     * Swaps in the markup the save shipped; without it, hot-swaps or reloads
+     * after one shared debounce, so a burst of saves is one refresh.
      *
      * @see docs/internals/frontend.md#hot-reload-and-when-it-is-refused
      */
@@ -232,11 +232,18 @@ export default class Preview {
         const blockId = this.hasSidebarTarget
             ? this.sidebarTarget.getAttribute('data-cb-sidebar-block-id')
             : null;
-        if (blockId) {
-            this._scheduleBlockRefresh(parseInt(blockId, 10));
-        } else {
+        if (!blockId) {
             this._scheduleReload();
+            return;
         }
+        const id = parseInt(blockId, 10);
+        const html = this._takePreviewMarkup('block', id);
+        if (html === null) {
+            this._scheduleBlockRefresh(id);
+            return;
+        }
+        clearTimeout(this._reloadTimer);
+        this._swapBlock(id, html);
     }
 
     _onSectionSaved(event) {
@@ -247,11 +254,40 @@ export default class Preview {
         const sectionId = this.hasSidebarTarget
             ? this.sidebarTarget.getAttribute('data-cb-sidebar-section-id')
             : null;
-        if (sectionId) {
-            this._scheduleSectionRefresh(parseInt(sectionId, 10));
-        } else {
+        if (!sectionId) {
             this._scheduleReload();
+            return;
         }
+        const id = parseInt(sectionId, 10);
+        const html = this._takePreviewMarkup('section', id);
+        if (html === null) {
+            this._scheduleSectionRefresh(id);
+            return;
+        }
+        clearTimeout(this._reloadTimer);
+        this._patchSection(id, html);
+    }
+
+    /**
+     * Kept until the saved-event right behind it, which is dispatched from the
+     * same response.
+     *
+     * @see docs/internals/frontend.md#the-save-carries-the-preview-markup
+     */
+    _onPreviewMarkup(event) {
+        const detail = event.detail ?? {};
+        const kind = event.type === 'cb:section:preview' ? 'section' : 'block';
+        const id = Number(kind === 'section' ? detail.sectionId : detail.blockId);
+        if (!id || typeof detail.html !== 'string') return;
+        this._previewMarkup = { kind, id, html: detail.html };
+    }
+
+    /** The markup the last save shipped for this node, at most once. */
+    _takePreviewMarkup(kind, id) {
+        const markup = this._previewMarkup;
+        this._previewMarkup = null;
+
+        return markup && markup.kind === kind && markup.id === id ? markup.html : null;
     }
 
     _scheduleReload() {
@@ -305,9 +341,17 @@ export default class Preview {
             return;
         }
 
+        this._swapBlock(blockId, payload.html);
+    }
+
+    _swapBlock(blockId, html) {
+        if (!this.hasIframeTarget) {
+            this.reload();
+            return;
+        }
         try {
             this.iframeTarget.contentWindow?.postMessage(
-                { type: 'cb:block:replace', blockId, html: payload.html },
+                { type: 'cb:block:replace', blockId, html },
                 window.location.origin,
             );
         } catch (_) {
@@ -359,9 +403,17 @@ export default class Preview {
             return;
         }
 
+        this._patchSection(sectionId, payload.html);
+    }
+
+    _patchSection(sectionId, html) {
+        if (!this.hasIframeTarget) {
+            this.reload();
+            return;
+        }
         try {
             this.iframeTarget.contentWindow?.postMessage(
-                { type: 'cb:section:patch', sectionId, html: payload.html },
+                { type: 'cb:section:patch', sectionId, html },
                 window.location.origin,
             );
         } catch (_) {
