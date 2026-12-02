@@ -641,7 +641,8 @@
    A single-column grid, one card per entry, delete pinned in its corner. */
 .cb-shell .cb-form-collection {
     display: grid;
-    grid-template-columns: 1fr;
+    /* minmax(0, …): a plain 1fr never shrinks below a folded entry's nowrap summary. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
     margin-bottom: 0.5rem;
 }

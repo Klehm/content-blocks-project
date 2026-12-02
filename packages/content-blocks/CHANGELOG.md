@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A long collection entry no longer overflows the block form.** A folded
+  entry's summary (a FAQ question, say) is one unbroken line, and a plain
+  `1fr` column never shrinks below it: every entry grew past the sidebar. The
+  column now shrinks and the summary ends with an ellipsis.
 - **A value of the wrong shape no longer fails a whole paste.** A list where a
   string goes, a string where an object goes, or collection entries written
   as strings (a forged clipboard entry, or a language model) used to end in a
