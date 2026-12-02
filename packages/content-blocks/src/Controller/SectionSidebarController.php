@@ -14,6 +14,8 @@ use ContentBlocks\Event\BeforeSectionSaveEvent;
 use ContentBlocks\Form\Type\SectionSettingsType;
 use ContentBlocks\History\ActionJournal;
 use ContentBlocks\History\JournalScope;
+use ContentBlocks\Rendering\BlockRendererInterface;
+use ContentBlocks\Rendering\RenderContext;
 use ContentBlocks\Rendering\ViewportOrder;
 use ContentBlocks\Section\ColumnSettings;
 use ContentBlocks\Section\SectionDisplay;
@@ -23,6 +25,7 @@ use ContentBlocks\Security\AccessCheckerInterface;
 use ContentBlocks\Security\ContentBlocksAccessDeniedException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Form\FormFactoryInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -56,6 +59,7 @@ final class SectionSidebarController
         private readonly bool $sectionStyling = true,
         private readonly BuilderStructureResolverInterface $structure = new ConfiguredBuilderStructureResolver(),
         private readonly ?EventDispatcherInterface $events = null,
+        private readonly ?BlockRendererInterface $previewRenderer = null,
     ) {
     }
 
@@ -161,7 +165,11 @@ final class SectionSidebarController
                 );
                 $this->events?->dispatch(new AfterSectionSaveEvent($section, $area));
 
-                return new Response('', 204);
+                $html = $this->previewMarkup($section);
+
+                return $html === null
+                    ? new Response('', 204)
+                    : new JsonResponse(['hotReload' => true, 'html' => $html]);
             }
 
             // Fall through to re-render with errors.
@@ -186,6 +194,21 @@ final class SectionSidebarController
             'maxColumns' => ColumnsController::MAX_COLUMNS,
             'editableColumns' => $structure->canEditColumns(),
         ]));
+    }
+
+    /**
+     * The saved section as the preview shows it, so the builder patches it
+     * without asking again. Null leaves it to the render endpoint.
+     *
+     * @see docs/internals/frontend.md#the-save-carries-the-preview-markup
+     */
+    private function previewMarkup(Section $section): ?string
+    {
+        try {
+            return $this->previewRenderer?->renderSection($section, RenderContext::forPreview());
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

@@ -298,6 +298,28 @@ describe('cb-section-settings-form — submit error feedback', () => {
 
         expect(events).toEqual(['saved']);
     });
+
+    it('a save answering with markup relays it before cb:section:saved', async () => {
+        const { c, events } = setupSubmit();
+        const html = '<section data-cb-section-id="5"></section>';
+        const previews = [];
+        const onPreview = (e) => {
+            events.push('preview');
+            previews.push(e.detail);
+        };
+        document.body.addEventListener('cb:section:preview', onPreview);
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+            ok: true,
+            status: 200,
+            json: () => Promise.resolve({ hotReload: true, html }),
+        }));
+
+        await c._onSubmit(new Event('submit', { cancelable: true }));
+
+        expect(events).toEqual(['preview', 'saved']);
+        expect(previews).toEqual([{ sectionId: 5, html }]);
+        document.body.removeEventListener('cb:section:preview', onPreview);
+    });
 });
 
 // ---------- One save in flight ----------

@@ -17,6 +17,7 @@ use ContentBlocks\History\ActionJournal;
 use ContentBlocks\History\BuilderSession;
 use ContentBlocks\History\DoctrineActionLogStore;
 use ContentBlocks\History\StateApplier;
+use ContentBlocks\Rendering\BlockRendererInterface;
 use ContentBlocks\Security\AllowAllAccessChecker;
 use ContentBlocks\Security\ContentBlocksAccessDeniedException;
 use ContentBlocks\Twig\Component\BlockComponent;
@@ -329,6 +330,47 @@ final class BlockComponentTest extends TestCase
         $this->assertSame(0, $after);
     }
 
+    public function testASaveShipsThePreviewMarkupBeforeTheSavedEvent(): void
+    {
+        $renderer = $this->createMock(BlockRendererInterface::class);
+        $renderer->expects($this->once())->method('renderBlock')
+            ->willReturnCallback(fn (Block $b): string => '<p>' . $b->getDraftData()['text'] . '</p>');
+        [$component, , , , $responder] = $this->makeSavingComponent(renderer: $renderer);
+        $component->formValues = ['text' => 'hello'];
+
+        $component->save();
+
+        $this->assertSame([
+            ['event' => 'cb:block:preview', 'payload' => ['blockId' => 1, 'html' => '<p>hello</p>']],
+            ['event' => 'cb:block:saved', 'payload' => ['blockId' => 1]],
+        ], $responder->getBrowserEventsToDispatch());
+    }
+
+    public function testATypeOutOfHotReloadShipsNoMarkup(): void
+    {
+        $renderer = $this->createMock(BlockRendererInterface::class);
+        $renderer->expects($this->never())->method('renderBlock');
+        [$component, , , , $responder] = $this->makeSavingComponent(renderer: $renderer, hotReload: false);
+        $component->formValues = ['text' => 'hello'];
+
+        $component->save();
+
+        $this->assertSame(['cb:block:saved'], array_column($responder->getBrowserEventsToDispatch(), 'event'));
+    }
+
+    public function testARenderThatThrowsStillSaves(): void
+    {
+        $renderer = $this->createMock(BlockRendererInterface::class);
+        $renderer->method('renderBlock')->willThrowException(new \RuntimeException('broken view'));
+        [$component, $block, , , $responder] = $this->makeSavingComponent(renderer: $renderer);
+        $component->formValues = ['text' => 'hello'];
+
+        $component->save();
+
+        $this->assertSame(['text' => 'hello'], $block->getDraftData());
+        $this->assertSame(['cb:block:saved'], array_column($responder->getBrowserEventsToDispatch(), 'event'));
+    }
+
     public function testAnInvalidSaveDispatchesNothing(): void
     {
         [$component, $block, , $events] = $this->makeSavingComponent();
@@ -426,8 +468,12 @@ final class BlockComponentTest extends TestCase
      *     0: BlockComponent, 1: Block, 2: ContentArea, 3: EventDispatcher,
      * }
      */
-    private function makeSavingComponent(bool $withType = false, bool $rootConstraint = false): array
-    {
+    private function makeSavingComponent(
+        bool $withType = false,
+        bool $rootConstraint = false,
+        ?BlockRendererInterface $renderer = null,
+        bool $hotReload = true,
+    ): array {
         $area = new ContentArea();
         $section = new Section();
         $area->addSection($section);
@@ -440,7 +486,10 @@ final class BlockComponentTest extends TestCase
         $em->method('find')->willReturn($block);
 
         $registry = new BlockTypeRegistry();
-        $registry->register(new class () extends AbstractBlockType {
+        $registry->register(new class ($hotReload) extends AbstractBlockType {
+            public function __construct(private readonly bool $hotReload)
+            {
+            }
             public function getType(): string
             {
                 return 'test';
@@ -455,6 +504,10 @@ final class BlockComponentTest extends TestCase
             public function getDefaultData(): array
             {
                 return [];
+            }
+            public function supportsPreviewHotReload(): bool
+            {
+                return $this->hotReload;
             }
         });
 
@@ -487,11 +540,14 @@ final class BlockComponentTest extends TestCase
                 new BuilderSession(new RequestStack()),
             ),
             $events,
+            true,
+            $renderer,
         );
-        $component->setLiveResponder(new LiveResponder());
+        $responder = new LiveResponder();
+        $component->setLiveResponder($responder);
         $component->blockId = 1;
 
-        return [$component, $block, $area, $events];
+        return [$component, $block, $area, $events, $responder];
     }
 
     // A replayed props blob re-renders the draft: revoked rights must hold.

@@ -13,6 +13,8 @@ use ContentBlocks\Event\BeforeBlockSaveEvent;
 use ContentBlocks\Form\Type\BlockFormType;
 use ContentBlocks\History\ActionJournal;
 use ContentBlocks\History\JournalScope;
+use ContentBlocks\Rendering\BlockRendererInterface;
+use ContentBlocks\Rendering\RenderContext;
 use ContentBlocks\Security\AccessCheckerInterface;
 use ContentBlocks\Security\ContentBlocksAccessDeniedException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -67,6 +69,7 @@ final class BlockComponent
         private readonly ActionJournal $journal,
         private readonly ?EventDispatcherInterface $events = null,
         private readonly bool $blockStyling = true,
+        private readonly ?BlockRendererInterface $previewRenderer = null,
     ) {
     }
 
@@ -268,7 +271,36 @@ final class BlockComponent
             $this->events?->dispatch(new AfterBlockSaveEvent($block, $area));
         }
 
+        $html = $this->previewMarkup($block);
+        if ($html !== null) {
+            $this->dispatchBrowserEvent('cb:block:preview', [
+                'blockId' => $this->blockId,
+                'html' => $html,
+            ]);
+        }
         $this->dispatchBrowserEvent('cb:block:saved', ['blockId' => $this->blockId]);
+    }
+
+    /**
+     * The saved block as the preview shows it, so the builder swaps it in
+     * without asking again. Null leaves it to the render endpoint.
+     *
+     * @see docs/internals/frontend.md#the-save-carries-the-preview-markup
+     */
+    private function previewMarkup(Block $block): ?string
+    {
+        if ($this->previewRenderer === null) {
+            return null;
+        }
+        if (!$this->getBlockType()?->supportsPreviewHotReload()) {
+            return null;
+        }
+
+        try {
+            return $this->previewRenderer->renderBlock($block, RenderContext::forPreview());
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

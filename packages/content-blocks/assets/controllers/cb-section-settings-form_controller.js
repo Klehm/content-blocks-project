@@ -401,6 +401,17 @@ export default class extends Controller {
         }
 
         if (response.ok) {
+            // The save may carry the section's preview markup: the builder
+            // then patches it without fetching it again.
+            const result = response.status === 200
+                ? await response.json().catch(() => null)
+                : null;
+            if (typeof result?.html === 'string') {
+                this.element.dispatchEvent(new CustomEvent('cb:section:preview', {
+                    bubbles: true,
+                    detail: { sectionId: this.sectionIdValue, html: result.html },
+                }));
+            }
             this.element.dispatchEvent(new CustomEvent('cb:section:saved', {
                 bubbles: true,
                 detail: { sectionId: this.sectionIdValue },

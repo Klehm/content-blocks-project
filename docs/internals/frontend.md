@@ -223,6 +223,36 @@ leaving the inner blocks untouched. That is always safe, because a section's
 settings never change its structure. Overlay-owned classes are re-applied after
 the copy.
 
+### The save carries the preview markup
+
+A sidebar edit used to cost two requests: the save, then, after a 500 ms quiet
+period, `GET /block/{id}/render` (or `/section/{id}/render`) for the markup to
+swap in. The save already holds the freshly written entity, so it renders it
+too: `BlockComponent` dispatches the internal `cb:block:preview`
+(`{blockId, html}`) right before `cb:block:saved`, and a section settings save
+answers `200 {hotReload, html}` instead of `204`, relayed by the form as
+`cb:section:preview`. The builder keeps that markup for the saved-event that
+follows and swaps it in at once: one request per edit, and no quiet period.
+
+The markup does not ride on `cb:block:saved` / `cb:section:saved`: those are
+public, and a host listener has no use for a block's HTML that would justify
+freezing it into the contract.
+
+Everything else is unchanged, which is what keeps it safe:
+
+- The render goes through the same `renderBlock()` / `renderSection()` with
+  `RenderContext::forPreview()` as the endpoints, so the markup is identical.
+- A type that opts out of hot reload ships nothing, and a render that throws
+  ships nothing either: the save succeeds and the builder falls back to the
+  render endpoint, which reloads the preview as before. A render error never
+  costs a save.
+- The render endpoints stay. They are the fallback, they serve a column label
+  save (which has no markup of its own) and the i18n workbench, whose preview
+  asks for another locale.
+- A saved-event with no markup kept for *that* block or section, by id, takes
+  the old path: the markup is taken at most once, so a stale one is never
+  swapped onto the wrong node.
+
 ## Focus and the sidebar
 
 Clicking a block or a section is what opens its sidebar, so **the sidebar *is*

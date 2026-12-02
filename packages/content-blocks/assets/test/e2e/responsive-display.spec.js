@@ -58,7 +58,7 @@ async function chooseDisplay(page, viewport, value) {
     const saved = page.waitForResponse((r) => /\/section\/\d+\/settings$/.test(r.url())
         && r.request().method() === 'POST');
     await row.locator(`input[name$="[${field}]"][value="${value}"]`).check();
-    expect((await saved).status()).toBe(204);
+    expect((await saved).ok()).toBe(true);
 }
 
 function shown(locator) {
