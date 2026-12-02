@@ -87,6 +87,29 @@ test.describe('builder shell — collection folding', () => {
         expect(await foldedStates(sidebar)).toEqual([false, false, false]);
     });
 
+    test('a long folded summary ends in an ellipsis, inside the form', async ({ page }) => {
+        const sidebar = await openTabsEditor(page, await openBuilder(page));
+        const items = sidebar.locator('.cb-form-collection__item');
+        const title = items.nth(0).locator('input[type="text"]').first();
+        await (await reveal(title)).fill('A very long tab title '.repeat(12).trim());
+        await title.blur();
+        await page.waitForTimeout(900);
+        await items.nth(0).locator('.cb-form-collection__toggle').click();
+        expect(await foldedStates(sidebar)).toEqual([true]);
+
+        const box = await sidebar.locator('.cb-form-collection').evaluate((list) => {
+            const item = list.querySelector('.cb-form-collection__item');
+            const summary = item.querySelector('.cb-form-collection__summary');
+            return {
+                list: list.getBoundingClientRect().right,
+                item: item.getBoundingClientRect().right,
+                clipped: summary.scrollWidth > summary.clientWidth,
+            };
+        });
+        expect(box.item).toBeLessThanOrEqual(box.list + 0.5);
+        expect(box.clipped).toBe(true);
+    });
+
     test('kit entries open folded (cb_open_entries: none); an added one opens', async ({ page }) => {
         const frame = await openBuilder(page);
         let sidebar = await openTabsEditor(page, frame);
