@@ -46,6 +46,7 @@ final class RouteFilesTest extends TestCase
         $this->assertSame([
             'content_blocks_asset_builder',
             'content_blocks_asset_layout',
+            'content_blocks_asset_panels',
             'content_blocks_asset_preview_overlay',
             'content_blocks_asset_slider',
             'content_blocks_asset_styling',

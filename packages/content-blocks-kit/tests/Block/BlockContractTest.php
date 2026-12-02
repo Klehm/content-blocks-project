@@ -24,7 +24,7 @@ final class BlockContractTest extends TestCase
         'title' => ['text', 'size', 'tag', 'color'],
         'text' => ['content', 'color'],
         'rich_text' => ['content'],
-        'image' => ['src', 'alt', 'size', 'customWidth', 'customHeightAuto', 'customHeight', 'ratio', 'fit', 'align', 'url', 'caption', 'borderRadius'],
+        'image' => ['src', 'alt', 'size', 'customWidth', 'customHeightAuto', 'customHeight', 'customHeightTablet', 'customHeightMobile', 'ratio', 'fit', 'align', 'url', 'newTab', 'caption', 'borderRadius'],
         'gallery' => ['layout', 'columns', 'fit', 'borderRadius', 'items'],
         'button' => ['text', 'url', 'variant', 'size', 'align', 'fullWidth', 'newTab'],
         'card' => ['layout', 'columns', 'items'],

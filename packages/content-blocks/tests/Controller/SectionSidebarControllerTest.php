@@ -324,6 +324,30 @@ final class SectionSidebarControllerTest extends ControllerTestCase
         $this->assertSame('tabs', $section->getDraftSettings()['display'] ?? null);
     }
 
+    public function testAnAnchorIsSavedCleaned(): void
+    {
+        $section = $this->makeSettingsSection(id: 5);
+        $controller = $this->makeController([$section]);
+
+        $response = $controller->settings(5, $this->makeFormRequest(['anchor' => ' #Our prices', 'widthMode' => 'full']));
+
+        $this->assertSame(204, $response->getStatusCode());
+        $this->assertSame('Our-prices', $section->getDraftSettings()['anchor'] ?? null);
+    }
+
+    public function testAnAnchorThatCannotBeAnIdIsRefusedWithItsReason(): void
+    {
+        $section = $this->makeSettingsSection(id: 5);
+        $controller = $this->makeController([$section]);
+
+        $response = $controller->settings(5, $this->makeFormRequest(['anchor' => '2-prix', 'widthMode' => 'full']));
+
+        $this->assertSame(422, $response->getStatusCode());
+        $errors = $this->renderedFormView()['anchor']->vars['errors'];
+        $this->assertSame('cb.section.settings.anchor_invalid', $errors[0]->getMessageTemplate());
+        $this->assertNull($section->getDraftSettings()['anchor'] ?? null);
+    }
+
     /** One column has nothing to reverse. */
     public function testReverseOnMobileIsOfferedFromTwoColumns(): void
     {
@@ -431,6 +455,8 @@ final class SectionSidebarControllerTest extends ControllerTestCase
         $this->assertSame(SectionSettingsType::TAB_STRUCTURE, $view['sliderLoop']->vars['cb_group']);
         $this->assertSame(SectionSettingsType::PANEL_LAYOUT, $view['sliderLoop']->vars['cb_panel']);
         $this->assertSame(SectionSettingsType::PANEL_LAYOUT, $view['display']->vars['cb_panel']);
+        $this->assertSame(SectionSettingsType::PANEL_LAYOUT, $view['sliderPeek']->vars['cb_panel']);
+        $this->assertSame(SectionSettingsType::PANEL_ADVANCED, $view['anchor']->vars['cb_panel']);
         $this->assertSame(SectionSettingsType::TAB_STYLING, $view['styling']->vars['cb_group']);
         $this->assertSame('display-slider', $view['display']->vars['cb_icons']['slider']);
         $this->assertSame('auto', $view['displayTablet']->vars['cb_icons']['inherit']);

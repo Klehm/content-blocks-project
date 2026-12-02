@@ -466,6 +466,53 @@ end, pauses on hover, focus and a hidden tab, and is off under
 `prefers-reduced-motion` and in the builder preview. Loop means the arrows
 rewind; an infinite loop would clone slides.
 
+### A glimpse of the next slide
+
+`sliderPeek` adds `cb-section--slider-peek`, which sets `--cb-slide-peek-w` on
+the row: the sliver plus one gap. Every slide-width rule subtracts it with a
+`0px` fallback, so a slider without it computes the very width it did before,
+and nothing in the script changes: its stops are the slides' offsets, clamped to
+the scroll end.
+
+## Section anchors
+
+The anchor is a setting, not a column: it is part of the draft/published pair
+like every other, so a new anchor reaches the public page on Publish only.
+`SectionAnchor` is its one definition, read by the form (clean, then refuse),
+the decorator and the headless tree (both re-check, as an import, a preset or a
+template writes settings without the form). It is checked in a listener, not a
+`Constraint`: the section form must build from a bare form factory, which has
+no validator.
+
+The render, not the save, keeps ids unique. Refusing a duplicate on save would
+have held every other field of a duplicated section, and a paste or an import
+writes no form at all. So the area render walks its sections in page order and
+drops an `id` already given, or one on a section pending deletion. A section
+rendered alone (a hot reload in the builder) is not deduplicated; that is the
+preview, where nothing follows a fragment. The builder's `patchSection` copies
+the `id`, or a changed anchor would only show after a reload.
+
+## Opening a tab from the URL
+
+Tabs and the accordion are CSS only, so nothing reads the URL. `panels.js`
+does, and only that: on load and on `hashchange` it finds the panel the
+fragment names, checks its radio or checkbox (`{panel id}` minus `-panel`) and
+scrolls to the target, which the browser could not do while it was hidden.
+`#anchor-N` counts the live panels of the section from 1; an element whose
+own id matches comes first, so the rule never hides a real id. The builder does
+not link it: its preview has no URL an editor follows.
+
+## The section gutter
+
+`section.gutter` is off by default because a default padding in `layout.css`
+would move every existing site. The area carries the value as
+`--cb-gutter-default`, the host's `--cb-section-gutter` wins over it, and the
+result is `--cb-s-gutter` on each section. An unstyled section takes it as
+`padding-inline`; a styled one (`cb-section--styled`, which writes all four
+sides) takes it as the fallback of its left and right padding, so an explicit
+side still wins. The gated rule (`.cb-content-area--gutter > .cb-section`) is
+what keeps a host's own `.cb-section` padding untouched when it is unset.
+
 ## Order per viewport
 
 Sections and blocks can be reordered for tablet and mobile. Columns cannot

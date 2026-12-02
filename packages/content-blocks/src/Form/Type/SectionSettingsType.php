@@ -6,18 +6,24 @@ namespace ContentBlocks\Form\Type;
 
 use ContentBlocks\Form\Extension\IconChoiceTypeExtension;
 use ContentBlocks\Form\Type\Styling\StylingType;
+use ContentBlocks\Section\SectionAnchor;
 use ContentBlocks\Section\SectionDisplay;
 use ContentBlocks\Section\SectionStyleRegistry;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Built-in form for the section settings sidebar, extended the standard
@@ -62,10 +68,12 @@ final class SectionSettingsType extends AbstractType
         SectionDisplay::SLIDER_CONTROLS => self::PANEL_LAYOUT,
         SectionDisplay::SLIDER_AUTOPLAY => self::PANEL_LAYOUT,
         SectionDisplay::SLIDER_LOOP => self::PANEL_LAYOUT,
+        SectionDisplay::SLIDER_PEEK => self::PANEL_LAYOUT,
         'reverseOnMobile' => self::PANEL_LAYOUT,
         'columnWidths' => self::PANEL_LAYOUT,
         'widthMode' => self::PANEL_WIDTH,
         'maxWidth' => self::PANEL_WIDTH,
+        SectionAnchor::SETTING => self::PANEL_ADVANCED,
         'classes' => self::PANEL_ADVANCED,
     ];
 
@@ -83,6 +91,7 @@ final class SectionSettingsType extends AbstractType
         private readonly SectionStyleRegistry $styleRegistry,
         private readonly int $defaultMaxWidth = 1320,
         private readonly string $defaultWidthMode = 'full',
+        private readonly ?TranslatorInterface $translator = null,
     ) {
     }
 
@@ -147,6 +156,12 @@ final class SectionSettingsType extends AbstractType
                 'label' => 'cb.section.settings.slider_loop',
                 'row_attr' => ['data-cb-condition' => self::ANY_SLIDER],
             ])
+            ->add(SectionDisplay::SLIDER_PEEK, CheckboxType::class, [
+                'required' => false,
+                'label' => 'cb.section.settings.slider_peek',
+                'help' => 'cb.section.settings.slider_peek_help',
+                'row_attr' => ['data-cb-condition' => self::ANY_SLIDER],
+            ])
             ->add('widthMode', ChoiceType::class, [
                 'required' => true,
                 'expanded' => true,
@@ -167,11 +182,27 @@ final class SectionSettingsType extends AbstractType
                 'row_attr' => ['data-cb-section-settings-form-target' => 'maxWidthRow']
                     + ($widthMode === 'centered' ? [] : ['hidden' => 'hidden']),
             ])
+            ->add(SectionAnchor::SETTING, TextType::class, [
+                'required' => false,
+                'label' => 'cb.section.settings.anchor',
+                'help' => 'cb.section.settings.anchor_help',
+                // No `pattern`: native validation would hold the autosave
+                // before the server cleans a pasted `#` or a space.
+                'attr' => ['maxlength' => SectionAnchor::MAX_LENGTH],
+            ])
             ->add('classes', TextType::class, [
                 'required' => false,
                 'label' => 'cb.section.settings.classes',
                 'help' => 'cb.section.settings.classes_help',
             ]);
+
+        // A listener, not a constraint: a bare form factory has no validator.
+        $anchor = $builder->get(SectionAnchor::SETTING);
+        $anchor->addModelTransformer(new CallbackTransformer(
+            static fn (mixed $value): mixed => $value,
+            static fn (mixed $value): ?string => SectionAnchor::clean($value),
+        ));
+        $anchor->addEventListener(FormEvents::POST_SUBMIT, $this->validateAnchor(...));
 
         if ($options['column_count'] >= 2) {
             $builder->add('reverseOnMobile', CheckboxType::class, [
@@ -228,6 +259,18 @@ final class SectionSettingsType extends AbstractType
             'include_background_image' => true,
             'row_attr' => ['data-cb-condition' => 'stylingCustom:true'],
         ]);
+    }
+
+    private function validateAnchor(FormEvent $event): void
+    {
+        $value = $event->getForm()->getData();
+        if (\is_string($value) && !SectionAnchor::isValid($value)) {
+            $key = 'cb.section.settings.anchor_invalid';
+            $event->getForm()->addError(new FormError(
+                $this->translator?->trans($key, [], 'content_blocks') ?? $key,
+                $key,
+            ));
+        }
     }
 
     /**

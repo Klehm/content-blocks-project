@@ -92,6 +92,7 @@ cb_kit:
             label: "Vidéo"
             no_video: "Aucune vidéo"
             file_help: "Un fichier MP4 ou WebM. Pour YouTube ou Vimeo, utilisez le bloc Vidéo intégrée."
+            embed_url: "C'est un lien YouTube ou Vimeo, pas un fichier vidéo : utilisez le bloc Vidéo intégrée."
             captions_help: "Chemin ou URL d'un fichier .vtt, servi en text/vtt. Se traduit par langue avec le contenu."
             captions_lang_help: "Un code de langue, par ex. fr ou en."
             field:
@@ -150,6 +151,9 @@ cb_kit:
                 width: "Largeur (px)"
                 height: "Hauteur (px)"
                 height_auto: "Hauteur automatique (conserver le ratio)"
+                height_tablet: "Hauteur sur tablette (px)"
+                height_mobile: "Hauteur sur mobile (px)"
+                height_inherit: "Comme sur l'écran plus large"
                 ratio: "Proportions"
                 fit: "Ajustement"
                 link: "Lien (optionnel)"

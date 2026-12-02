@@ -7,6 +7,7 @@ namespace ContentBlocks\Kit\Form\Type;
 use ContentBlocks\Form\Type\ImageUploadType;
 use ContentBlocks\Kit\Security\SafeLinkConstraint;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
@@ -56,6 +57,11 @@ final class CardItemType extends AbstractType
                 'translation_domain' => 'content_blocks_kit',
                 'required' => false,
                 'constraints' => [new Assert\Length(max: 100)],
+            ])
+            ->add('newTab', CheckboxType::class, [
+                'label' => 'cb_kit.block.button.field.new_tab',
+                'translation_domain' => 'content_blocks_kit',
+                'required' => false,
             ]);
     }
 

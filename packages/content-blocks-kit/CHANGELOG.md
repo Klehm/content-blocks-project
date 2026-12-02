@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Open in a new tab** on a card's button, a gallery image's link and the
+  image block's link (`newTab`), as the button blocks already had.
+- **An image's height per screen.** With a fixed custom height, *Height on
+  tablet* and *Height on mobile* (`customHeightTablet`, `customHeightMobile`)
+  override it below 768 and 540px; blank inherits. The image then carries
+  `--cb-kit-img-h(-t|-m)` instead of an inline `height`, so an image without
+  them renders as before.
+- **A YouTube or Vimeo link pasted as a video file is refused** with a message
+  naming the *Video embed* block, on the field, so the other fields still save.
+
 - **The kit blocks in the headless render** (core 1.6). A block normalizer
   applies the views' guards to the JSON: `rich_text` sanitized, every link
   through the `cb_kit_safe_url` check, the `src` of `image`, `gallery`, `card`

@@ -68,6 +68,7 @@ With `klehm/content-blocks-i18n` installed, the locale works exactly as on the H
     {
       "id": 40,
       "layout": "two_cols",
+      "anchor": "pricing",
       "display": { "desktop": "grid", "tablet": "grid", "mobile": "accordion" },
       "accordion": { "single": false, "collapsed": false },
       "slider": null,
@@ -101,8 +102,9 @@ With `klehm/content-blocks-i18n` installed, the locale works exactly as on the H
 | `mode` | `public` or `preview`: which state was read. |
 | `locale` | The locale the tree was rendered in: the one you passed, else the request's. |
 | `contentVersion` | The area's [content version](./content-versioning.md) stamp, `null` before versioning. |
+| `sections[].anchor` | The section's [anchor](./host-services.md#section-anchors-and-links-to-a-tab), checked like the HTML render checks it; `null` without one. Unlike the HTML, two sections may carry the same one. |
 | `sections[].display` | The display per viewport, already resolved (`grid`, `tabs`, `accordion`, `slider`): tablet and mobile inherit from above and can only get more compact. |
-| `sections[].accordion` / `slider` | The options of that display, `null` when no viewport uses it. `slider.perView` is the slides shown at once per viewport. |
+| `sections[].accordion` / `slider` | The options of that display, `null` when no viewport uses it. `slider.perView` is the slides shown at once per viewport, `slider.peek` whether the next slide shows at the edge. |
 | `sections[].settings` | The settings the HTML render reads: the style preset merged underneath, values equal to their default left out. |
 | `columns[].span` | The width on the 12-unit grid, from `preset`. `width` is the custom weight from the *Column widths* field, `null` for equal widths. |
 | `columns[].label` | The column's title, shown by the tabs and accordion displays. |

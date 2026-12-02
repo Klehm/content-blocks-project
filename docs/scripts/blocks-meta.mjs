@@ -212,6 +212,8 @@ further wiring, and nothing in the kit changes.
     markup: '`.cb-kit-image` — wraps a `<figure>` when a caption is present.',
     notes: [
       'Picking `size: custom` reveals `customWidth` / `customHeight` (with a `customHeightAuto` toggle) via conditional fields.',
+      'A fixed custom height can differ on tablet (`customHeightTablet`, ≤ 768px) and mobile (`customHeightMobile`, ≤ 540px); blank inherits the wider screen. The heights then travel as `--cb-kit-img-h`, `-t` and `-m` on `.cb-kit-image__img--vp-height`.',
+      'With a link, `newTab` opens it in a new tab (`target="_blank" rel="noopener noreferrer"`).',
       'Requires [file storage](../../guide/host-services.md#file-storage) to be configured for uploads to work. The field accepts a picked *or* dropped file.',
       'The stored source is resolved through [`ImageUrlResolverInterface`](../../guide/host-services.md#imageurlresolverinterface-responsive-images), which the display width (sm=400, md=800, lg=1200, or the custom width) is handed to. With no resolver wired the source renders as-is; wire one and this block emits `srcset`/`sizes`.',
       'Opts into preview hot-reload — the upload JS is in the sidebar, not the view.',
@@ -229,6 +231,7 @@ further wiring, and nothing in the kit changes.
     notes: [
       'The `cb-gallery` controller is only needed for the **slider** layout; a pure grid is CSS-only.',
       'Use the `max_columns` option to restrict the `columns` choice list for a given host.',
+      'Each linked image may open in a new tab (`newTab` on the entry).',
       'Item sources are resolved through [`ImageUrlResolverInterface`](../../guide/host-services.md#imageurlresolverinterface-responsive-images). A cell is fluid, so no display width is passed and a resolver returning candidates owns `sizes` itself.',
     ],
   },
@@ -262,6 +265,7 @@ further wiring, and nothing in the kit changes.
     markup: '`.cb-kit-card` items inside `.cb-kit-cards`.',
     notes: [
       'The `max_columns` option caps the grid column choice for a given host.',
+      'A card button may open in a new tab (`newTab` on the entry).',
       'Card media is resolved through [`ImageUrlResolverInterface`](../../guide/host-services.md#imageurlresolverinterface-responsive-images). A tile is fluid, so no display width is passed and a resolver returning candidates owns `sizes` itself.',
     ],
   },
@@ -335,6 +339,7 @@ further wiring, and nothing in the kit changes.
     markup: '`.cb-kit-video` (a `<figure>`), `.cb-kit-video__player` on the `<video>`, `.cb-kit-video__caption` on the caption.',
     notes: [
       'Uploads need `video/mp4` and/or `video/webm` added to `content_blocks.upload.allowed_mime_types`: they are not in the default list.',
+      'A YouTube or Vimeo page pasted as the file is refused, with a message naming the `embed` block.',
       'Autoplay is always muted, since browsers refuse unmuted autoplay, and a video without autoplay always shows its controls, since it could not be started otherwise.',
       'The poster goes through [`ImageUrlResolverInterface`](../../guide/host-services.md#imageurlresolverinterface-responsive-images).',
       'Captions are a WebVTT file given by path or URL, rendered as a default `<track kind="captions">`. The file must be served as `text/vtt`. Both the file and its language are translatable, so each language can point at its own file.',

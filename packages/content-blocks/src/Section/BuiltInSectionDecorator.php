@@ -7,8 +7,8 @@ namespace ContentBlocks\Section;
 use ContentBlocks\Entity\Section;
 
 /**
- * Maps the built-in section settings (`classes`, `display`, `reverseOnMobile`,
- * `widthMode`, `maxWidth`, `styleName`) to a {@see SectionDecoration}.
+ * Maps the built-in section settings (`classes`, `anchor`, `display`, …) to a
+ * {@see SectionDecoration}.
  *
  * @see docs/internals/rendering.md#section-decorators-emit-variables
  */
@@ -81,6 +81,15 @@ final class BuiltInSectionDecorator implements SectionDecoratorInterface
             }
         }
 
-        return new SectionDecoration(classes: $classes, inlineStyles: $styles);
+        $anchor = SectionAnchor::fromSettings($settings);
+        if (\in_array(SectionDisplay::SLIDER, $displays, true) && ($settings[SectionDisplay::SLIDER_PEEK] ?? false) === true) {
+            $classes[] = 'cb-section--slider-peek';
+        }
+
+        return new SectionDecoration(
+            classes: $classes,
+            attributes: $anchor !== null ? ['id' => $anchor] : [],
+            inlineStyles: $styles,
+        );
     }
 }

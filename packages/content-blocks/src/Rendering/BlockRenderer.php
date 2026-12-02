@@ -17,6 +17,7 @@ use ContentBlocks\Entity\Section;
 use ContentBlocks\Section\ColumnSettings;
 use ContentBlocks\Section\SectionDecoratorCollection;
 use ContentBlocks\Section\SectionDisplay;
+use ContentBlocks\Section\SectionGutter;
 use ContentBlocks\Section\SectionSettingsDefaults;
 use ContentBlocks\Section\SectionStyleRegistry;
 use ContentBlocks\Security\AccessCheckerInterface;
@@ -55,6 +56,7 @@ final class BlockRenderer implements BlockRendererInterface
         private readonly BuilderStructureResolverInterface $structure = new ConfiguredBuilderStructureResolver(),
         private readonly BlockAssetUrls $assetUrls = new BlockAssetUrls(),
         private readonly BlockCategoryRegistry $categories = new BlockCategoryRegistry(),
+        private readonly ?string $sectionGutter = null,
     ) {
         $this->tree = new RenderTree($styleRegistry, $settingsDefaults);
     }
@@ -76,6 +78,9 @@ final class BlockRenderer implements BlockRendererInterface
             'blockAssets' => $this->assetUrls->collect(self::declaredAssets($sections)),
             'ordered' => $ordered,
             'structure' => $this->structure->forArea($area)->toArray(),
+            'gutter' => $this->sectionGutter !== null && SectionGutter::isValid($this->sectionGutter)
+                ? $this->sectionGutter
+                : null,
         ]);
     }
 
@@ -284,9 +289,17 @@ final class BlockRenderer implements BlockRendererInterface
         $ordered = array_filter($order) !== [];
 
         $out = [];
+        $ids = [];
         foreach ($sections as $i => $section) {
             $viewModel = $this->buildSectionViewModel($section, $context, $buckets);
             $viewModel['inlineStyle'] .= ViewportOrder::styleString($order[$i]);
+            // One element per id: a duplicated section keeps its anchor.
+            $id = $viewModel['extraAttributes']['id'] ?? null;
+            if ($id !== null && ($viewModel['deleted'] || isset($ids[$id]))) {
+                unset($viewModel['extraAttributes']['id']);
+            } elseif ($id !== null) {
+                $ids[$id] = true;
+            }
             $out[] = $viewModel;
         }
 

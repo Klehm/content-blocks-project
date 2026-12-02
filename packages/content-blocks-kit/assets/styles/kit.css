@@ -219,6 +219,16 @@
 .cb-kit-image__img { max-width: 100%; height: auto; display: block; }
 /* Full width fills the column even when the file is narrower than it. */
 .cb-kit-image--size-full .cb-kit-image__img { width: 100%; }
+/* Heights per viewport, written as variables by the view. */
+.cb-kit-image__img--vp-height { height: var(--cb-kit-img-h); }
+@media (max-width: 768px) {
+    .cb-kit-image__img--vp-height { height: var(--cb-kit-img-h-t, var(--cb-kit-img-h)); }
+}
+@media (max-width: 540px) {
+    .cb-kit-image__img--vp-height {
+        height: var(--cb-kit-img-h-m, var(--cb-kit-img-h-t, var(--cb-kit-img-h)));
+    }
+}
 .cb-kit-image__caption { margin-top: .4rem; font-size: .875rem; color: #6b7280; }
 .cb-kit-muted { color: #6b7280; }
 

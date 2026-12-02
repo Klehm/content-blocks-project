@@ -47,6 +47,12 @@ final class AssetController
         return $this->serve($request, 'slider');
     }
 
+    #[Route('/panels', name: 'content_blocks_asset_panels', methods: ['GET'])]
+    public function panels(Request $request): Response
+    {
+        return $this->serve($request, 'panels');
+    }
+
     #[Route(
         '/preview-overlay',
         name: 'content_blocks_asset_preview_overlay',

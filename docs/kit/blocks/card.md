@@ -43,7 +43,7 @@ Initial values for a new block. Override per host with `defaults:`.
 | --- | --- |
 | `layout` | `grid` |
 | `columns` | `3` |
-| `items` | `[{"src":"","title":"Card title","content":"Card text","url":"","buttonText":""}]` |
+| `items` | `[{"src":"","title":"Card title","content":"Card text","url":"","buttonText":"","newTab":false}]` |
 
 #### Example
 
@@ -64,6 +64,7 @@ Rendered markup: `.cb-kit-card` items inside `.cb-kit-cards`. Style it by overri
 ## Notes
 
 - The `max_columns` option caps the grid column choice for a given host.
+- A card button may open in a new tab (`newTab` on the entry).
 - Card media is resolved through [`ImageUrlResolverInterface`](../../guide/host-services.md#imageurlresolverinterface-responsive-images). A tile is fluid, so no display width is passed and a resolver returning candidates owns `sizes` itself.
 
 ---

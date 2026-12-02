@@ -801,6 +801,62 @@ final class BlockRendererTest extends TestCase
         $this->assertStringContainsString('content_blocks_asset_slider', $builder);
     }
 
+    public function testAnAnchorIsTheSectionIdAndOnlyItsFirstUseKeepsIt(): void
+    {
+        $area = $this->makeArea();
+        foreach (['pricing', 'pricing', '"><x', 'faq'] as $i => $anchor) {
+            $section = $this->makeSection($area, 'full', $i, $i, 200 + $i);
+            $section->setPublishedSettings(['anchor' => $anchor]);
+            $this->makeColumn($section, 0, 0);
+        }
+
+        $html = $this->makeRenderer(builtInDecorator: true)->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        // A duplicated section keeps its anchor: the first in the page wins.
+        $this->assertSame(1, substr_count($html, 'id="pricing"'));
+        $this->assertSame(1, substr_count($html, 'id="faq"'));
+        $this->assertStringNotContainsString('<x', $html);
+    }
+
+    public function testAPageWithTabsLinksThePanelsScriptButNotTheBuilder(): void
+    {
+        $area = $this->makeArea();
+        $section = $this->makeSection($area, 'two_cols', 0, 0);
+        $section->setPublishedSettings(['display' => 'tabs']);
+        $section->setDraftSettings(['display' => 'tabs']);
+        $this->makeColumn($section, 0, 0);
+
+        $public = $this->makeRenderer()->render($area, new RenderContext(RenderMode::PUBLIC));
+        $builder = $this->makeRenderer(RenderMode::PREVIEW)->render($area, new RenderContext(RenderMode::PREVIEW));
+
+        $this->assertSame(1, substr_count($public, 'src="/_route/content_blocks_asset_panels"'));
+        $this->assertStringNotContainsString('content_blocks_asset_panels', $builder);
+    }
+
+    public function testAGridPageLinksNoPanelsScript(): void
+    {
+        $area = $this->makeArea();
+        $this->makeColumn($this->makeSection($area, 'full', 0, 0), 0, 0);
+
+        $html = $this->makeRenderer()->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        $this->assertStringNotContainsString('content_blocks_asset_panels', $html);
+    }
+
+    public function testAConfiguredGutterIsAClassAndAVariableOnTheArea(): void
+    {
+        $area = $this->makeArea();
+        $this->makeColumn($this->makeSection($area, 'full', 0, 0), 0, 0);
+
+        $with = $this->makeRenderer(gutter: '1.5rem')->render($area, new RenderContext(RenderMode::PUBLIC));
+        $without = $this->makeRenderer()->render($area, new RenderContext(RenderMode::PUBLIC));
+        $unsafe = $this->makeRenderer(gutter: '1rem;}x{')->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        $this->assertStringContainsString('cb-content-area--gutter" style="--cb-gutter-default:1.5rem"', $with);
+        $this->assertStringNotContainsString('cb-content-area--gutter', $without);
+        $this->assertStringNotContainsString('cb-content-area--gutter', $unsafe);
+    }
+
     public function testSectionRanksBecomeOrderVariablesOnEverySibling(): void
     {
         $area = $this->makeArea();
@@ -1497,6 +1553,8 @@ final class BlockRendererTest extends TestCase
         ?BuilderStructure $structure = null,
         ?BlockTypeRegistry $registry = null,
         ?BlockCategoryRegistry $categories = null,
+        bool $builtInDecorator = false,
+        ?string $gutter = null,
     ): BlockRenderer {
         $request = new Request(($mode === RenderMode::PREVIEW ? ['cb_preview' => '1'] : []) + $query);
         $stack = new RequestStack();
@@ -1512,7 +1570,9 @@ final class BlockRendererTest extends TestCase
             $stack,
             new AllowAllAccessChecker(),
             $registry,
-            new \ContentBlocks\Section\SectionDecoratorCollection([]),
+            new \ContentBlocks\Section\SectionDecoratorCollection($builtInDecorator
+                ? [new \ContentBlocks\Section\BuiltInSectionDecorator(new \ContentBlocks\Section\SectionStyleRegistry([]))]
+                : []),
             new \ContentBlocks\Section\SectionSettingsDefaults([]),
             new \ContentBlocks\Section\SectionStyleRegistry([]),
             $this->makeTranslator(),
@@ -1522,6 +1582,7 @@ final class BlockRendererTest extends TestCase
             $columnResolvers ?? new \ContentBlocks\Rendering\ColumnSettingsResolverCollection(),
             new FixedBuilderStructureResolver($structure ?? new BuilderStructure()),
             categories: $categories ?? new BlockCategoryRegistry(),
+            sectionGutter: $gutter,
         );
     }
 

@@ -26,6 +26,7 @@ final class PackageAssets
         'styling' => [['/styles/styling.css'], self::CSS],
         'builder' => [['/styles/tokens.css', '/styles/builder.css'], self::CSS],
         'slider' => [['/slider.js'], self::JS],
+        'panels' => [['/panels.js'], self::JS],
         'preview_overlay' => [['/preview-overlay.js'], self::JS],
     ];
 

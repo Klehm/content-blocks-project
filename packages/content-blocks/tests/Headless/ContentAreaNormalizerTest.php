@@ -150,9 +150,28 @@ final class ContentAreaNormalizerTest extends TestCase
             'autoplay' => 0,
             'loop' => false,
             'perView' => ['desktop' => 1, 'tablet' => 1, 'mobile' => 1],
+            'peek' => false,
         ], $section['slider']);
+        $this->assertNull($section['anchor']);
         $this->assertSame(['tablet' => 1, 'mobile' => null], $section['order']);
         $this->assertSame([40, 60], array_column($section['columns'], 'width'));
+    }
+
+    public function testTheAnchorAndThePeekAreRead(): void
+    {
+        $area = $this->area();
+        $area->getSections()->first()->setPublishedSettings([
+            'anchor' => '#pricing',
+            'display' => 'slider',
+            'sliderPeek' => true,
+        ]);
+        $area->getSections()[1]->setPublishedSettings(['anchor' => '"><script>']);
+
+        $sections = $this->normalizer()->normalize($area, RenderContext::forPublic())['sections'];
+
+        $this->assertSame('pricing', $sections[0]['anchor']);
+        $this->assertTrue($sections[0]['slider']['peek']);
+        $this->assertNull($sections[1]['anchor']);
     }
 
     public function testBlockNormalizersRunInTurnWithTheRenderLocale(): void

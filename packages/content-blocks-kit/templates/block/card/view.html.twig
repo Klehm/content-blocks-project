@@ -20,7 +20,8 @@
                     {% if item.title|default('')|trim is not empty %}<h3 class="cb-kit-card__title"{{ cb_lang(item, 'title') }}>{{ item.title }}</h3>{% endif %}
                     {% if item.content|default('')|trim is not empty %}<div class="cb-kit-card__text"{{ cb_lang(item, 'content') }}>{{ item.content|nl2br }}</div>{% endif %}
                     {% if item.url|default('')|trim|cb_kit_safe_url is not empty and item.buttonText|default('')|trim is not empty %}
-                        <a class="cb-kit-btn cb-kit-btn--primary cb-kit-btn--sm cb-kit-card__btn" href="{{ item.url|cb_kit_safe_url }}"{{ cb_lang(item, 'buttonText') }}>{{ item.buttonText }}</a>
+                        <a class="cb-kit-btn cb-kit-btn--primary cb-kit-btn--sm cb-kit-card__btn" href="{{ item.url|cb_kit_safe_url }}"
+                           {%- if item.newTab|default(false) %} target="_blank" rel="noopener noreferrer"{% endif %}{{ cb_lang(item, 'buttonText') }}>{{ item.buttonText }}</a>
                     {% endif %}
                 </div>
             </article>

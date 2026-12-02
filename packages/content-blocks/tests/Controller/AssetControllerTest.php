@@ -56,9 +56,11 @@ final class AssetControllerTest extends TestCase
             $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
         }
 
-        $overlay = $controller->previewOverlay(new Request());
-        $this->assertSame(200, $overlay->getStatusCode());
-        $this->assertSame('application/javascript; charset=UTF-8', $overlay->headers->get('Content-Type'));
+        foreach ([$controller->previewOverlay(new Request()), $controller->panels(new Request())] as $script) {
+            $this->assertSame(200, $script->getStatusCode());
+            $this->assertSame('application/javascript; charset=UTF-8', $script->headers->get('Content-Type'));
+        }
+        $this->assertStringContainsString('openFromHash', (string) $controller->panels(new Request())->getContent());
     }
 
     public function testAnUnversionedUrlIsCachedBrieflyWithAnEtag(): void

@@ -195,6 +195,53 @@ final class ImageViewTest extends TestCase
         $this->assertStringNotContainsString('aspect-ratio', $html);
     }
 
+    public function testAHeightPerViewportGoesThroughVariables(): void
+    {
+        $html = $this->render([
+            'size' => 'custom', 'customWidth' => 600, 'customHeightAuto' => false,
+            'customHeight' => 500, 'customHeightMobile' => 240, 'fit' => 'contain',
+        ]);
+
+        // Inline `height` would beat the media queries of kit.css.
+        $this->assertStringNotContainsString('height:500px', $html);
+        $this->assertStringContainsString('cb-kit-image__img--vp-height', $html);
+        $this->assertStringContainsString('--cb-kit-img-h:500px;--cb-kit-img-h-m:240px;object-fit:contain;', $html);
+        $this->assertStringNotContainsString('--cb-kit-img-h-t', $html);
+        $this->assertStringContainsString('height="500"', $html);
+    }
+
+    public function testHeightsPerViewportNeedAFixedHeightAbove(): void
+    {
+        $auto = $this->render([
+            'size' => 'custom', 'customHeightAuto' => true, 'customHeightTablet' => 300,
+        ]);
+        $preset = $this->render(['size' => 'md', 'customHeightMobile' => 300]);
+
+        foreach ([$auto, $preset] as $html) {
+            $this->assertStringNotContainsString('--cb-kit-img-h', $html);
+            $this->assertStringNotContainsString('vp-height', $html);
+        }
+    }
+
+    public function testAHeightPerViewportIsANumber(): void
+    {
+        $html = $this->render([
+            'size' => 'custom', 'customHeightAuto' => false, 'customHeight' => 500,
+            'customHeightTablet' => '300px;color:red',
+        ]);
+
+        $this->assertStringNotContainsString('color:red', $html);
+    }
+
+    public function testALinkMayOpenInANewTab(): void
+    {
+        $blank = $this->render(['url' => '/shop', 'alt' => 'Shop', 'newTab' => true]);
+        $same = $this->render(['url' => '/shop', 'alt' => 'Shop']);
+
+        $this->assertStringContainsString('<a href="/shop" target="_blank" rel="noopener noreferrer">', $blank);
+        $this->assertStringNotContainsString('target=', $same);
+    }
+
     /** The value lands in a style attribute: only `W-H` digits pass. */
     public function testAMalformedRatioIsIgnored(): void
     {

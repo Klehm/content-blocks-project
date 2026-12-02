@@ -60,6 +60,7 @@ return static function (ContainerConfigurator $container): void {
         ->set('content_blocks.css_layer', null)
         ->set('content_blocks.section.default_width_mode', 'full')
         ->set('content_blocks.section.default_max_width', 1320)
+        ->set('content_blocks.section.gutter', null)
         // Written onto a section the builder creates. See SectionsController.
         ->set('content_blocks.section.initial_settings', [])
         // Resolved list; normally fed by `content_blocks.section.layouts`.
@@ -109,6 +110,7 @@ return static function (ContainerConfigurator $container): void {
         // picks them up.
         ->bind('int $defaultMaxWidth', '%content_blocks.section.default_max_width%')
         ->bind('string $defaultWidthMode', '%content_blocks.section.default_width_mode%')
+        ->bind('$sectionGutter', '%content_blocks.section.gutter%')
         ->bind('array $initialSectionSettings', '%content_blocks.section.initial_settings%')
         // BlockComponent and SectionSidebarController.
         ->bind('bool $blockStyling', '%content_blocks.styling.block%')
