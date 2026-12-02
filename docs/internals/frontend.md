@@ -253,6 +253,32 @@ Everything else is unchanged, which is what keeps it safe:
   the old path: the markup is taken at most once, so a stale one is never
   swapped onto the wrong node.
 
+### Blocks that read other blocks
+
+Hot reload swaps one node, so a block whose view reads another went stale: a
+total kept its old sum until something reloaded the page, and the only way to
+avoid that was to opt the edited block out, a flash on every edit. A type now
+says what it reads (`PreviewDependentInterface::dependsOn()`), and every action
+that patches the preview in place (save, add, duplicate, move, delete, for a
+block or a section) asks `PreviewDependents` which live blocks of the area
+depend on what it changed. Their markup rides in the same response,
+`dependents: [{id, html}]` (in `cb:block:preview` for a save), and the builder
+posts one `cb:block:replace` per entry. One that cannot be swapped (it opted out
+of hot reload, or its render threw) turns the whole answer into
+`dependentsReload: true`, a full reload: half a refresh would look right and be
+wrong.
+
+The question is asked of the dependent, not of the changed block. A total knows
+it reads product lists; the product list, a kit block or another vendor's, has
+no way to know who reads it.
+
+It costs nothing when no registered type implements the interface: the area is
+not walked. The blocks are the ones `AreaBlocksInterface` lists for PREVIEW, the
+same reader a host's resolver uses, so the refresh and the render agree on what
+is on the page. A dependent swap carries `dependent: true`, so a node the
+overlay cannot find is skipped silently: its miss says nothing about the
+sidebar, which `cb:focus:not-found` would clear.
+
 ## Focus and the sidebar
 
 Clicking a block or a section is what opens its sidebar, so **the sidebar *is*

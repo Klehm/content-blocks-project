@@ -6,6 +6,7 @@ namespace ContentBlocks\Tests\Twig\Component;
 
 use ContentBlocks\BlockType\AbstractBlockType;
 use ContentBlocks\BlockType\BlockTypeRegistry;
+use ContentBlocks\BlockType\PreviewDependentInterface;
 use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\Column;
 use ContentBlocks\Entity\ContentArea;
@@ -18,6 +19,7 @@ use ContentBlocks\History\BuilderSession;
 use ContentBlocks\History\DoctrineActionLogStore;
 use ContentBlocks\History\StateApplier;
 use ContentBlocks\Rendering\BlockRendererInterface;
+use ContentBlocks\Rendering\PreviewDependents;
 use ContentBlocks\Security\AllowAllAccessChecker;
 use ContentBlocks\Security\ContentBlocksAccessDeniedException;
 use ContentBlocks\Twig\Component\BlockComponent;
@@ -346,6 +348,22 @@ final class BlockComponentTest extends TestCase
         ], $responder->getBrowserEventsToDispatch());
     }
 
+    public function testTheMarkupCarriesTheBlocksThatReadTheSavedOne(): void
+    {
+        $renderer = $this->createMock(BlockRendererInterface::class);
+        $renderer->method('renderBlock')
+            ->willReturnCallback(fn (Block $b): string => '<p>' . $b->getId() . '</p>');
+        [$component, , , , $responder] = $this->makeSavingComponent(renderer: $renderer, withDependent: true);
+        $component->formValues = ['text' => 'hello'];
+
+        $component->save();
+
+        $this->assertSame(
+            ['blockId' => 1, 'html' => '<p>1</p>', 'dependents' => [['id' => 2, 'html' => '<p>2</p>']]],
+            $responder->getBrowserEventsToDispatch()[0]['payload'],
+        );
+    }
+
     public function testATypeOutOfHotReloadShipsNoMarkup(): void
     {
         $renderer = $this->createMock(BlockRendererInterface::class);
@@ -473,6 +491,7 @@ final class BlockComponentTest extends TestCase
         bool $rootConstraint = false,
         ?BlockRendererInterface $renderer = null,
         bool $hotReload = true,
+        bool $withDependent = false,
     ): array {
         $area = new ContentArea();
         $section = new Section();
@@ -526,6 +545,43 @@ final class BlockComponentTest extends TestCase
         $factory = $this->createMock(FormFactoryInterface::class);
         $factory->method('create')->willReturn($form);
 
+        $dependents = null;
+        if ($withDependent) {
+            $id = new \ReflectionProperty(Block::class, 'id');
+            $id->setValue($block, 1);
+            $total = new Block();
+            $id->setValue($total, 2);
+            $total->setType('total');
+            $total->setPreviewPosition(1);
+            $column->addBlock($total);
+            $registry->register(new class () extends AbstractBlockType implements PreviewDependentInterface {
+                public function getType(): string
+                {
+                    return 'total';
+                }
+                public function getLabel(): string
+                {
+                    return 'Total';
+                }
+                public function buildForm(FormBuilderInterface $builder, array $data): void
+                {
+                }
+                public function getDefaultData(): array
+                {
+                    return [];
+                }
+                public function supportsPreviewHotReload(): bool
+                {
+                    return true;
+                }
+                public function dependsOn(Block $block, Block $changed): bool
+                {
+                    return $changed->getType() === 'test';
+                }
+            });
+            $dependents = new PreviewDependents($registry, $renderer ?? $this->createMock(BlockRendererInterface::class));
+        }
+
         $events = new EventDispatcher();
         $component = new BlockComponent(
             $em,
@@ -542,6 +598,7 @@ final class BlockComponentTest extends TestCase
             $events,
             true,
             $renderer,
+            $dependents,
         );
         $responder = new LiveResponder();
         $component->setLiveResponder($responder);

@@ -340,6 +340,33 @@ final class BlocksControllerTest extends ControllerTestCase
         $this->assertTrue($payload['deleted']);
     }
 
+    public function testEveryBlockActionShipsTheBlocksThatReadIt(): void
+    {
+        $column = $this->makeGraph();
+        $block = $this->makeBlock($column, 10);
+        $this->makeBlock($column, 11, 1, DependentFakeBlockType::TYPE);
+        $other = $this->makeColumn($column->getSection(), 4, 1);
+        $em = $this->makeEm([$column, $other, $block]);
+        $registry = $this->makeDependentRegistry();
+        $controller = new BlocksController(
+            $em,
+            $this->makeAccessChecker(),
+            $registry,
+            $this->makeCsrfManager(),
+            $this->createMock(TranslatorInterface::class),
+            $this->makeUnusedRenderer(),
+            $this->makeJournal($em),
+            dependents: $this->makeDependents($registry),
+        );
+        $expected = [['id' => 11, 'html' => '<div>11</div>']];
+
+        $moved = $controller->move(10, $this->makeJsonRequest(['toColumnId' => 4, 'position' => 0]));
+        $deleted = $controller->delete(10, $this->makeJsonRequest());
+
+        $this->assertSame($expected, json_decode((string) $moved->getContent(), true)['dependents']);
+        $this->assertSame($expected, json_decode((string) $deleted->getContent(), true)['dependents']);
+    }
+
     public function testDeleteIsBracketedByItsTwoEvents(): void
     {
         $column = $this->makeGraph();

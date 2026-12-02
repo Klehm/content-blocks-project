@@ -9,6 +9,7 @@ use ContentBlocks\Block\BlockDataKeys;
 use ContentBlocks\Block\BlockDecoratorCollection;
 use ContentBlocks\BlockType\AbstractBlockType;
 use ContentBlocks\BlockType\BlockTypeRegistry;
+use ContentBlocks\BlockType\PreviewDependentInterface;
 use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\Column;
 use ContentBlocks\Entity\ContentArea;
@@ -20,6 +21,8 @@ use ContentBlocks\History\BuilderSession;
 use ContentBlocks\History\DoctrineActionLogStore;
 use ContentBlocks\History\StateApplier;
 use ContentBlocks\Rendering\BlockRenderer;
+use ContentBlocks\Rendering\BlockRendererInterface;
+use ContentBlocks\Rendering\PreviewDependents;
 use ContentBlocks\Section\SectionDecoratorCollection;
 use ContentBlocks\Section\SectionSettingsDefaults;
 use ContentBlocks\Section\SectionStyleRegistry;
@@ -140,6 +143,25 @@ abstract class ControllerTestCase extends TestCase
         return $registry;
     }
 
+    /** The fake type, and a hot-reloadable one that reads every other block. */
+    protected function makeDependentRegistry(): BlockTypeRegistry
+    {
+        $registry = $this->makeRegistry();
+        $registry->register(new DependentFakeBlockType());
+
+        return $registry;
+    }
+
+    /** Renders a block as `<div>{id}</div>`. */
+    protected function makeDependents(BlockTypeRegistry $registry): PreviewDependents
+    {
+        $renderer = $this->createMock(BlockRendererInterface::class);
+        $renderer->method('renderBlock')
+            ->willReturnCallback(static fn (Block $b) => '<div>' . $b->getId() . '</div>');
+
+        return new PreviewDependents($registry, $renderer);
+    }
+
     /**
      * The two restore flows ask BlockDataKeys which keys a block may hold, and
      * it answers by building the block's form — hence a real (bare) factory,
@@ -247,5 +269,40 @@ final class FakeBlockType extends AbstractBlockType
     public function supportsPreviewHotReload(): bool
     {
         return false;
+    }
+}
+
+/** Shows what the other blocks of its area hold. */
+final class DependentFakeBlockType extends AbstractBlockType implements PreviewDependentInterface
+{
+    public const TYPE = 'fake_total';
+
+    public function getType(): string
+    {
+        return self::TYPE;
+    }
+
+    public function getLabel(): string
+    {
+        return 'Fake total';
+    }
+
+    public function buildForm(FormBuilderInterface $builder, array $data): void
+    {
+    }
+
+    public function getDefaultData(): array
+    {
+        return [];
+    }
+
+    public function supportsPreviewHotReload(): bool
+    {
+        return true;
+    }
+
+    public function dependsOn(Block $block, Block $changed): bool
+    {
+        return $changed->getType() !== self::TYPE;
     }
 }

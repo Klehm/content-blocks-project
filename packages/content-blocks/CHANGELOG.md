@@ -43,6 +43,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A block can follow the blocks it reads, without reloading the preview.**
+  A total under a product list used to keep its old figure after an edit, or
+  cost a full reload on every keystroke. A block type implementing
+  `PreviewDependentInterface` answers `dependsOn($block, $changed)`, by type or
+  by the block a field targets, and the builder re-renders it in place after
+  an edit, add, duplicate, move or delete of what it reads, in the response of
+  that action. `AreaBlocksInterface` gives its resolver the blocks the page
+  shows and their data, the draft in the builder and the published state on
+  the public page. See *Blocks that read other blocks* in the custom blocks
+  guide.
 - **`cb:focus`, a third inbound builder event.** Dispatched at the builder with
   `{kind: 'block' | 'section', id}`, it selects that element the way a click
   does: its sidebar opens and the preview scrolls to it. A host or a shell

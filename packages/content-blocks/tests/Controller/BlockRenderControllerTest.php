@@ -111,6 +111,30 @@ final class BlockRenderControllerTest extends ControllerTestCase
         $this->assertNull($captured);
     }
 
+    public function testTheRenderShipsTheBlocksThatReadThisOne(): void
+    {
+        $column = $this->makeColumn($this->makeSection($this->makeArea(1), 10), 100);
+        $block = $this->makeBlock($column, 1, type: HotSwappableBlockType::TYPE);
+        $this->makeBlock($column, 2, 1, DependentFakeBlockType::TYPE);
+        $registry = new BlockTypeRegistry();
+        $registry->register(new HotSwappableBlockType());
+        $registry->register(new DependentFakeBlockType());
+        $renderer = $this->createMock(BlockRendererInterface::class);
+        $renderer->method('renderBlock')->willReturn('<p>rendered</p>');
+        $controller = new BlockRenderController(
+            $this->makeEm([$block]),
+            $this->makeAccessChecker(),
+            $renderer,
+            $registry,
+            $this->makeDependents($registry),
+        );
+
+        $response = $controller->render(1, Request::create('/_content-blocks/block/1/render'));
+
+        $payload = json_decode((string) $response->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+        $this->assertSame([['id' => 2, 'html' => '<div>2</div>']], $payload['dependents']);
+    }
+
     private function makeController(
         ?RenderContext &$captured,
         ?object $accessChecker = null,
