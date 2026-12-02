@@ -89,6 +89,13 @@ test('the public page links them once, and only where a counter renders', async 
         await frame.locator('.cb-overlay-popover button', { hasText: /^Compteur$/ }).click();
         await expect.poll(() => frame.locator('[data-cb-block-id]').count()).toBe(i + 1);
     }
+    // Filled before the new block's form mounts, the value would be its
+    // autosave baseline, and never saved.
+    const lastId = await frame.locator('[data-cb-block-id]').last().getAttribute('data-cb-block-id');
+    const sidebar = page.locator('aside[data-cb-builder-target="sidebar"]');
+    await expect(sidebar).toHaveAttribute('data-cb-sidebar-block-id', lastId);
+    await expect(sidebar.locator('input[name="content_block[value]"]')).toBeVisible();
+    await page.waitForTimeout(300);
     await setValue(page, 7);
     const publish = page.locator('.cb-shell__publish');
     await publish.click();
