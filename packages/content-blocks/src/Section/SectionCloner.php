@@ -20,12 +20,16 @@ final class SectionCloner implements SectionClonerInterface
 
     private readonly ColumnCloneObserverCollection $columnObservers;
 
+    private readonly SectionCloneObserverCollection $sectionObservers;
+
     public function __construct(
         ?BlockCloneObserverCollection $observers = null,
         ?ColumnCloneObserverCollection $columnObservers = null,
+        ?SectionCloneObserverCollection $sectionObservers = null,
     ) {
         $this->observers = $observers ?? new BlockCloneObserverCollection([]);
         $this->columnObservers = $columnObservers ?? new ColumnCloneObserverCollection();
+        $this->sectionObservers = $sectionObservers ?? new SectionCloneObserverCollection();
     }
 
     public function cloneSection(Section $source): Section
@@ -37,6 +41,7 @@ final class SectionCloner implements SectionClonerInterface
         if ($sourceSettings !== null && $sourceSettings !== []) {
             $copy->setDraftSettings($sourceSettings);
         }
+        $this->sectionObservers->sectionCloned($source, $copy);
 
         foreach ($source->getColumns() as $column) {
             if ($column->isDeleted()) {

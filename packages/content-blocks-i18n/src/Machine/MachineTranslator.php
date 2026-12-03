@@ -7,11 +7,13 @@ namespace ContentBlocks\I18n\Machine;
 use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\Column;
 use ContentBlocks\Entity\ContentArea;
+use ContentBlocks\Entity\Section;
 use ContentBlocks\I18n\Content\AreaWalker;
 use ContentBlocks\I18n\Field\FieldStatus;
 use ContentBlocks\I18n\Field\TranslatableField;
 use ContentBlocks\I18n\Locale\TranslationLocales;
 use ContentBlocks\I18n\Progress\ColumnTranslationView;
+use ContentBlocks\I18n\Progress\SectionTranslationView;
 use ContentBlocks\I18n\Progress\TranslationInspector;
 use ContentBlocks\I18n\Storage\TranslationWriter;
 use ContentBlocks\I18n\Storage\TranslationWriteResult;
@@ -74,6 +76,25 @@ final class MachineTranslator
         return $this->run([$this->columnEntry($column, $view, $locale)], $locale, $paths, $overwrite, $providerName);
     }
 
+    /**
+     * @param list<string>|null $paths null means every eligible field
+     */
+    public function translateSection(
+        Section $section,
+        string $locale,
+        ?array $paths = null,
+        bool $overwrite = false,
+        ?string $providerName = null,
+    ): TranslationRunResult {
+        $view = $this->inspector->inspectSection($section, $locale);
+
+        if ($view === null) {
+            return new TranslationRunResult($locale, $providerName ?? '');
+        }
+
+        return $this->run([$this->sectionEntry($section, $view, $locale)], $locale, $paths, $overwrite, $providerName);
+    }
+
     public function translateArea(
         ContentArea $area,
         string $locale,
@@ -82,8 +103,11 @@ final class MachineTranslator
     ): TranslationRunResult {
         $blocks = [];
         $columns = [];
+        $sections = [];
 
         foreach (AreaWalker::sections($area) as $section) {
+            $sections[$section->getId()] = $section;
+
             foreach (AreaWalker::columns($section) as $column) {
                 $columns[$column->getId()] = $column;
 
@@ -96,7 +120,11 @@ final class MachineTranslator
         $entries = [];
 
         foreach ($this->inspector->inspectArea($area, $locale) as $view) {
-            if ($view instanceof ColumnTranslationView) {
+            if ($view instanceof SectionTranslationView) {
+                if (isset($sections[$view->sectionId])) {
+                    $entries[] = $this->sectionEntry($sections[$view->sectionId], $view, $locale);
+                }
+            } elseif ($view instanceof ColumnTranslationView) {
                 if (isset($columns[$view->columnId])) {
                     $entries[] = $this->columnEntry($columns[$view->columnId], $view, $locale);
                 }
@@ -143,6 +171,24 @@ final class MachineTranslator
             'blockType' => null,
             'fields' => $view->fields,
             'write' => fn (array $values): TranslationWriteResult => $this->writer->writeColumn($column, $locale, $values),
+        ];
+    }
+
+    /**
+     * @return array{
+     *     key: string,
+     *     blockType: string|null,
+     *     fields: list<TranslatableField>,
+     *     write: \Closure(array<string, string|null>): TranslationWriteResult,
+     * }
+     */
+    private function sectionEntry(Section $section, SectionTranslationView $view, string $locale): array
+    {
+        return [
+            'key' => $view->key(),
+            'blockType' => null,
+            'fields' => $view->fields,
+            'write' => fn (array $values): TranslationWriteResult => $this->writer->writeSection($section, $locale, $values),
         ];
     }
 

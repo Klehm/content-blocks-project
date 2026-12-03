@@ -658,6 +658,10 @@ final class ContentBlocksBundle extends AbstractBundle
             ->addTag('content_blocks.column_clone_observer');
         $container->registerForAutoconfiguration(Rendering\ColumnSettingsResolverInterface::class)
             ->addTag('content_blocks.column_settings_resolver');
+        $container->registerForAutoconfiguration(Section\SectionCloneObserverInterface::class)
+            ->addTag('content_blocks.section_clone_observer');
+        $container->registerForAutoconfiguration(Rendering\SectionSettingsResolverInterface::class)
+            ->addTag('content_blocks.section_settings_resolver');
 
         // "These uploaded files are still referenced" — for a host keeping its
         // own images in the upload directory. See assets.md.

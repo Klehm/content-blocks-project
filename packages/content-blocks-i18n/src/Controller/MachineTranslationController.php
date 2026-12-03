@@ -7,6 +7,7 @@ namespace ContentBlocks\I18n\Controller;
 use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\Column;
 use ContentBlocks\Entity\ContentArea;
+use ContentBlocks\Entity\Section;
 use ContentBlocks\I18n\Lifecycle\TranslationDrafts;
 use ContentBlocks\I18n\Machine\MachineTranslator;
 use ContentBlocks\I18n\Machine\TranslationProviderRegistry;
@@ -168,6 +169,53 @@ final class MachineTranslationController
         return new JsonResponse([
             'result' => $result->toArray(),
             'block' => $this->inspector->inspectColumn($column, $locale)?->toArray(),
+            'localePending' => $this->drafts?->hasPending($area, $locale) ?? false,
+        ]);
+    }
+
+    /** A section tab's title and subtitle; same body and answer. */
+    #[Route('/section/{id}/{locale}/translate', name: 'content_blocks_i18n_section_translate', methods: ['POST'], requirements: ['id' => '\d+', 'locale' => '[A-Za-z0-9_-]+'])]
+    public function translateSection(int $id, string $locale, Request $request): JsonResponse
+    {
+        $csrf = $this->csrfFailureOrNull($request);
+
+        if ($csrf !== null) {
+            return $csrf;
+        }
+
+        $section = $this->em->find(Section::class, $id);
+
+        if ($section === null) {
+            return new JsonResponse(['error' => 'not_found'], Response::HTTP_NOT_FOUND);
+        }
+
+        $area = $section->getContentArea();
+
+        if ($area === null || !$this->accessChecker->canEdit($area)) {
+            throw new ContentBlocksAccessDeniedException();
+        }
+
+        $payload = $this->payload($request);
+        if ($unknown = $this->unknownProviderOrNull($payload)) {
+            return $unknown;
+        }
+        $paths = \is_array($payload['paths'] ?? null)
+            ? array_values(array_map(strval(...), $payload['paths']))
+            : null;
+
+        $result = $this->translator->translateSection(
+            $section,
+            $locale,
+            $paths,
+            (bool) ($payload['overwrite'] ?? false),
+            $this->providerName($payload),
+        );
+
+        $this->em->flush();
+
+        return new JsonResponse([
+            'result' => $result->toArray(),
+            'block' => $this->inspector->inspectSection($section, $locale)?->toArray(),
             'localePending' => $this->drafts?->hasPending($area, $locale) ?? false,
         ]);
     }

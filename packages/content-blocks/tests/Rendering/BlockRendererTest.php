@@ -768,6 +768,26 @@ final class BlockRendererTest extends TestCase
         $this->assertLessThan(strpos($html, 'cb-col-title">Specs'), strpos($html, 'class="cb-row"'));
     }
 
+    public function testSectionResolversChangeWhatATabShows(): void
+    {
+        $area = $this->makeArea();
+        $section = $this->makeSection($area, 'full', 0, 0, 93);
+        $section->setPublishedSettings(['tab' => true, 'tabTitle' => 'Source']);
+        $this->makeColumn($section, 0, 0, 94);
+        $resolver = new class () implements \ContentBlocks\Rendering\SectionSettingsResolverInterface {
+            public function resolve(Section $section, RenderContext $context, array $settings): array
+            {
+                return ['tabTitle' => 'Traduit'] + $settings;
+            }
+        };
+
+        $html = $this->makeRenderer(sectionResolvers: new \ContentBlocks\Rendering\SectionSettingsResolverCollection([$resolver]))
+            ->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        $this->assertStringContainsString('Traduit', $html);
+        $this->assertStringNotContainsString('Source', $html);
+    }
+
     public function testColumnTitlesAreOnlyForATabThatStacks(): void
     {
         $area = $this->makeArea();
@@ -1603,6 +1623,7 @@ final class BlockRendererTest extends TestCase
         ?BlockCategoryRegistry $categories = null,
         bool $builtInDecorator = false,
         ?string $gutter = null,
+        ?\ContentBlocks\Rendering\SectionSettingsResolverCollection $sectionResolvers = null,
     ): BlockRenderer {
         $request = new Request(($mode === RenderMode::PREVIEW ? ['cb_preview' => '1'] : []) + $query);
         $stack = new RequestStack();
@@ -1631,6 +1652,7 @@ final class BlockRendererTest extends TestCase
             new FixedBuilderStructureResolver($structure ?? new BuilderStructure()),
             categories: $categories ?? new BlockCategoryRegistry(),
             sectionGutter: $gutter,
+            sectionSettingsResolvers: $sectionResolvers ?? new \ContentBlocks\Rendering\SectionSettingsResolverCollection(),
         );
     }
 

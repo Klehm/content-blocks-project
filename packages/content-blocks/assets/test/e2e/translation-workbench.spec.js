@@ -315,6 +315,70 @@ test('a tab title is translated in the workbench and served in its locale', asyn
     await viewer.close();
 });
 
+test('a section tab title is translated in the workbench and served in its locale', async ({ page, context }) => {
+    const builderUrl = await createFreshPage(page);
+    await page.goto(builderUrl);
+    await launchBuilder(page);
+    const frame = page.frameLocator('.cb-shell__iframe');
+    await frame.locator('.cb-add-section-tray__btn[data-cb-add-section="full"]').click();
+    await expect.poll(() => frame.locator('[data-cb-section-id]').count()).toBe(1);
+    const first = await frame.locator('[data-cb-section-id]').first().getAttribute('data-cb-section-id');
+
+    // Typing before the sidebar is mounted again would be lost.
+    let mounts = 0;
+    page.on('response', (r) => {
+        if (/\/section\/\d+\/settings$/.test(r.url()) && r.request().method() === 'GET') mounts += 1;
+    });
+    await page.locator('.cb-shell__iframe').evaluate((iframe, id) => {
+        iframe.contentDocument.querySelector(`[data-cb-section-id="${id}"]`)
+            ?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    }, first);
+    const made = page.waitForResponse((r) => /\/section\/\d+\/tabs$/.test(r.url()));
+    await frame.locator('.cb-overlay-toolbar.is-visible [data-cb-action="make-tabs"]').click();
+    await made;
+    const before = mounts;
+    await expect.poll(() => mounts).toBeGreaterThan(before);
+
+    const title = await reveal(page.locator('.cb-shell__sidebar input[name$="[tabTitle]"]'));
+    const saved = page.waitForResponse((r) => /\/section\/\d+\/settings$/.test(r.url())
+        && r.request().method() === 'POST');
+    await title.fill('Tarifs');
+    await title.press('Tab');
+    await saved;
+    await expect(frame.locator('.cb-section-tabs__tab').first()).toContainText('Tarifs');
+
+    const workbench = await openWorkbench(page);
+    // The untitled second tab has nothing to translate.
+    const entry = workbench.locator('[data-cb-block^="section-"]');
+    await expect(entry).toHaveCount(1);
+    await expect(entry.locator('.cb-wb__source-text')).toHaveText('Tarifs');
+
+    const save = workbench.waitForResponse((r) => /\/section\/\d+\/en$/.test(r.url()));
+    await entry.locator('[data-target="input"]').fill('Pricing');
+    const body = await (await save).json();
+    expect(body.block.fields[0].status).toBe('translated');
+
+    const preview = workbench.frameLocator('.cb-wb__preview iframe');
+    await expect(preview.locator('.cb-section-tabs__tab').first()).toContainText('Pricing');
+
+    await page.bringToFront();
+    await page.reload();
+    await launchBuilder(page);
+    const publish = page.locator('.cb-shell__publish');
+    await expect(publish).toBeEnabled();
+    await publish.click();
+    await page.locator('.cb-publish-scope__confirm').click();
+    await expect(publish).toBeDisabled({ timeout: 10000 });
+
+    const pageId = builderUrl.match(/\/admin\/page\/(\d+)/)[1];
+    const viewer = await context.newPage();
+    await viewer.goto(`/en/page/${pageId}`);
+    await expect(viewer.locator('.cb-section-tabs__tab').first()).toContainText('Pricing');
+    await viewer.goto(`/page/${pageId}`);
+    await expect(viewer.locator('.cb-section-tabs__tab').first()).toContainText('Tarifs');
+    await viewer.close();
+});
+
 /** Collection entries get their ids when the block is added, not edited. */
 test('a table added and never edited is listed in the workbench', async ({ page }) => {
     await page.goto(await createFreshPage(page));

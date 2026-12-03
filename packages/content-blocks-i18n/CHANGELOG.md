@@ -9,6 +9,13 @@ this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Sections shown as tabs are translated.** A tab's title and subtitle are
+  listed in the workbench before the section's column titles and blocks,
+  rendered in the page's language with a per-field fallback, and follow every
+  flow a block's translation does: Publish and Discard, duplicate, template
+  and clipboard, export and import, machine translation. New table
+  `cb_section_translation` (migration `Version20261203120000` in the
+  sandbox). Needs `klehm/content-blocks` 1.6 for the render and the copies.
 - **The headless render is translated** like the HTML page (core 1.6): the
   same locale, the same per-field fallback, and the area's translations loaded
   in one query per locale instead of one per block.

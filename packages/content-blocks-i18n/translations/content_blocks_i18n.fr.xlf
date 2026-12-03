@@ -126,6 +126,22 @@
                 <source>cb_i18n.workbench.tab_title</source>
                 <target>Titre d'onglet</target>
             </trans-unit>
+            <trans-unit id="workbench.section_tab">
+                <source>cb_i18n.workbench.section_tab</source>
+                <target>Onglet de section</target>
+            </trans-unit>
+            <trans-unit id="workbench.section_tabs">
+                <source>cb_i18n.workbench.section_tabs</source>
+                <target>Section en onglet</target>
+            </trans-unit>
+            <trans-unit id="workbench.section_tab_title">
+                <source>cb_i18n.workbench.section_tab_title</source>
+                <target>Titre de l'onglet</target>
+            </trans-unit>
+            <trans-unit id="workbench.section_tab_subtitle">
+                <source>cb_i18n.workbench.section_tab_subtitle</source>
+                <target>Sous-titre de l'onglet</target>
+            </trans-unit>
             <trans-unit id="workbench.tab_n">
                 <source>cb_i18n.workbench.tab_n</source>
                 <target>Onglet %n%</target>

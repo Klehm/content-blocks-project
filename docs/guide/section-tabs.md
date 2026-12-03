@@ -135,6 +135,12 @@ Give the section an anchor (*Advanced* panel): `#pricing` opens its tab. When
 it shows its own columns as tabs or an accordion, `#pricing-2` opens its tab
 and then its second column, as on any section.
 
+## Translation
+
+With [`klehm/content-blocks-i18n`](./translation.md), a tab's title and
+subtitle are translated in the workbench, stored in `cb_section_translation`.
+A text left untranslated shows the source.
+
 ## Headless
 
 The [data render](./headless.md) keeps sections flat, so a client that knows

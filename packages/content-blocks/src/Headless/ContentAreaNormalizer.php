@@ -15,6 +15,7 @@ use ContentBlocks\Rendering\ColumnSettingsResolverCollection;
 use ContentBlocks\Rendering\RenderContext;
 use ContentBlocks\Rendering\RenderMode;
 use ContentBlocks\Rendering\RenderTree;
+use ContentBlocks\Rendering\SectionSettingsResolverCollection;
 use ContentBlocks\Rendering\ViewportOrder;
 use ContentBlocks\Section\ColumnSettings;
 use ContentBlocks\Section\SectionAnchor;
@@ -46,6 +47,7 @@ final class ContentAreaNormalizer implements ContentAreaNormalizerInterface
         SectionStyleRegistry $styleRegistry = new SectionStyleRegistry([]),
         SectionSettingsDefaults $settingsDefaults = new SectionSettingsDefaults([]),
         private readonly RequestStack $requestStack = new RequestStack(),
+        private readonly SectionSettingsResolverCollection $sectionSettingsResolvers = new SectionSettingsResolverCollection(),
     ) {
         $this->tree = new RenderTree($styleRegistry, $settingsDefaults);
     }
@@ -203,7 +205,11 @@ final class ContentAreaNormalizer implements ContentAreaNormalizerInterface
     {
         $mode = $context->mode ?? RenderMode::PUBLIC;
         $section = $node['section'];
-        $settings = ViewportOrder::withoutRanks($this->tree->sectionSettings($section, $mode));
+        $settings = ViewportOrder::withoutRanks($this->sectionSettingsResolvers->resolve(
+            $section,
+            $context,
+            $this->tree->sectionSettings($section, $mode),
+        ));
         $displays = SectionDisplay::resolve($settings);
 
         $columns = [];

@@ -60,6 +60,7 @@ final class BlockRenderer implements BlockRendererInterface
         private readonly BlockCategoryRegistry $categories = new BlockCategoryRegistry(),
         private readonly ?string $sectionGutter = null,
         private readonly TabStyleRegistry $tabStyles = new TabStyleRegistry(),
+        private readonly SectionSettingsResolverCollection $sectionSettingsResolvers = new SectionSettingsResolverCollection(),
     ) {
         $this->tree = new RenderTree($styleRegistry, $settingsDefaults);
     }
@@ -402,7 +403,11 @@ final class BlockRenderer implements BlockRendererInterface
         // `deleted` is a draft flag and the templates prune a flagged subtree
         // whenever they render chromeless — in PUBLIC that would be the leak.
         $sectionDeleted = $context->mode === RenderMode::PREVIEW && $section->isDeleted();
-        $settings = $this->tree->sectionSettings($section, $context->mode ?? RenderMode::PUBLIC);
+        $settings = $this->sectionSettingsResolvers->resolve(
+            $section,
+            $context,
+            $this->tree->sectionSettings($section, $context->mode ?? RenderMode::PUBLIC),
+        );
         $decoration = $this->sectionDecorators->decorate($settings, $section);
         $displays = SectionDisplay::resolve($settings);
 

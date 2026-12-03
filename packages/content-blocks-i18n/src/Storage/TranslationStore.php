@@ -7,10 +7,13 @@ namespace ContentBlocks\I18n\Storage;
 use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\Column;
 use ContentBlocks\Entity\ContentArea;
+use ContentBlocks\Entity\Section;
 use ContentBlocks\I18n\Entity\BlockTranslation;
 use ContentBlocks\I18n\Entity\ColumnTranslation;
+use ContentBlocks\I18n\Entity\SectionTranslation;
 use ContentBlocks\I18n\Repository\BlockTranslationRepository;
 use ContentBlocks\I18n\Repository\ColumnTranslationRepository;
+use ContentBlocks\I18n\Repository\SectionTranslationRepository;
 use ContentBlocks\Rendering\RenderMode;
 use ContentBlocks\Section\ColumnSettings;
 use Doctrine\ORM\EntityManagerInterface;
@@ -30,6 +33,9 @@ final class TranslationStore implements ResetInterface
     /** @var array<string, ColumnTranslation|null> */
     private array $columnRows = [];
 
+    /** @var array<string, SectionTranslation|null> */
+    private array $sectionRows = [];
+
     /** @var array<string, true> */
     private array $warmed = [];
 
@@ -37,6 +43,7 @@ final class TranslationStore implements ResetInterface
         private readonly BlockTranslationRepository $repository,
         private readonly EntityManagerInterface $em,
         private readonly ?ColumnTranslationRepository $columnRepository = null,
+        private readonly ?SectionTranslationRepository $sectionRepository = null,
     ) {
     }
 
@@ -74,6 +81,14 @@ final class TranslationStore implements ResetInterface
             }
         }
 
+        foreach ($this->sectionRepository?->findForArea($area, $locale) ?? [] as $row) {
+            $sectionId = $row->getSection()?->getId();
+
+            if ($sectionId !== null) {
+                $this->sectionRows[$sectionId . '|' . $row->getLocale()] = $row;
+            }
+        }
+
         $this->warmed[$key] = true;
 
         // Blocks with no row are remembered as *known absent*, or every
@@ -83,6 +98,12 @@ final class TranslationStore implements ResetInterface
         }
 
         foreach ($area->getSections() as $section) {
+            $sectionId = $section->getId();
+
+            if ($sectionId !== null && !\array_key_exists($sectionId . '|' . $locale, $this->sectionRows)) {
+                $this->sectionRows[$sectionId . '|' . $locale] = null;
+            }
+
             foreach ($section->getColumns() as $column) {
                 $columnId = $column->getId();
 
@@ -266,10 +287,101 @@ final class TranslationStore implements ResetInterface
         return ColumnSettings::label($column->getEffectiveSettings(preferDraft: true));
     }
 
+    // ---------- Sections ----------
+
+    public function findSection(Section $section, string $locale): ?SectionTranslation
+    {
+        $sectionId = $section->getId();
+
+        if ($sectionId === null || $this->sectionRepository === null) {
+            return null;
+        }
+
+        $key = $sectionId . '|' . $locale;
+
+        if (\array_key_exists($key, $this->sectionRows)) {
+            return $this->sectionRows[$key];
+        }
+
+        return $this->sectionRows[$key] = $this->sectionRepository->findOneFor($section, $locale);
+    }
+
+    /** Persisted, unflushed, like {@see self::findOrCreate()}. */
+    public function findOrCreateSection(Section $section, string $locale): SectionTranslation
+    {
+        $existing = $this->findSection($section, $locale);
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $row = new SectionTranslation($section, $locale);
+        $this->em->persist($row);
+
+        $sectionId = $section->getId();
+
+        if ($sectionId !== null) {
+            $this->sectionRows[$sectionId . '|' . $locale] = $row;
+        }
+
+        return $row;
+    }
+
+    /**
+     * Same mode rule as {@see self::payloadFor()}.
+     *
+     * @return array{
+     *     values: array<string, mixed>,
+     *     digests: array<string, string>,
+     * }
+     */
+    public function sectionPayloadFor(Section $section, string $locale, RenderMode $mode): array
+    {
+        $row = $this->findSection($section, $locale);
+
+        if ($row === null) {
+            return ['values' => [], 'digests' => []];
+        }
+
+        if ($mode === RenderMode::PREVIEW) {
+            return ['values' => $row->getEffectiveValues(), 'digests' => $row->getEffectiveDigests()];
+        }
+
+        return [
+            'values' => $row->getPublishedValues() ?? [],
+            'digests' => $row->getPublishedDigests() ?? [],
+        ];
+    }
+
+    /**
+     * The tab texts a translator works from, draft winning, as for blocks:
+     * none unless the section is a tab, blanks left out.
+     *
+     * @return array<string, string> path => text
+     */
+    public function sectionSourceTexts(Section $section): array
+    {
+        $settings = $section->getEffectiveSettings(preferDraft: true);
+        if (($settings['tab'] ?? false) !== true) {
+            return [];
+        }
+
+        $texts = [];
+        foreach (SectionTranslation::PATHS as $path) {
+            $text = $settings[$path] ?? null;
+            if (\is_string($text) && trim($text) !== '') {
+                $texts[$path] = trim($text);
+            }
+        }
+
+        return $texts;
+    }
+
     public function reset(): void
     {
         $this->rows = [];
         $this->columnRows = [];
+        $this->sectionRows = [];
         $this->warmed = [];
     }
 }

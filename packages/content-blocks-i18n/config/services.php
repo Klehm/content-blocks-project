@@ -88,6 +88,7 @@ return static function (ContainerConfigurator $container): void {
 
     $services->set(BlockTranslationRepository::class)->tag('doctrine.repository_service');
     $services->set(ContentBlocks\I18n\Repository\ColumnTranslationRepository::class)->tag('doctrine.repository_service');
+    $services->set(ContentBlocks\I18n\Repository\SectionTranslationRepository::class)->tag('doctrine.repository_service');
     $services->set(TranslationStore::class)->public();
     $services->set(TranslationWriter::class)->public();
 
@@ -108,6 +109,13 @@ return static function (ContainerConfigurator $container): void {
 
     // A tab title in the render locale; autoconfigured through its interface.
     $services->set(ContentBlocks\I18n\Rendering\TranslationColumnSettingsResolver::class);
+
+    // A section tab's title and subtitle, and their copies: core seams of
+    // this release, gated until the core floor moves past it.
+    if (interface_exists(ContentBlocks\Rendering\SectionSettingsResolverInterface::class)) {
+        $services->set(ContentBlocks\I18n\Rendering\TranslationSectionSettingsResolver::class);
+        $services->set(ContentBlocks\I18n\Lifecycle\SectionTranslationCloneObserver::class);
+    }
 
     // Warms the store with one query per area so the resolver above never
     // issues a query of its own. Purely an optimization — see the class.

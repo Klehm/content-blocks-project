@@ -7,10 +7,12 @@ namespace ContentBlocks\I18n\Controller;
 use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\Column;
 use ContentBlocks\Entity\ContentArea;
+use ContentBlocks\Entity\Section;
 use ContentBlocks\I18n\Lifecycle\TranslationDrafts;
 use ContentBlocks\I18n\Locale\TranslationLocales;
 use ContentBlocks\I18n\Progress\BlockTranslationView;
 use ContentBlocks\I18n\Progress\ColumnTranslationView;
+use ContentBlocks\I18n\Progress\SectionTranslationView;
 use ContentBlocks\I18n\Progress\TranslationInspector;
 use ContentBlocks\I18n\Progress\TranslationProgress;
 use ContentBlocks\I18n\Storage\TranslationWriter;
@@ -103,7 +105,7 @@ final class WorkbenchController
             'locale' => $locale,
             'source' => $this->locales->getSourceLocale(),
             'progress' => $total->toArray(),
-            'blocks' => array_map(static fn (BlockTranslationView|ColumnTranslationView $v): array => $v->toArray(), $views),
+            'blocks' => array_map(static fn (BlockTranslationView|ColumnTranslationView|SectionTranslationView $v): array => $v->toArray(), $views),
         ]);
     }
 
@@ -274,6 +276,84 @@ final class WorkbenchController
         ]);
     }
 
+    /**
+     * A section tab's title and subtitle. Same body and answer as
+     * {@see self::saveColumn()}.
+     */
+    #[Route('/section/{id}/{locale}', name: 'content_blocks_i18n_section_save', methods: ['POST'], requirements: ['id' => '\d+', 'locale' => '[A-Za-z0-9_-]+'])]
+    public function saveSection(int $id, string $locale, Request $request): JsonResponse
+    {
+        $csrf = $this->csrfFailureOrNull($request);
+
+        if ($csrf !== null) {
+            return $csrf;
+        }
+
+        $section = $this->sectionForWrite($id);
+
+        if ($section instanceof JsonResponse) {
+            return $section;
+        }
+
+        $payload = json_decode($request->getContent(), true);
+        $values = \is_array($payload) ? ($payload['values'] ?? null) : null;
+
+        if (!\is_array($values)) {
+            return new JsonResponse(['error' => 'missing_values'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $clean = [];
+
+        foreach ($values as $path => $value) {
+            if ($value !== null && !\is_string($value)) {
+                return new JsonResponse(['error' => 'invalid_value', 'path' => (string) $path], Response::HTTP_BAD_REQUEST);
+            }
+
+            $clean[(string) $path] = $value;
+        }
+
+        $result = $this->writer->writeSection($section, $locale, $clean);
+        $this->em->flush();
+
+        return new JsonResponse([
+            'result' => $result->toArray(),
+            'block' => $this->inspector->inspectSection($section, $locale)?->toArray(),
+            'localePending' => $this->localePending($section->getContentArea(), $locale),
+        ]);
+    }
+
+    #[Route('/section/{id}/{locale}/approve', name: 'content_blocks_i18n_section_approve', methods: ['POST'], requirements: ['id' => '\d+', 'locale' => '[A-Za-z0-9_-]+'])]
+    public function approveSection(int $id, string $locale, Request $request): JsonResponse
+    {
+        $csrf = $this->csrfFailureOrNull($request);
+
+        if ($csrf !== null) {
+            return $csrf;
+        }
+
+        $section = $this->sectionForWrite($id);
+
+        if ($section instanceof JsonResponse) {
+            return $section;
+        }
+
+        $payload = json_decode($request->getContent(), true);
+        $paths = \is_array($payload) ? ($payload['paths'] ?? null) : null;
+
+        if (!\is_array($paths)) {
+            return new JsonResponse(['error' => 'missing_paths'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $result = $this->writer->markSectionUpToDate($section, $locale, array_values(array_map(strval(...), $paths)));
+        $this->em->flush();
+
+        return new JsonResponse([
+            'result' => $result->toArray(),
+            'block' => $this->inspector->inspectSection($section, $locale)?->toArray(),
+            'localePending' => $this->localePending($section->getContentArea(), $locale),
+        ]);
+    }
+
     /** Whether the workbench's Publish for this language has work to do. */
     private function localePending(?ContentArea $area, string $locale): bool
     {
@@ -332,6 +412,24 @@ final class WorkbenchController
         }
 
         return $column;
+    }
+
+    /** Authorized against the section's own area, like a block. */
+    private function sectionForWrite(int $id): Section|JsonResponse
+    {
+        $section = $this->em->find(Section::class, $id);
+
+        if ($section === null) {
+            return new JsonResponse(['error' => 'not_found'], Response::HTTP_NOT_FOUND);
+        }
+
+        $area = $section->getContentArea();
+
+        if ($area === null || !$this->accessChecker->canEdit($area)) {
+            throw new ContentBlocksAccessDeniedException();
+        }
+
+        return $section;
     }
 
     private function csrfFailureOrNull(Request $request): ?JsonResponse

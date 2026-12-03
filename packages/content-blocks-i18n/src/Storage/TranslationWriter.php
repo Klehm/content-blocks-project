@@ -6,7 +6,9 @@ namespace ContentBlocks\I18n\Storage;
 
 use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\Column;
+use ContentBlocks\Entity\Section;
 use ContentBlocks\I18n\Entity\ColumnTranslation;
+use ContentBlocks\I18n\Entity\SectionTranslation;
 use ContentBlocks\I18n\Field\FieldMetadataReader;
 use ContentBlocks\I18n\Field\FieldPath;
 use ContentBlocks\I18n\Field\MediaPath;
@@ -264,6 +266,101 @@ final class TranslationWriter
             }
 
             $row->setDraftValue($path, $values[$path], SourceDigest::of($source));
+            $written[] = $path;
+        }
+
+        return new TranslationWriteResult($written, rejected: $rejected);
+    }
+
+    /**
+     * A section's tab title and subtitle. The allow-list is the paths the
+     * section has a source text for: a missing subtitle is nothing to say.
+     *
+     * @param array<string, string|null> $values path => text, null to clear
+     */
+    public function writeSection(Section $section, string $locale, array $values): TranslationWriteResult
+    {
+        if (!$this->locales->isTarget($locale)) {
+            return new TranslationWriteResult(rejected: array_fill_keys(array_keys($values), 'unknown_locale'));
+        }
+
+        $sources = $this->store->sectionSourceTexts($section);
+        $written = [];
+        $cleared = [];
+        $rejected = [];
+        $row = null;
+
+        foreach ($values as $path => $value) {
+            $path = (string) $path;
+
+            if (!\in_array($path, SectionTranslation::PATHS, true)) {
+                $rejected[$path] = 'not_translatable';
+
+                continue;
+            }
+
+            if (!isset($sources[$path])) {
+                $rejected[$path] = 'unknown_path';
+
+                continue;
+            }
+
+            $row ??= $this->store->findOrCreateSection($section, $locale);
+
+            if ($value === null) {
+                $row->removeDraftValue($path);
+                $cleared[] = $path;
+
+                continue;
+            }
+
+            $row->setDraftValue(
+                $path,
+                trim(mb_substr($value, 0, SectionTranslation::MAX_LENGTH)),
+                SourceDigest::of($sources[$path]),
+            );
+            $written[] = $path;
+        }
+
+        return new TranslationWriteResult($written, $cleared, $rejected);
+    }
+
+    /**
+     * A copied tab text, digest carried as for {@see self::restore()}.
+     */
+    public function restoreSection(Section $section, string $locale, string $path, mixed $value, mixed $digest): bool
+    {
+        $sources = $this->store->sectionSourceTexts($section);
+        if (!$this->locales->isTarget($locale) || !isset($sources[$path]) || !\is_string($value)) {
+            return false;
+        }
+
+        $this->store->findOrCreateSection($section, $locale)->setDraftValue(
+            $path,
+            trim(mb_substr($value, 0, SectionTranslation::MAX_LENGTH)),
+            \is_string($digest) ? $digest : '',
+        );
+
+        return true;
+    }
+
+    /** @param list<string> $paths */
+    public function markSectionUpToDate(Section $section, string $locale, array $paths): TranslationWriteResult
+    {
+        $row = $this->store->findSection($section, $locale);
+        $sources = $this->store->sectionSourceTexts($section);
+        $values = $row?->getEffectiveValues() ?? [];
+        $written = [];
+        $rejected = [];
+
+        foreach ($paths as $path) {
+            if ($row === null || !isset($sources[$path]) || !\array_key_exists($path, $values)) {
+                $rejected[$path] = 'no_translation';
+
+                continue;
+            }
+
+            $row->setDraftValue($path, $values[$path], SourceDigest::of($sources[$path]));
             $written[] = $path;
         }
 
