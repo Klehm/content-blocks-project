@@ -16,6 +16,7 @@ use ContentBlocks\Section\SectionCloner;
 use ContentBlocks\Section\SectionClonerInterface;
 use ContentBlocks\Section\SectionDisplay;
 use ContentBlocks\Section\SectionLayoutRegistry;
+use ContentBlocks\Section\SectionTabs;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -185,6 +186,7 @@ final class ContentManipulator implements ContentManipulatorInterface
     public function duplicateSection(Section $section): Section
     {
         $copy = $this->cloner->cloneSection($section);
+        SectionTabs::joinNeighbours($copy);
 
         $area = $section->getContentArea();
         if ($area === null) {

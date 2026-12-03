@@ -22,7 +22,9 @@
         {% set order = [t_structure] %}
         {% set buckets = { (t_structure): [], (t_styling): [] } %}
         {% for child in form %}
-            {% if child.vars.name not in special and 'hidden' not in child.vars.block_prefixes %}
+            {# The type's own prefix: an upload field extends HiddenType. #}
+            {% set prefixes = child.vars.block_prefixes %}
+            {% if child.vars.name not in special and prefixes[prefixes|length - 2] != 'hidden' %}
                 {% set raw = child.vars.cb_group ?? null %}
                 {% set label = raw is empty ? t_structure : raw|trans({}, 'content_blocks') %}
                 {% if label not in order and label != t_styling %}
@@ -121,6 +123,9 @@
                                 <div data-viewport="{{ field == 'displayTablet' ? 'tablet' : 'mobile' }}" hidden>
                                     {{ form_widget(form[field]) }}
                                     <p class="cb-form-help">{{ 'cb.section.settings.display.below_help'|trans({}, 'content_blocks') }}</p>
+                                    {% if field == 'displayMobile' and form.tab is defined %}
+                                        <p class="cb-form-help" data-cb-condition="tab:true">{{ 'cb.section.settings.display.tab_mobile_help'|trans({}, 'content_blocks') }}</p>
+                                    {% endif %}
                                 </div>
                             {% endfor %}
                         </div>

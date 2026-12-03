@@ -87,6 +87,21 @@ final class SectionPosterBuilderTest extends TestCase
         $this->assertSame('/uploads/team.png', $tiles[1]['image']);
     }
 
+    public function testATabSectionDrawsItsTab(): void
+    {
+        $columns = [['preset' => 'col-12', 'blocks' => []]];
+        $builder = $this->makeBuilder();
+
+        $titled = $builder->build($this->payload($columns, settings: ['tab' => true, 'tabTitle' => ' Pricing ']));
+        $untitled = $builder->build($this->payload($columns, settings: ['tab' => true]));
+        $plain = $builder->build($this->payload($columns, settings: ['tab' => false, 'tabTitle' => 'Pricing']));
+
+        $this->assertSame(['title' => 'Pricing'], $titled['tab'] ?? null);
+        // The name its group would give it, as the first tab.
+        $this->assertSame(['title' => 'cb.section.group_tabs.untitled'], $untitled['tab'] ?? null);
+        $this->assertArrayNotHasKey('tab', $plain ?? []);
+    }
+
     public function testColumnWidthComesFromTheStoredPreset(): void
     {
         $poster = $this->makeBuilder()->build($this->payload([

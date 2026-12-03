@@ -28,6 +28,14 @@
                 <source>app.builder.translate_title</source>
                 <target>Ouvrir l'atelier de traduction dans un nouvel onglet</target>
             </trans-unit>
+            <trans-unit id="tab_badge">
+                <source>app.tab_badge</source>
+                <target>Badge</target>
+            </trans-unit>
+            <trans-unit id="tab_badge_placeholder">
+                <source>app.tab_badge_placeholder</source>
+                <target>ex. Nouveau</target>
+            </trans-unit>
             <trans-unit id="ornament.panel">
                 <source>app.ornament.panel</source>
                 <target>Ornements</target>

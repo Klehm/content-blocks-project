@@ -7,6 +7,7 @@ namespace ContentBlocks\I18n\Lifecycle;
 use ContentBlocks\Entity\ContentArea;
 use ContentBlocks\I18n\Repository\BlockTranslationRepository;
 use ContentBlocks\I18n\Repository\ColumnTranslationRepository;
+use ContentBlocks\I18n\Repository\SectionTranslationRepository;
 use ContentBlocks\I18n\Storage\TranslationStore;
 use ContentBlocks\Publishing\ContentAreaPublisherInterface;
 use ContentBlocks\Publishing\PublishContext;
@@ -26,6 +27,7 @@ final class TranslationPublisher implements ContentAreaPublisherInterface
         private readonly TranslationStore $store,
         private readonly EntityManagerInterface $em,
         private readonly ?ColumnTranslationRepository $columnRepository = null,
+        private readonly ?SectionTranslationRepository $sectionRepository = null,
     ) {
     }
 
@@ -59,6 +61,26 @@ final class TranslationPublisher implements ContentAreaPublisherInterface
             $column = $row->getColumn();
 
             if ($column === null || $column->isDeleted()) {
+                $this->em->remove($row);
+
+                continue;
+            }
+
+            if ($context !== null && !$context->coversLocale($row->getLocale())) {
+                continue;
+            }
+
+            $row->publish();
+
+            if ($row->isEmpty()) {
+                $this->em->remove($row);
+            }
+        }
+
+        foreach ($this->sectionRepository?->findForArea($area) ?? [] as $row) {
+            $section = $row->getSection();
+
+            if ($section === null || $section->isDeleted()) {
                 $this->em->remove($row);
 
                 continue;
@@ -110,6 +132,27 @@ final class TranslationPublisher implements ContentAreaPublisherInterface
 
             // A never-published column goes with the inner discard.
             if ($column === null || !$column->isPublished()) {
+                $this->em->remove($row);
+
+                continue;
+            }
+
+            if ($context !== null && !$context->coversLocale($row->getLocale())) {
+                continue;
+            }
+
+            $row->revertDraft();
+
+            if ($row->isEmpty()) {
+                $this->em->remove($row);
+            }
+        }
+
+        foreach ($this->sectionRepository?->findForArea($area) ?? [] as $row) {
+            $section = $row->getSection();
+
+            // A never-published section goes with the inner discard.
+            if ($section === null || !$section->isPublished()) {
                 $this->em->remove($row);
 
                 continue;

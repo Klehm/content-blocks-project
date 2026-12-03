@@ -1,6 +1,6 @@
 /**
  * Opens the tab or accordion panel a URL fragment points at: `#anchor-2`, a
- * panel's own id, or anything inside a closed panel.
+ * panel's own id, or anything inside a closed panel or section tab.
  *
  * @see docs/internals/rendering.md#opening-a-tab-from-the-url
  */
@@ -34,13 +34,26 @@ function openPanel(panel) {
     return true;
 }
 
+/** The tab of a section shown as a tab, when `el` is in one. */
+function openSectionTab(el) {
+    const section = el && el.closest('[data-cb-tab-panel]');
+    const radio = section && byId(section.getAttribute('data-cb-tab-panel'));
+    if (!(radio instanceof HTMLInputElement) || radio.checked) return false;
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change', { bubbles: true }));
+
+    return true;
+}
+
 export function openFromHash(hash = window.location.hash) {
     const id = (hash || '').replace(/^#/, '');
     if (id === '') return false;
     const target = byId(id);
     const panel = target ? target.closest(PANEL) : nthPanel(id);
-    if (!panel) return false;
-    openPanel(panel);
+    // A section tab first, then a panel of its own columns: both may be shut.
+    const openedTab = openSectionTab(target || panel);
+    if (!openedTab && !panel) return false;
+    if (panel) openPanel(panel);
     // Hidden when the browser scrolled, so it found nothing to scroll to.
     const into = target || panel.closest('.cb-section');
     if (into) into.scrollIntoView({ block: 'start' });

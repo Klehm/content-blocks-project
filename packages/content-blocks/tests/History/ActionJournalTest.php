@@ -116,6 +116,27 @@ final class ActionJournalTest extends TestCase
         $this->assertTrue($created?->isDeleted());
     }
 
+    public function testOneStepUndoesACreationAndASettingsChangeTogether(): void
+    {
+        $section = $this->section(1);
+        $section->setDraftSettings(['anchor' => 'offers']);
+        $created = null;
+
+        $this->journal->record($this->area, 'section.tabs', JournalScope::structureAndSettings($section), function () use ($section, &$created) {
+            $section->setDraftSettings(['anchor' => 'offers', 'tab' => true]);
+            $created = new Section();
+            $this->identify($created);
+            $created->setPreviewPosition(1);
+            $this->area->addSection($created);
+            $this->managed[] = $created;
+        });
+
+        $this->assertCount(1, $this->store->entries);
+        $this->assertSame(HistoryResult::STATUS_OK, $this->journal->undo($this->area)->status);
+        $this->assertSame(['anchor' => 'offers'], $section->getDraftSettings());
+        $this->assertTrue($created?->isDeleted());
+    }
+
     public function testRedoingACreationBringsItBack(): void
     {
         $column = $this->column(1);

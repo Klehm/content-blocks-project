@@ -11,6 +11,7 @@ use ContentBlocks\Entity\ContentArea;
 use ContentBlocks\Entity\Section;
 use ContentBlocks\I18n\Content\AreaWalker;
 use ContentBlocks\I18n\Entity\ColumnTranslation;
+use ContentBlocks\I18n\Entity\SectionTranslation;
 use ContentBlocks\I18n\Field\FieldStatus;
 use ContentBlocks\I18n\Field\SourceDigest;
 use ContentBlocks\I18n\Field\TranslatableField;
@@ -42,10 +43,11 @@ final class TranslationInspector
     }
 
     /**
-     * Everything with something to translate, in reading order: a tabs or
-     * accordion section's titles, then its blocks. Empty views are dropped.
+     * Everything with something to translate, in reading order: a section
+     * tab's texts, its tabs or accordion titles, then its blocks. Empty views
+     * are dropped.
      *
-     * @return list<BlockTranslationView|ColumnTranslationView>
+     * @return list<BlockTranslationView|ColumnTranslationView|SectionTranslationView>
      */
     public function inspectArea(ContentArea $area, string $locale): array
     {
@@ -55,6 +57,11 @@ final class TranslationInspector
 
         foreach (AreaWalker::sections($area) as $sectionIndex => $section) {
             $columns = AreaWalker::columns($section);
+
+            $tab = $this->inspectSectionRef($section, $locale, $sectionIndex + 1);
+            if ($tab !== null && !$tab->isEmpty()) {
+                $views[] = $tab;
+            }
 
             $display = $this->displayOf($section);
 
@@ -99,6 +106,15 @@ final class TranslationInspector
         $number = array_search($column, AreaWalker::columns($section), true);
 
         return $this->inspectColumnRef($column, $locale, $display, 0, $number === false ? 0 : $number + 1);
+    }
+
+    /** Null when the section has no id; empty when it is not a tab. */
+    public function inspectSection(Section $section, string $locale): ?SectionTranslationView
+    {
+        $area = $section->getContentArea();
+        $number = $area === null ? false : array_search($section, AreaWalker::sections($area), true);
+
+        return $this->inspectSectionRef($section, $locale, $number === false ? 0 : $number + 1);
     }
 
     public function inspectBlock(Block $block, string $locale): ?BlockTranslationView
@@ -202,6 +218,52 @@ final class TranslationInspector
             sectionId: $column->getSection()?->getId() ?? 0,
             sectionNumber: $sectionNumber,
             columnNumber: $columnNumber,
+            fields: $fields,
+            progress: TranslationProgress::of($locale, $fields),
+        );
+    }
+
+    private function inspectSectionRef(Section $section, string $locale, int $sectionNumber): ?SectionTranslationView
+    {
+        $sectionId = $section->getId();
+
+        if ($sectionId === null) {
+            return null;
+        }
+
+        $sources = $this->store->sectionSourceTexts($section);
+        // Not a tab, or an untitled one: nothing a reader sees to translate.
+        if ($sources === []) {
+            return null;
+        }
+
+        $payload = $this->store->sectionPayloadFor($section, $locale, RenderMode::PREVIEW);
+        $fields = [];
+
+        foreach ($sources as $path => $source) {
+            $value = $payload['values'][$path] ?? null;
+
+            $fields[] = new TranslatableField(
+                path: $path,
+                pattern: $path,
+                label: 'cb_i18n.workbench.section_' . ($path === SectionTranslation::TITLE ? 'tab_title' : 'tab_subtitle'),
+                labelDomain: 'content_blocks_i18n',
+                widget: 'text',
+                source: $source,
+                value: \is_string($value) ? $value : null,
+                status: match (true) {
+                    !\is_string($value) => FieldStatus::MISSING,
+                    SourceDigest::matches($source, $payload['digests'][$path] ?? null) => FieldStatus::TRANSLATED,
+                    default => FieldStatus::OUTDATED,
+                },
+            );
+        }
+
+        return new SectionTranslationView(
+            sectionId: $sectionId,
+            label: $this->translator->trans('cb_i18n.workbench.section_tab', [], 'content_blocks_i18n'),
+            group: $this->translator->trans('cb_i18n.workbench.section_tabs', [], 'content_blocks_i18n'),
+            sectionNumber: $sectionNumber,
             fields: $fields,
             progress: TranslationProgress::of($locale, $fields),
         );

@@ -237,6 +237,18 @@ final class SectionTemplateControllerTest extends ControllerTestCase
         $this->assertCount(2, $area->getSections());
     }
 
+    public function testAnInsertedTabJoinsTheGroupItLandsIn(): void
+    {
+        $area = $this->makeArea(1);
+        $payload = $this->payloadWith([['type' => 'fake', 'data' => ['content' => 'x']]]);
+        $payload['settings'] = ['tab' => true, 'tabNewGroup' => true];
+        $template = $this->makeTemplate(7, $payload, ['fake']);
+
+        $this->makeController($this->makeEm([$area, $template]))->insert(1, 7, $this->makeJsonRequest());
+
+        $this->assertSame(['tab' => true], $this->persisted[0]->getDraftSettings());
+    }
+
     public function testInsertIsReportedByTheInsertEvents(): void
     {
         $area = $this->makeArea(1);

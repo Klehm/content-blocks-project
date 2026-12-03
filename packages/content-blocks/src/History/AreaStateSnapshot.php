@@ -145,6 +145,17 @@ final class AreaStateSnapshot
         ]);
     }
 
+    /** Both reads, field by field, for an action spanning two scopes. */
+    public function with(self $other): self
+    {
+        $entries = $this->entries;
+        foreach ($other->entries as $key => $fields) {
+            $entries[$key] = ($entries[$key] ?? []) + $fields;
+        }
+
+        return new self($entries);
+    }
+
     /**
      * A key only `$after` has is a creation, inverted by the `deleted` flag. A
      * key only *this* has means a row left the draft, which nothing can undo.

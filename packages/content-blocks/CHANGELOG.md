@@ -68,6 +68,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   section's own left or right padding still overrides. `--cb-section-gutter`
   overrides it from the host's CSS, per screen. Off by default, since it moves
   the public page of a site that spaces its sections itself.
+- **Sections shown as tabs.** When a tab needs its own columns, background or
+  spacing, make each tab a whole section: tick *Show as a tab* (new **Tab**
+  panel) or use *Turn into tabs* on the section toolbar, which adds a second
+  tab in one undo step. Sections shown as tabs that follow each other form one
+  group; *Start a new tab group* splits a run. In the builder the tab bar selects
+  a section, *+ Tab* adds one, and a title or style edit relabels the bar in
+  place. On a phone the group turns into an accordion, and a tab that shows
+  its own columns as tabs stacks them under `.cb-col-title` headings instead
+  (the mobile display offers only *Grid* and *Slider* there). `#anchor` opens
+  a tab and `#anchor-N` its N-th column. A copied tab joins the group it lands
+  next to. The navigator, the library thumbnail and the headless tree
+  (`tab`, `tabGroup`) show it. No migration: it is section settings.
+- **Tab styles**: `underline` (default), `pills` and `cards`, picked on a
+  group's first tab. A host adds, restyles or hides one with
+  `content_blocks.section.tab_styles` or a `TabStyleProviderInterface`; a
+  `TabStyle` names the fields its tab shows (`subtitle`, `icon`) and may draw
+  the tab with its own template. A host field joins the **Tab** panel with a
+  form type extension and `SectionSettingsType::tabStyleCondition()`.
+- **`SectionSettingsResolverInterface` and `SectionCloneObserverInterface`**,
+  the section twins of the column seams: change the settings a section
+  renders with, and hear which copy came from which section. The i18n package
+  uses both to translate tab titles.
 - **A block can follow the blocks it reads, without reloading the preview.**
   A total under a product list used to keep its old figure after an edit, or
   cost a full reload on every keystroke. A block type implementing

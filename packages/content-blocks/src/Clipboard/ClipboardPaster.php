@@ -12,6 +12,7 @@ use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\Column;
 use ContentBlocks\Entity\ContentArea;
 use ContentBlocks\Entity\Section;
+use ContentBlocks\Section\SectionTabs;
 use ContentBlocks\SectionTemplate\IncompatibleTemplateException;
 use ContentBlocks\SectionTemplate\SectionTemplateInstantiatorInterface;
 
@@ -57,6 +58,7 @@ final class ClipboardPaster
             }
         }
 
+        SectionTabs::joinNeighbours($section);
         $this->content->insertSection($area, $section, DraftOrder::after(DraftOrder::sections($area), $after));
 
         return new PasteResult($section, $result->skippedBlockCount, $result->skippedBlockTypes, $dropped);

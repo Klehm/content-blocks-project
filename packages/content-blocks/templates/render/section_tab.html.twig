@@ -1,0 +1,14 @@
+{# One tab of a section group, in the nav and as the phone header.
+   A TabStyle's `template` replaces this one. See docs/guide/section-tabs.md
+   @var tab array{title: ?string, subtitle: ?string, icon: ?string, settings: array} #}
+{# @var section array the section's view model #}
+{# @var n int the tab's number, from 1 #}
+{# @var style \ContentBlocks\Section\TabStyle #}
+{%- if tab.icon and style.shows('icon') -%}
+    {%- set img = cb_image(tab.icon, 96) -%}
+    <img class="cb-section-tabs__icon" src="{{ img.src }}" alt="" aria-hidden="true" loading="lazy">
+{%- endif -%}
+<span class="cb-section-tabs__text">
+    <span class="cb-section-tabs__title">{{ tab.title ?? ('cb.section.group_tabs.untitled'|trans({ '%n%': n }, 'content_blocks')) }}</span>
+    {%- if tab.subtitle and style.shows('subtitle') %}<span class="cb-section-tabs__subtitle">{{ tab.subtitle }}</span>{% endif -%}
+</span>

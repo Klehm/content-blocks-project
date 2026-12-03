@@ -99,6 +99,43 @@ final class ContentBlocksBundle extends AbstractBundle
                                 ->end()
                             ->end()
                         ->end()
+                        ->arrayNode('tab_styles')
+                            ->info('Looks offered for sections shown as tabs, keyed by name and merged over the built-in underline, pills and cards. `name: false` hides one.')
+                            ->useAttributeAsKey('name')
+                            ->validate()
+                                ->ifTrue(static fn (array $styles): bool => array_filter(
+                                    array_keys($styles),
+                                    static fn (int|string $name): bool => preg_match('/^[a-z][a-z0-9_]{0,29}$/', (string) $name) !== 1,
+                                ) !== [])
+                                ->thenInvalid('Tab style names must be lowercase snake_case, 30 characters at most (they are stored in section settings and used in a CSS class). Got %s.')
+                            ->end()
+                            ->arrayPrototype()
+                                ->canBeDisabled()
+                                ->children()
+                                    ->scalarNode('label')
+                                        ->info('Text or translation key (content_blocks domain).')
+                                        ->defaultNull()
+                                    ->end()
+                                    ->scalarNode('css_class')
+                                        ->info('Added to the group, beside cb-section-tabs--<name>.')
+                                        ->defaultNull()
+                                    ->end()
+                                    ->variableNode('fields')
+                                        ->info('Built-in fields the editor fills in for each tab, besides the title: a list among subtitle and icon. [] for the title alone.')
+                                        ->defaultNull()
+                                        ->validate()
+                                            ->ifTrue(static fn (mixed $v): bool => $v !== null && (!\is_array($v) || !array_is_list($v)
+                                                || array_diff($v, Section\TabStyle::FIELDS) !== []))
+                                            ->thenInvalid('A tab style\'s fields are a list among subtitle and icon, got %s.')
+                                        ->end()
+                                    ->end()
+                                    ->scalarNode('template')
+                                        ->info('Twig template drawing one tab, given tab, section, n and style.')
+                                        ->defaultNull()
+                                    ->end()
+                                ->end()
+                            ->end()
+                        ->end()
                     ->end()
                     ->append($this->settingsNode(
                         'initial_settings',
@@ -457,6 +494,7 @@ final class ContentBlocksBundle extends AbstractBundle
             ->set('content_blocks.section.gutter', $config['section']['gutter'])
             ->set('content_blocks.section.initial_settings', $config['section']['initial_settings'] ?? [])
             ->set('content_blocks.section.layouts', Section\SectionLayoutRegistry::resolve($config['section']['layouts'] ?? []))
+            ->set('content_blocks.section.tab_styles', $config['section']['tab_styles'] ?? [])
             ->set('content_blocks.picker.categories', BlockType\BlockCategoryRegistry::resolve($config['picker']['categories']))
             ->set('content_blocks.picker.blocks', $config['picker']['blocks'])
             ->set('content_blocks.structure.sections', $config['structure']['sections'])
@@ -572,6 +610,8 @@ final class ContentBlocksBundle extends AbstractBundle
         // See docs/internals/bundle-boot.md#autoconfiguration
         $container->registerForAutoconfiguration(SectionStyleProviderInterface::class)
             ->addTag('content_blocks.section_style_provider');
+        $container->registerForAutoconfiguration(Section\TabStyleProviderInterface::class)
+            ->addTag('content_blocks.tab_style_provider');
         $container->registerForAutoconfiguration(ColorPaletteProviderInterface::class)
             ->addTag('content_blocks.color_palette_provider');
         $container->registerForAutoconfiguration(Icon\UiIconProviderInterface::class)
@@ -618,6 +658,10 @@ final class ContentBlocksBundle extends AbstractBundle
             ->addTag('content_blocks.column_clone_observer');
         $container->registerForAutoconfiguration(Rendering\ColumnSettingsResolverInterface::class)
             ->addTag('content_blocks.column_settings_resolver');
+        $container->registerForAutoconfiguration(Section\SectionCloneObserverInterface::class)
+            ->addTag('content_blocks.section_clone_observer');
+        $container->registerForAutoconfiguration(Rendering\SectionSettingsResolverInterface::class)
+            ->addTag('content_blocks.section_settings_resolver');
 
         // "These uploaded files are still referenced" — for a host keeping its
         // own images in the upload directory. See assets.md.

@@ -134,6 +134,20 @@ final class SectionDecoratorTest extends TestCase
         ], $deco->classes);
     }
 
+    public function testATabWithColumnTabsStacksThemOnAPhone(): void
+    {
+        $decorator = new BuiltInSectionDecorator(new SectionStyleRegistry([]));
+
+        $deco = $decorator->decorate(['tab' => true, 'display' => 'tabs'], new Section());
+
+        $this->assertSame([
+            'cb-section--display-tabs',
+            'cb-section--responsive',
+            'cb-section--t-tabs',
+            'cb-section--m-grid',
+        ], $deco->classes);
+    }
+
     public function testASliderAtAnyViewportEmitsTheSlidesPerViewport(): void
     {
         $decorator = new BuiltInSectionDecorator(new SectionStyleRegistry([]));

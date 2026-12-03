@@ -7,8 +7,10 @@ namespace ContentBlocks\I18n\Lifecycle;
 use ContentBlocks\Entity\ContentArea;
 use ContentBlocks\I18n\Entity\BlockTranslation;
 use ContentBlocks\I18n\Entity\ColumnTranslation;
+use ContentBlocks\I18n\Entity\SectionTranslation;
 use ContentBlocks\I18n\Repository\BlockTranslationRepository;
 use ContentBlocks\I18n\Repository\ColumnTranslationRepository;
+use ContentBlocks\I18n\Repository\SectionTranslationRepository;
 
 /**
  * Which locales hold a translation Publish would put live — what the builder's
@@ -21,6 +23,7 @@ final class TranslationDrafts
     public function __construct(
         private readonly BlockTranslationRepository $repository,
         private readonly ?ColumnTranslationRepository $columnRepository = null,
+        private readonly ?SectionTranslationRepository $sectionRepository = null,
     ) {
     }
 
@@ -46,6 +49,7 @@ final class TranslationDrafts
         $rows = [
             ...$this->repository->findForArea($area, $locale),
             ...$this->columnRepository?->findForArea($area, $locale) ?? [],
+            ...$this->sectionRepository?->findForArea($area, $locale) ?? [],
         ];
 
         $out = [];
@@ -62,7 +66,7 @@ final class TranslationDrafts
      * A draft equal to what is live — typed, then undone — is not a change:
      * the Publish button would light up for nothing.
      */
-    private static function isPending(BlockTranslation|ColumnTranslation $row): bool
+    private static function isPending(BlockTranslation|ColumnTranslation|SectionTranslation $row): bool
     {
         if (!$row->hasUnpublishedChanges()) {
             return false;

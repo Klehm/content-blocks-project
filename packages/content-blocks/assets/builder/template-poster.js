@@ -29,6 +29,15 @@ export default class TemplatePoster {
             if (poster.dark) root.classList.add('cb-template-poster--dark');
         }
 
+        // A tab section: its tab drawn above the columns it holds.
+        if (typeof poster.tab?.title === 'string') {
+            root.classList.add('cb-template-poster--tab');
+            const tab = document.createElement('span');
+            tab.className = 'cb-template-poster__tab';
+            tab.textContent = poster.tab.title;
+            root.appendChild(tab);
+        }
+
         for (const column of columns) {
             const col = document.createElement('div');
             col.className = 'cb-template-poster__col';

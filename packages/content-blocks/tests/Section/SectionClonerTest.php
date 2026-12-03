@@ -140,6 +140,28 @@ final class SectionClonerTest extends TestCase
         $this->assertSame($copy->getColumns()->first(), $observer->pairs[0][1]);
     }
 
+    public function testTellsTheSectionObserversWhichCopyCameFromWhere(): void
+    {
+        $source = new Section();
+        $source->setDraftSettings(['tab' => true, 'tabTitle' => 'One']);
+
+        $observer = new class () implements \ContentBlocks\Section\SectionCloneObserverInterface {
+            /** @var list<array{Section, array<string, mixed>|null}> */
+            public array $seen = [];
+
+            public function sectionCloned(Section $source, Section $copy): void
+            {
+                // Settings are copied first, so an observer can read them.
+                $this->seen[] = [$source, $copy->getDraftSettings()];
+            }
+        };
+
+        (new SectionCloner(null, null, new \ContentBlocks\Section\SectionCloneObserverCollection([$observer])))
+            ->cloneSection($source);
+
+        $this->assertSame([[$source, ['tab' => true, 'tabTitle' => 'One']]], $observer->seen);
+    }
+
     public function testSkipsDeletedBlocksAndColumns(): void
     {
         $section = new Section();

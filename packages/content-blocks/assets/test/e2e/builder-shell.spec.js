@@ -950,6 +950,7 @@ test.describe('builder shell — focus + permanent affordances', () => {
             'move-up': observed.labels.section_move_up,
             'move-down': observed.labels.section_move_down,
             duplicate: observed.labels.section_duplicate,
+            'make-tabs': observed.labels.section_make_tabs,
             'save-template': observed.labels.section_save_template,
             'ai-edit': observed.labels.section_ai_edit,
             delete: observed.labels.section_delete,

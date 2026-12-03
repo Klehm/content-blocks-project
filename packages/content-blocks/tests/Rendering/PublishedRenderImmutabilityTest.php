@@ -237,6 +237,32 @@ final class PublishedRenderImmutabilityTest extends TestCase
         $this->assertSame($before, $this->publicHtml($area));
     }
 
+    public function testTurningASectionIntoTabsDoesNotTouchThePublicRender(): void
+    {
+        $area = $this->publishedArea();
+        $before = $this->publicHtml($area);
+
+        $this->sectionsController()->makeTabs(10, $this->jsonRequest());
+
+        $this->assertStringContainsString('cb-section-tabs__nav', $this->previewHtml($area));
+        $this->assertSame($before, $this->publicHtml($area));
+    }
+
+    public function testAddingATabToAGroupDoesNotTouchThePublicRender(): void
+    {
+        $area = $this->publishedArea();
+        $section = $this->find(Section::class, 10);
+        $section->setPublishedSettings(['tab' => true, 'tabTitle' => 'Live']);
+        $section->setDraftSettings(['tab' => true, 'tabTitle' => 'Live']);
+        $before = $this->publicHtml($area);
+        $this->assertStringContainsString('cb-section-tabs__nav', $before);
+
+        $this->sectionsController()->create(1, $this->jsonRequest(['layout' => Section::LAYOUT_FULL, 'tabAfter' => 10]));
+
+        $this->assertSame(2, substr_count($this->previewHtml($area), 'class="cb-section-tabs__tab'));
+        $this->assertSame($before, $this->publicHtml($area));
+    }
+
     public function testPublishingColumnChangesReachesThePublicRender(): void
     {
         $area = $this->publishedArea();
@@ -726,6 +752,7 @@ final class PublishedRenderImmutabilityTest extends TestCase
         $env->addExtension(new SectionLayoutExtension(new SectionLayoutRegistry()));
         $env->addExtension(new RoutingExtension($this->urlGenerator()));
         $env->addExtension(new \ContentBlocks\Twig\RoutingExtension($this->urlGenerator()));
+        $env->addExtension(new \ContentBlocks\Twig\ImageExtension(new \ContentBlocks\Image\PassthroughImageUrlResolver()));
 
         return $env;
     }

@@ -270,3 +270,43 @@ test('column edits and the tabs display wait for Publish too', async ({ page, co
 
     await viewer.close();
 });
+
+test('sections turned into tabs wait for Publish too', async ({ page, context }) => {
+    const builderUrl = await createFreshPage(page);
+    const frame = await openBuilder(page, builderUrl);
+
+    await addSection(page, frame, 'full');
+    await addBlock(page, frame, 0);
+    await publish(page);
+
+    const publicUrl = builderUrl.replace('/admin/page/', '/page/');
+    const viewer = await context.newPage();
+    const publicMarkup = async () => {
+        await viewer.goto(publicUrl);
+        const json = await viewer.request.get(publicUrl.replace('/page/', '/api/page/'));
+
+        return await viewer.locator('.cb-content-area').innerHTML() + '\n' + await json.text();
+    };
+    const published = await publicMarkup();
+
+    // Turn into tabs, from the section toolbar.
+    await page.locator('.cb-shell__iframe').evaluate((iframe) => {
+        iframe.contentDocument.querySelector('[data-cb-section-id]')
+            ?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
+    await frame.locator('.cb-overlay-toolbar.is-visible .cb-overlay-toolbar__btn[data-cb-action="make-tabs"]').click();
+    await expect(frame.locator('.cb-section-tabs__tab')).toHaveCount(2);
+    expect(await publicMarkup()).toBe(published);
+
+    // + Tab, from the group's nav.
+    await frame.locator('.cb-section-tabs__add').click();
+    await expect(frame.locator('.cb-section-tabs__tab')).toHaveCount(3);
+    expect(await publicMarkup()).toBe(published);
+
+    await publish(page);
+    const after = await publicMarkup();
+    expect(after).not.toBe(published);
+    expect(after).toContain('cb-section-tabs__nav');
+
+    await viewer.close();
+});

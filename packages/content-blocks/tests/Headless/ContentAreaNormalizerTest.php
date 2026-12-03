@@ -174,6 +174,28 @@ final class ContentAreaNormalizerTest extends TestCase
         $this->assertNull($sections[1]['anchor']);
     }
 
+    public function testTabsCarryTheirGroupByTheHtmlRule(): void
+    {
+        $area = $this->area();
+        $this->section($area, 12, 2);
+        $this->section($area, 13, 3);
+        $area->getSections()[0]->setPublishedSettings(['tab' => true, 'tabTitle' => 'One', 'tabStyle' => 'cards']);
+        $area->getSections()[1]->setPublishedSettings(['tab' => true, 'tabSubtitle' => ' Two ']);
+        $area->getSections()[2]->setPublishedSettings(['tab' => true, 'tabNewGroup' => true]);
+
+        $sections = $this->normalizer()->normalize($area, RenderContext::forPublic())['sections'];
+
+        $this->assertSame(
+            ['title' => 'One', 'subtitle' => null, 'icon' => null, 'style' => 'cards'],
+            $sections[0]['tab'],
+        );
+        $this->assertSame('Two', $sections[1]['tab']['subtitle']);
+        $this->assertSame([10, 10, 12, null], array_column($sections, 'tabGroup'));
+        $this->assertNull($sections[3]['tab']);
+        // Alone, a section cannot tell which group it is in.
+        $this->assertNull($this->normalizer()->normalizeSection($area->getSections()[1], RenderContext::forPublic())['tabGroup']);
+    }
+
     public function testBlockNormalizersRunInTurnWithTheRenderLocale(): void
     {
         $seen = [];

@@ -11,6 +11,15 @@ cb:
         drag: "Drag to move"
         tabs:
             untitled: "Tab %n%"
+        group_tabs:
+            untitled: "Tab %n%"
+            add: "+ Tab"
+            add_title: "Add a tab to this group"
+            make: "Turn into tabs"
+        tab_style:
+            underline: "Underlined"
+            pills: "Pills"
+            cards: "Cards"
         accordion:
             untitled: "Panel %n%"
         columns:
@@ -42,6 +51,7 @@ cb:
             display.slider: "Slider"
             display.inherit: "Same as above"
             display.below_help: "A narrower screen can only get more compact: tabs become an accordion, never side-by-side columns."
+            display.tab_mobile_help: "In a tab group, a phone shows the group as an accordion: this section stacks its columns there, never tabs or an accordion."
             slider_per_view: "Slides visible at once"
             slider_controls: "Slider controls"
             slider_controls.both: "Arrows and dots"
@@ -72,6 +82,17 @@ cb:
             panel.layout: "Layout"
             tab.styling: "Styling"
             panel.width: "Width"
+            panel.tab: "Tab"
+            tab: "Show as a tab"
+            tab_help: "Tab sections that follow each other make one tab group: each section becomes a tab."
+            tab_help_member: "The group's style is set on its first tab."
+            tab_style: "Tab style"
+            tab_style_help: "Applies to the whole group."
+            tab_title: "Tab title"
+            tab_subtitle: "Subtitle"
+            tab_icon: "Icon"
+            tab_new_group: "Start a new tab group"
+            tab_new_group_help: "Separates this group from the one right above."
             panel.advanced: "Advanced"
     slider:
         carousel: "carousel"
@@ -212,6 +233,7 @@ cb:
             close: "Close the navigator"
             move: "Drag to move this panel"
             column: "Column %index%"
+            tab: "Tab · %title%"
             empty: "Nothing here yet — add a section to start."
             empty_blocks: "Nothing here yet — add a block to start."
             loading: "Loading…"

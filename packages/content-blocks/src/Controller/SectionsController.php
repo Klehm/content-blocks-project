@@ -22,6 +22,7 @@ use ContentBlocks\Rendering\PreviewDependents;
 use ContentBlocks\Rendering\RenderContext;
 use ContentBlocks\Section\SectionClonerInterface;
 use ContentBlocks\Section\SectionLayoutRegistry;
+use ContentBlocks\Section\SectionTabs;
 use ContentBlocks\Security\AccessCheckerInterface;
 use ContentBlocks\Security\ContentBlocksAccessDeniedException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -104,14 +105,31 @@ final class SectionsController
             return new JsonResponse(['error' => 'Unknown layout'], Response::HTTP_BAD_REQUEST);
         }
 
-        return $this->journal->record($area, 'section.create', JournalScope::structure(), function () use ($area, $layout): JsonResponse {
-            $section = $this->content->addSection($area, $layout->name);
+        // `tabAfter`: a new tab of that section's group, right after it.
+        $after = null;
+        if (isset($payload['tabAfter']) && \is_int($payload['tabAfter'])) {
+            $after = $this->em->find(Section::class, $payload['tabAfter']);
+            if ($after === null || $after->getContentArea() !== $area || $after->isDeleted()) {
+                return new JsonResponse(['error' => 'Unknown section'], Response::HTTP_BAD_REQUEST);
+            }
+        }
+
+        return $this->journal->record($area, 'section.create', JournalScope::structure(), function () use ($area, $layout, $after): JsonResponse {
+            $section = $after === null
+                ? $this->content->addSection($area, $layout->name)
+                : $this->content->addSection(
+                    $area,
+                    $layout->name,
+                    [SectionTabs::SETTING => true],
+                    DraftOrder::after(DraftOrder::sections($area), $after),
+                );
             $this->em->flush();
 
-            // No blocks yet, so no script that would need a full reload.
+            // No blocks yet, so no script that would need a full reload. A
+            // tab regroups its neighbours: the builder reloads instead.
             return new JsonResponse([
                 'id' => $section->getId(),
-                'hotReload' => true,
+                'hotReload' => $after === null,
                 'html' => $this->blockRenderer->renderSection($section, RenderContext::forPreview()),
             ]);
         });
@@ -177,6 +195,63 @@ final class SectionsController
             $this->em->flush();
 
             return new JsonResponse($this->withDependents(['moved' => true], $section));
+        });
+    }
+
+    /**
+     * "Turn into tabs": the section becomes the first tab of a new group and
+     * an empty second tab follows it, in one undo step.
+     */
+    #[Route('/section/{id}/tabs', name: 'content_blocks_section_tabs', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function makeTabs(int $id, Request $request): JsonResponse
+    {
+        if ($error = $this->csrfFailureOrNull($request)) {
+            return $error;
+        }
+
+        $section = $this->em->find(Section::class, $id);
+        if (!$section || $section->isDeleted()) {
+            return new JsonResponse(['error' => 'Section not found'], Response::HTTP_NOT_FOUND);
+        }
+
+        $area = $section->getContentArea();
+        if (!$area || !$this->accessChecker->canEdit($area)) {
+            throw new ContentBlocksAccessDeniedException();
+        }
+        if (!$this->structure->forArea($area)->canEditSections()) {
+            return StructureRefusal::response();
+        }
+
+        $live = DraftOrder::sections($area);
+        $index = array_search($section, $live, true);
+        $previous = \is_int($index) && $index > 0 ? $live[$index - 1] : null;
+        $next = \is_int($index) ? $live[$index + 1] ?? null : null;
+        $isTab = static fn (?Section $s): bool => $s !== null
+            && SectionTabs::fromSettings($s->getEffectiveSettings(preferDraft: true)) !== null;
+        // A group right below must stay its own: it starts anew.
+        $splits = $isTab($next) ? $next : null;
+        $scope = JournalScope::structureAndSettings(...array_filter([$section, $splits]));
+
+        return $this->journal->record($area, 'section.tabs', $scope, function () use ($area, $section, $previous, $splits, $isTab): JsonResponse {
+            $settings = $section->getEffectiveSettings(preferDraft: true);
+            $settings[SectionTabs::SETTING] = true;
+            // Right after a group, it would join it rather than start one.
+            if ($isTab($previous)) {
+                $settings[SectionTabs::NEW_GROUP] = true;
+            }
+            $section->setDraftSettings($settings);
+            if ($splits !== null) {
+                $splits->setDraftSettings([SectionTabs::NEW_GROUP => true] + $splits->getEffectiveSettings(preferDraft: true));
+            }
+            $second = $this->content->addSection(
+                $area,
+                Section::LAYOUT_FULL,
+                [SectionTabs::SETTING => true],
+                DraftOrder::after(DraftOrder::sections($area), $section),
+            );
+            $this->em->flush();
+
+            return new JsonResponse(['id' => $section->getId(), 'tabId' => $second->getId()]);
         });
     }
 

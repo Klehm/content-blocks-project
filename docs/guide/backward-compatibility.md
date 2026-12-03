@@ -12,14 +12,14 @@ ContentBlocks follows [semantic versioning](https://semver.org/). From `1.0.0`, 
 
 These are the extension surface: implement them, alias them, decorate them. Their method signatures are frozen, and so is the meaning of what they return.
 
-**Core** (`klehm/content-blocks`), 48 interfaces:
+**Core** (`klehm/content-blocks`), 51 interfaces:
 
 | Area | Interfaces |
 |---|---|
 | Access, preview, pickers | `AccessCheckerInterface`, `ContentAreaUrlResolverInterface`, `ContentAreaProviderInterface`, `SectionTemplateManagerInterface`, `AssetReportViewerInterface` |
 | Blocks | `BlockTypeInterface`, `BlockPreviewHintInterface`, `BlockPurposeInterface`, `BlockAssetsInterface`, `PreviewDependentInterface`, `BlockDataDefaultsProviderInterface`, `BlockDecoratorInterface`, `BlockFormExtensionInterface`, `TranslatableFieldsInterface` |
-| Sections and columns | `SectionDecoratorInterface`, `SectionSettingsDefaultsProviderInterface`, `SectionStyleProviderInterface`, `SectionClonerInterface`, `BlockCloneObserverInterface`, `ColumnCloneObserverInterface` |
-| Rendering | `BlockRendererInterface`, `BlockDataResolverInterface`, `AreaBlocksInterface`, `EntrypointResolverInterface`, `ColumnSettingsResolverInterface`, `ImageUrlResolverInterface`, `ContentAreaNormalizerInterface`, `BlockJsonNormalizerInterface` |
+| Sections and columns | `SectionDecoratorInterface`, `SectionSettingsDefaultsProviderInterface`, `SectionStyleProviderInterface`, `SectionClonerInterface`, `BlockCloneObserverInterface`, `ColumnCloneObserverInterface`, `SectionCloneObserverInterface`, `TabStyleProviderInterface` |
+| Rendering | `BlockRendererInterface`, `BlockDataResolverInterface`, `AreaBlocksInterface`, `EntrypointResolverInterface`, `ColumnSettingsResolverInterface`, `SectionSettingsResolverInterface`, `ImageUrlResolverInterface`, `ContentAreaNormalizerInterface`, `BlockJsonNormalizerInterface` |
 | Content and publishing | `ContentManipulatorInterface`, `ContentAreaPublisherInterface`, `UnpublishedChangesProviderInterface`, `LocaleDraftsProviderInterface` |
 | Builder UI | `BuilderActionProviderInterface`, `BuilderShellExtensionInterface`, `BuilderStructureResolverInterface`, `UiIconProviderInterface`, `ColorPaletteProviderInterface` |
 | Storage and assets | `FileStorageInterface`, `AssetInventoryInterface`, `AssetResolverInterface`, `AssetReferenceProviderInterface`, `MediaLibraryInterface` |
@@ -39,13 +39,13 @@ These are the extension surface: implement them, alias them, decorate them. Thei
 - **Form types**:
   - `ContentAreaType` and its options (`enable_replace`, `enable_import_export`, `enable_import`, `enable_export`, `enable_public_link`, `topbar_actions`).
   - `PaletteColorType`, `ImageUploadType`, `VideoUploadType`, as fields for your own blocks, with `ImageUploadType`'s `accept` and `cb_alt_field` options.
-  - `BlockFormType`, `SectionSettingsType` and `StylingType` as **targets of a form type extension**, with their `TAB_*` and `PANEL_*` constants. The fields they hold are not frozen: a field may move, but a key you add keeps working.
+  - `BlockFormType`, `SectionSettingsType` and `StylingType` as **targets of a form type extension**, with their `TAB_*` and `PANEL_*` constants, and `SectionSettingsType::tabStyleCondition()`. The fields they hold are not frozen: a field may move, but a key you add keeps working.
 - **The sidebar form options.** `cb_ai` (and the `data-cb-ai="off"` attribute) on every form type, `cb_group`, `cb_panel`, `cb_help_tooltip` and `cb_panels_exclusive` on every form type; `cb_icons`, `cb_icon_layout`, `cb_icon_columns` and `cb_icon_labels` on `ChoiceType`; `cb_open_entries` on `LiveCollectionType`. Also the **names of the shipped UI icons** they refer to ([Laying out sidebar fields](./sidebar-fields.md)): a name may gain a better drawing, but it is not renamed or removed.
 - **Value objects your implementation builds or reads.** Their public properties and named constructors are frozen:
   - rendering: `RenderContext` (with `isPreview()` / `isPublic()`), `RenderMode`, `BlockView`, `ResolvedImage`, `BlockPreviewHint`, `BlockAssets`, `BlockDecoration`, `SectionDecoration`
   - publishing: `PublishContext`, `LocaleDraft`
   - AI: `TextRequest`, `AltTextRequest`, `ContentRequest`, `GenerationResult`, and the `AiAction` constants
-  - builder UI and styling: `BuilderAction`, `BuilderShellFragment`, `BuilderStructure` (its `SECTIONS_*` constants and `can*()` / `showsSections()` reads), `PaletteColor`, `SectionStyle`
+  - builder UI and styling: `BuilderAction`, `BuilderShellFragment`, `BuilderStructure` (its `SECTIONS_*` constants and `can*()` / `showsSections()` reads), `PaletteColor`, `SectionStyle`, `TabStyle` (with its `FIELD_*` constants)
   - storage: `StoredAsset`
   - translation: the kit's `RichTextEditorView`; i18n's `TranslationRequest`, `TranslationOutcome`, `TranslationJob` and `FieldStatus`
 - **Values you read but do not build.** `ImportResult`, `InstantiationResult`, `SectionTemplateSnapshot`, and the transfer helpers `AssetTokenizer` and `AssetRewriter` handed to a `ContentAreaTransferExtensionInterface`. Their public reads are frozen; their constructors are `@internal`, so the package can add fields to them.
@@ -54,7 +54,7 @@ These are the extension surface: implement them, alias them, decorate them. Thei
 - **Exceptions you throw or catch.** `ContentBlocksAccessDeniedException` (a 403), `GenerationRefusedException` and its `reason` codes, `IncompatibleContentVersionException`, `ImportRefusedException`, `UnsupportedTemplateFormatException`, `IncompatibleTemplateException`, `ContentManipulationException` and its `reason` codes.
 - **`FormSchemaMapper::is()`**, which a `FieldSchemaContributorInterface` calls to recognise its field type.
 - **`ContentBlocks\Testing\CrossRequestStateScanner`**, for pointing the [worker-mode](./worker-mode.md) check at your own code.
-- **The entities** and their public accessors: `ContentArea`, `Section`, `Column`, `Block`, `SectionTemplate`, and i18n's `BlockTranslation` and `ColumnTranslation`. The exception is the setters of **published state**, which carry `@internal`. `publish()` is the only writer of a published field, so code building content writes the draft and calls `publish()`.
+- **The entities** and their public accessors: `ContentArea`, `Section`, `Column`, `Block`, `SectionTemplate`, and i18n's `BlockTranslation`, `ColumnTranslation` and `SectionTranslation`. The exception is the setters of **published state**, which carry `@internal`. `publish()` is the only writer of a published field, so code building content writes the draft and calls `publish()`.
 
 ### Configuration
 
@@ -101,6 +101,7 @@ For `content-blocks:assets:gc`, the *shape* of the safety design is part of the 
   - builder shell: `cb_shell_topbar_left_end`, `cb_shell_topbar_right_start`, `cb_shell_topbar_right_end`, `cb_shell_end`
   - workbench: `cb_wb_head`, `cb_wb_topbar_left_end`, `cb_wb_topbar_right_start`, `cb_wb_topbar_right_end`, `cb_wb_end`
 - **A block view's variables.** A view receives `data`, `block_id`, `block` (`BlockView`: `id`, `type`) and `context` (`RenderContext`, its mode always set); later versions may pass more, never less.
+- **A tab template's variables** ([Sections as tabs](./section-tabs.md#the-tab-template)): `tab` (`title`, `subtitle`, `icon`, `settings`), `section`, `n` and `style`; later versions may pass more, never less.
 
 ### Front-end
 
@@ -131,11 +132,12 @@ The other `cb:*` events are internal choreography between the preview overlay, t
 
 ### Storage
 
-- **The eight table names and their columns**: `cb_content_area`, `cb_section`, `cb_column`, `cb_block`, `cb_section_template`, `cb_action_log`, and i18n's `cb_block_translation` and `cb_column_translation`. Hosts write migrations against these.
+- **The nine table names and their columns**: `cb_content_area`, `cb_section`, `cb_column`, `cb_block`, `cb_section_template`, `cb_action_log`, and i18n's `cb_block_translation`, `cb_column_translation` and `cb_section_translation`. Hosts write migrations against these.
 - **Conventions in stored data**, which are contracts even though they are not code:
   - the `cb_translatable` field tag
   - the `_id` key on collection entries
   - the reserved `_` prefix in `Block.data`
+  - the section settings of a [tab](./section-tabs.md): `tab`, `tabTitle`, `tabSubtitle`, `tabIcon`, `tabStyle`, `tabNewGroup`
   - the names of the kit's icon set, since a stored `icon` block holds the name
 
 ### Behaviour

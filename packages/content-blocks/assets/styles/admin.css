@@ -906,6 +906,26 @@ body:has(.cb-builder-dialog[open]) {
 
 /* ---- Poster on a coloured section ----
    Tiles turn translucent, or an opaque fill tiles white over the colour. */
+/* A tab section: the tab on its own line, the columns below it. */
+.cb-template-poster--tab {
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+.cb-template-poster__tab {
+  flex: 0 0 100%;
+  overflow: hidden;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-decoration: underline 2px var(--cb-accent, currentColor);
+  text-underline-offset: 3px;
+}
+.cb-template-poster--dark .cb-template-poster__tab {
+  color: #fff;
+}
+
 .cb-template-poster--tinted {
   border-color: rgba(var(--cb-shadow-rgb), 0.18);
 }

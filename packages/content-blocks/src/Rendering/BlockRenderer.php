@@ -20,6 +20,8 @@ use ContentBlocks\Section\SectionDisplay;
 use ContentBlocks\Section\SectionGutter;
 use ContentBlocks\Section\SectionSettingsDefaults;
 use ContentBlocks\Section\SectionStyleRegistry;
+use ContentBlocks\Section\SectionTabs;
+use ContentBlocks\Section\TabStyleRegistry;
 use ContentBlocks\Security\AccessCheckerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Contracts\Translation\TranslatableInterface;
@@ -57,6 +59,8 @@ final class BlockRenderer implements BlockRendererInterface
         private readonly BlockAssetUrls $assetUrls = new BlockAssetUrls(),
         private readonly BlockCategoryRegistry $categories = new BlockCategoryRegistry(),
         private readonly ?string $sectionGutter = null,
+        private readonly TabStyleRegistry $tabStyles = new TabStyleRegistry(),
+        private readonly SectionSettingsResolverCollection $sectionSettingsResolvers = new SectionSettingsResolverCollection(),
     ) {
         $this->tree = new RenderTree($styleRegistry, $settingsDefaults);
     }
@@ -72,6 +76,9 @@ final class BlockRenderer implements BlockRendererInterface
         return $this->twig->render(self::RENDER_TEMPLATE, [
             'mode' => $mode,
             'sections' => $sections,
+            'items' => $this->tabGroups($this->chromeEnabled($mode)
+                ? $sections
+                : array_values(array_filter($sections, static fn (array $s): bool => !$s['deleted']))),
             'blockTypes' => $blockTypes,
             'blockCategories' => $blockCategories,
             'chrome' => $this->chromeEnabled($mode),
@@ -82,6 +89,26 @@ final class BlockRenderer implements BlockRendererInterface
                 ? $this->sectionGutter
                 : null,
         ]);
+    }
+
+    /**
+     * Sections grouped into tab groups, each with its {@see TabStyle}.
+     *
+     * @param list<array<string, mixed>> $sections
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function tabGroups(array $sections): array
+    {
+        $items = SectionTabs::group($sections);
+        foreach ($items as $i => $item) {
+            if (isset($item['tabs'])) {
+                $first = $item['tabs']['sections'][0]['tab'] ?? [];
+                $items[$i]['tabs']['style'] = $this->tabStyles->resolve($first['style'] ?? null);
+            }
+        }
+
+        return $items;
     }
 
     /**
@@ -350,6 +377,14 @@ final class BlockRenderer implements BlockRendererInterface
      *     accordion: array{single: bool, collapsed: bool},
      *     slider: array{controls: string, autoplay: int, loop: bool}|null,
      *     deleted: bool,
+     *     tab: array{
+     *         title: ?string,
+     *         subtitle: ?string,
+     *         icon: ?string,
+     *         newGroup: bool,
+     *         style: ?string,
+     *         settings: array<string, mixed>,
+     *     }|null,
      *     extraClasses: string,
      *     inlineStyle: string,
      *     extraAttributes: array<string, string>,
@@ -368,7 +403,11 @@ final class BlockRenderer implements BlockRendererInterface
         // `deleted` is a draft flag and the templates prune a flagged subtree
         // whenever they render chromeless — in PUBLIC that would be the leak.
         $sectionDeleted = $context->mode === RenderMode::PREVIEW && $section->isDeleted();
-        $settings = $this->tree->sectionSettings($section, $context->mode ?? RenderMode::PUBLIC);
+        $settings = $this->sectionSettingsResolvers->resolve(
+            $section,
+            $context,
+            $this->tree->sectionSettings($section, $context->mode ?? RenderMode::PUBLIC),
+        );
         $decoration = $this->sectionDecorators->decorate($settings, $section);
         $displays = SectionDisplay::resolve($settings);
 
@@ -382,6 +421,7 @@ final class BlockRenderer implements BlockRendererInterface
                 ? SectionDisplay::sliderOptions($settings)
                 : null,
             'deleted' => $sectionDeleted,
+            'tab' => SectionTabs::fromSettings($settings),
             'extraClasses' => $decoration->classString(),
             'inlineStyle' => $decoration->styleString(),
             'extraAttributes' => $decoration->attributes,

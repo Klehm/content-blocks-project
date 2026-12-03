@@ -6,11 +6,14 @@ namespace ContentBlocks\I18n\Snapshot;
 
 use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\Column;
+use ContentBlocks\Entity\Section;
 use ContentBlocks\I18n\Entity\BlockTranslation;
 use ContentBlocks\I18n\Entity\ColumnTranslation;
+use ContentBlocks\I18n\Entity\SectionTranslation;
 use ContentBlocks\I18n\Field\FieldPath;
 use ContentBlocks\I18n\Repository\BlockTranslationRepository;
 use ContentBlocks\I18n\Repository\ColumnTranslationRepository;
+use ContentBlocks\I18n\Repository\SectionTranslationRepository;
 use ContentBlocks\I18n\Storage\TranslationStore;
 use ContentBlocks\I18n\Storage\TranslationWriter;
 use ContentBlocks\Snapshot\SnapshotExtensionInterface;
@@ -30,6 +33,7 @@ final class TranslationSnapshotExtension implements SnapshotExtensionInterface
         private readonly TranslationStore $store,
         private readonly TranslationWriter $writer,
         private readonly ?ColumnTranslationRepository $columnRepository = null,
+        private readonly ?SectionTranslationRepository $sectionRepository = null,
     ) {
     }
 
@@ -63,6 +67,16 @@ final class TranslationSnapshotExtension implements SnapshotExtensionInterface
             $entry = self::captureColumnRow($row);
             if ($ref !== null && $entry !== null) {
                 $out['columns'][$ref][$row->getLocale()] = $entry;
+            }
+        }
+
+        // A section is copied with its columns, which lead back to it.
+        $sectionId = self::sectionOf($columns)?->getId();
+        $rows = $sectionId === null ? [] : ($this->sectionRepository?->findForSectionIds([$sectionId]) ?? []);
+        foreach ($rows as $row) {
+            $entry = self::captureSectionRow($row);
+            if ($entry !== null) {
+                $out['section'][$row->getLocale()] = $entry;
             }
         }
 
@@ -107,6 +121,57 @@ final class TranslationSnapshotExtension implements SnapshotExtensionInterface
                 );
             }
         }
+
+        $section = self::sectionOf($columns);
+        if ($section === null) {
+            return;
+        }
+
+        foreach (self::entries($fragment['section'] ?? null) as $locale => $entry) {
+            if (!\is_array($entry) || !\is_array($entry['values'] ?? null)) {
+                continue;
+            }
+            $digests = \is_array($entry['digests'] ?? null) ? $entry['digests'] : [];
+            foreach (SectionTranslation::PATHS as $path) {
+                if (\array_key_exists($path, $entry['values'])) {
+                    $this->writer->restoreSection($section, $locale, $path, $entry['values'][$path], $digests[$path] ?? null);
+                }
+            }
+        }
+    }
+
+    /** @param array<string, Column> $columns */
+    private static function sectionOf(array $columns): ?Section
+    {
+        foreach ($columns as $column) {
+            return $column->getSection();
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{
+     *     values: array<string, string>,
+     *     digests: array<string, mixed>,
+     * }|null
+     */
+    private static function captureSectionRow(SectionTranslation $row): ?array
+    {
+        $values = [];
+        $digests = [];
+        $known = $row->getEffectiveDigests();
+        foreach (SectionTranslation::PATHS as $path) {
+            $text = $row->getEffectiveValues()[$path] ?? null;
+            if (\is_string($text)) {
+                $values[$path] = $text;
+                if (isset($known[$path])) {
+                    $digests[$path] = $known[$path];
+                }
+            }
+        }
+
+        return $values === [] ? null : ['values' => $values, 'digests' => $digests];
     }
 
     /**

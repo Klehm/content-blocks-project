@@ -149,6 +149,13 @@ tabs sections, in a new table `cb_column_translation`. Create it with the
 sandbox migration. Without it, the workbench and any translated page fail as
 soon as they query the table.
 
+### 1f-quater. Translated section tabs (i18n only) — `Version20261203120000`
+
+With `klehm/content-blocks-i18n`, the title and subtitle of a section shown
+as a tab are translated too, in a new table `cb_section_translation`. Create
+it with the sandbox migration. Without it, the workbench and any translated
+page fail as soon as they query the table.
+
 ### 1g. Join columns no longer follow your naming strategy
 
 Join columns used to take their name from the host's Doctrine naming strategy.
@@ -642,7 +649,8 @@ These landed in `1.0.0` but are backward-compatible — nothing to change:
       immutability — skipping it hides already-live sections) and
       `Version20260910120000` (undo stack), **`Version20260917120000`** (column
       draft twins — pins published column presets) and, with the i18n package,
-      `Version20260917130000` (tab titles); run `doctrine:migrations:migrate`.
+      `Version20260917130000` (tab titles) and `Version20261203120000`
+      (section tabs); run `doctrine:migrations:migrate`.
 - [ ] On Doctrine's default naming strategy only: generate the
       `cb_section.contentArea_id` rename with `doctrine:migrations:diff` and
       check it is a `CHANGE` (§1g).

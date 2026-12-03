@@ -448,6 +448,11 @@ duplicated with the section, carried by export/import, translatable by your
 machine provider. Titles of a section shown side by side are not listed, since
 no visitor sees them.
 
+**So do sections shown as tabs.** A [section shown as a tab](./section-tabs.md)
+has its title and subtitle listed as a *Section shown as a tab* entry before
+its column titles and blocks. They are stored in `cb_section_translation`,
+with the same rules. A subtitle the section does not have is not listed.
+
 **Collection entries are keyed by `_id`, never by position.** Reordering,
 duplicating or deleting a card shifts every position after it; keying per-entry
 translations by index would attach the German title of card 1 to card 3. An entry

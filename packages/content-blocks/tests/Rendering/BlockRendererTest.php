@@ -751,6 +751,88 @@ final class BlockRendererTest extends TestCase
         $this->assertLessThan(strpos($html, 'id="cb-tabs-93-0-panel"'), strpos($html, 'for="cb-tabs-93-0" class="cb-accordion__header"'));
     }
 
+    public function testATabStackingItsColumnTabsKeepsTheirTitlesAsHeadings(): void
+    {
+        $area = $this->makeArea();
+        $section = $this->makeSection($area, 'tabs', 0, 0, 93);
+        $section->setPublishedSettings(['tab' => true, 'display' => 'tabs']);
+        $this->makeColumn($section, 0, 0, 94)->setPublishedSettings(['label' => 'Specs']);
+        $this->makeColumn($section, 1, 1, 95);
+
+        $html = $this->makeRenderer()->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        $this->assertStringContainsString('<p class="cb-col-title">Specs</p>', $html);
+        $this->assertStringContainsString('<p class="cb-col-title">cb.section.tabs.untitled</p>', $html);
+        // Each right before its column, inside the row.
+        $this->assertLessThan(strpos($html, 'id="cb-tabs-93-0-panel"'), strpos($html, 'cb-col-title">Specs'));
+        $this->assertLessThan(strpos($html, 'cb-col-title">Specs'), strpos($html, 'class="cb-row"'));
+    }
+
+    /** Beside the title, the icon says nothing: an SEO audit must not ask. */
+    public function testATabIconIsHiddenFromAssistiveTechnology(): void
+    {
+        $area = $this->makeArea();
+        $section = $this->makeSection($area, 'full', 0, 0, 93);
+        $section->setPublishedSettings(['tab' => true, 'tabTitle' => 'Specs', 'tabIcon' => '/uploads/i.png']);
+        $this->makeColumn($section, 0, 0, 94);
+
+        $html = $this->makeRenderer()->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        $this->assertSame(2, substr_count($html, 'class="cb-section-tabs__icon"'));
+        $this->assertSame(2, substr_count($html, 'alt="" aria-hidden="true"'));
+    }
+
+    public function testSectionResolversChangeWhatATabShows(): void
+    {
+        $area = $this->makeArea();
+        $section = $this->makeSection($area, 'full', 0, 0, 93);
+        $section->setPublishedSettings(['tab' => true, 'tabTitle' => 'Source']);
+        $this->makeColumn($section, 0, 0, 94);
+        $resolver = new class () implements \ContentBlocks\Rendering\SectionSettingsResolverInterface {
+            public function resolve(Section $section, RenderContext $context, array $settings): array
+            {
+                return ['tabTitle' => 'Traduit'] + $settings;
+            }
+        };
+
+        $html = $this->makeRenderer(sectionResolvers: new \ContentBlocks\Rendering\SectionSettingsResolverCollection([$resolver]))
+            ->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        $this->assertStringContainsString('Traduit', $html);
+        $this->assertStringNotContainsString('Source', $html);
+    }
+
+    public function testColumnTitlesAreOnlyForATabThatStacks(): void
+    {
+        $area = $this->makeArea();
+        $grid = $this->makeSection($area, 'two_cols', 0, 0, 96);
+        $grid->setPublishedSettings(['tab' => true]);
+        $this->makeColumn($grid, 0, 0, 97);
+        $tabs = $this->makeSection($area, 'tabs', 1, 1, 98);
+        $tabs->setPublishedSettings(['display' => 'tabs']);
+        $this->makeColumn($tabs, 0, 0, 99);
+
+        $html = $this->makeRenderer()->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        $this->assertStringNotContainsString('cb-col-title', $html);
+    }
+
+    public function testAnAccordionHeaderStaysRightBeforeItsPanel(): void
+    {
+        $area = $this->makeArea();
+        $section = $this->makeSection($area, 'two_cols', 0, 0, 96);
+        $section->setPublishedSettings(['tab' => true, 'display' => 'accordion']);
+        $this->makeColumn($section, 0, 0, 97)->setPublishedSettings(['label' => 'Specs']);
+
+        $html = $this->makeRenderer()->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        // `:checked + label + .cb-col` opens a panel: nothing in between.
+        $this->assertMatchesRegularExpression(
+            '#<p class="cb-col-title">Specs</p>\s*<input type="checkbox" class="cb-accordion__toggle"[^>]*>\s*<label[^>]*>Specs</label>\s*<div class="cb-col#',
+            $html,
+        );
+    }
+
     public function testAGridTurningIntoAnAccordionShipsTheAccordionMarkup(): void
     {
         $area = $this->makeArea();
@@ -1555,6 +1637,7 @@ final class BlockRendererTest extends TestCase
         ?BlockCategoryRegistry $categories = null,
         bool $builtInDecorator = false,
         ?string $gutter = null,
+        ?\ContentBlocks\Rendering\SectionSettingsResolverCollection $sectionResolvers = null,
     ): BlockRenderer {
         $request = new Request(($mode === RenderMode::PREVIEW ? ['cb_preview' => '1'] : []) + $query);
         $stack = new RequestStack();
@@ -1583,6 +1666,7 @@ final class BlockRendererTest extends TestCase
             new FixedBuilderStructureResolver($structure ?? new BuilderStructure()),
             categories: $categories ?? new BlockCategoryRegistry(),
             sectionGutter: $gutter,
+            sectionSettingsResolvers: $sectionResolvers ?? new \ContentBlocks\Rendering\SectionSettingsResolverCollection(),
         );
     }
 
@@ -1689,6 +1773,7 @@ final class BlockRendererTest extends TestCase
         $env->addExtension(new SectionLayoutExtension(new SectionLayoutRegistry()));
         $env->addExtension(new RoutingExtension($this->makeUrlGenerator()));
         $env->addExtension(new \ContentBlocks\Twig\RoutingExtension($this->makeUrlGenerator()));
+        $env->addExtension(new \ContentBlocks\Twig\ImageExtension(new \ContentBlocks\Image\PassthroughImageUrlResolver()));
 
         return $env;
     }

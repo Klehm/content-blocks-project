@@ -217,9 +217,15 @@
                 {# A tab title has no render route of its own: its preview
                    reloads the page, which is what shows the tab bar. #}
                 {% set isColumn = (block.kind ?? 'block') == 'column' %}
-                <article class="cb-wb__block{% if isColumn %} cb-wb__block--column{% endif %}"
+                {% set isSection = (block.kind ?? 'block') == 'section' %}
+                <article class="cb-wb__block{% if isColumn or isSection %} cb-wb__block--column{% endif %}"
                          data-cb-block="{{ block.key ?? block.blockId }}"
-                         {% if isColumn %}
+                         {% if isSection %}
+                         data-cb-save-url="{{ path('content_blocks_i18n_section_save', { id: block.sectionId, locale: locale }) }}"
+                         data-cb-approve-url="{{ path('content_blocks_i18n_section_approve', { id: block.sectionId, locale: locale }) }}"
+                         data-cb-translate-url="{{ path('content_blocks_i18n_section_translate', { id: block.sectionId, locale: locale }) }}"
+                         data-cb-preview-selector="[data-cb-section-id=&quot;{{ block.sectionId }}&quot;]"
+                         {% elseif isColumn %}
                          data-cb-save-url="{{ path('content_blocks_i18n_column_save', { id: block.columnId, locale: locale }) }}"
                          data-cb-approve-url="{{ path('content_blocks_i18n_column_approve', { id: block.columnId, locale: locale }) }}"
                          data-cb-translate-url="{{ path('content_blocks_i18n_column_translate', { id: block.columnId, locale: locale }) }}"
@@ -232,7 +238,7 @@
                          {% endif %}>
                     <h2 class="cb-wb__block-title">
                         <span class="cb-wb__block-index">§{{ block.sectionNumber }}</span>
-                        {% if isColumn %}{{ block.groupLabel ?? 'cb_i18n.workbench.tabs'|trans }} · {% endif %}{{ block.blockLabel }}
+                        {% if isColumn or isSection %}{{ block.groupLabel ?? 'cb_i18n.workbench.tabs'|trans }} · {% endif %}{{ block.blockLabel }}
                     </h2>
 
                     {% for field in block.fields %}

@@ -9,9 +9,11 @@ use ContentBlocks\Entity\ContentArea;
 use ContentBlocks\I18n\Content\AreaWalker;
 use ContentBlocks\I18n\Entity\BlockTranslation;
 use ContentBlocks\I18n\Entity\ColumnTranslation;
+use ContentBlocks\I18n\Entity\SectionTranslation;
 use ContentBlocks\I18n\Locale\TranslationLocales;
 use ContentBlocks\I18n\Repository\BlockTranslationRepository;
 use ContentBlocks\I18n\Repository\ColumnTranslationRepository;
+use ContentBlocks\I18n\Repository\SectionTranslationRepository;
 use ContentBlocks\I18n\Storage\TranslationWriter;
 use ContentBlocks\Section\ColumnSettings;
 use ContentBlocks\Transfer\AssetRewriter;
@@ -35,6 +37,7 @@ final class TranslationTransferExtension implements ContentAreaTransferExtension
         private readonly EntityManagerInterface $em,
         private readonly ?ColumnTranslationRepository $columnRepository = null,
         private readonly ?TranslationLocales $locales = null,
+        private readonly ?SectionTranslationRepository $sectionRepository = null,
     ) {
     }
 
@@ -50,7 +53,7 @@ final class TranslationTransferExtension implements ContentAreaTransferExtension
      */
     public function export(ContentArea $area, array $blocks, AssetTokenizer $assets): array
     {
-        $fragment = $this->exportColumns($area, $assets);
+        $fragment = $this->exportColumns($area, $assets) + $this->exportSections($area, $assets);
 
         $refs = [];
         foreach ($blocks as $ref => $block) {
@@ -121,6 +124,39 @@ final class TranslationTransferExtension implements ContentAreaTransferExtension
     }
 
     /**
+     * Keyed `s{i}`, the section's place in the exporter's reading order.
+     *
+     * @return array{sections?: array<string, array<string, mixed>>}
+     */
+    private function exportSections(ContentArea $area, AssetTokenizer $assets): array
+    {
+        $refs = [];
+        foreach (AreaWalker::sections($area) as $i => $section) {
+            $id = $section->getId();
+            if ($id !== null) {
+                $refs[$id] = 's' . $i;
+            }
+        }
+
+        $out = [];
+        foreach ($refs === [] ? [] : $this->sectionRepository?->findForSectionIds(array_keys($refs)) ?? [] as $row) {
+            $values = $row->getEffectiveValues();
+            $id = $row->getSection()?->getId();
+
+            if ($values === [] || $id === null || !isset($refs[$id])) {
+                continue;
+            }
+
+            $out[$refs[$id]][$row->getLocale()] = [
+                'values' => $assets->tokenize($values),
+                'digests' => $row->getEffectiveDigests(),
+            ];
+        }
+
+        return $out === [] ? [] : ['sections' => $out];
+    }
+
+    /**
      * Rows land in the draft, like every other write of this package — the
      * area's next Publish commits them, Discard drops them.
      *
@@ -130,6 +166,7 @@ final class TranslationTransferExtension implements ContentAreaTransferExtension
     public function import(ContentArea $area, array $blocks, array $fragment, AssetRewriter $assets): void
     {
         $this->importColumns($area, $fragment['columns'] ?? null, $assets);
+        $this->importSections($area, $fragment['sections'] ?? null, $assets);
 
         $rows = $fragment['blocks'] ?? null;
         if (!is_array($rows)) {
@@ -204,6 +241,51 @@ final class TranslationTransferExtension implements ContentAreaTransferExtension
 
                 $translation = new ColumnTranslation($column, $locale);
                 $translation->setDraftPayload($values, $this->digests($entry['digests'] ?? null));
+                $this->em->persist($translation);
+            }
+        }
+    }
+
+    /** Same placement rule as {@see self::importColumns()}. */
+    private function importSections(ContentArea $area, mixed $rows, AssetRewriter $assets): void
+    {
+        if (!is_array($rows)) {
+            return;
+        }
+
+        $sections = [];
+        foreach ($area->getSections() as $section) {
+            if (!$section->isDeleted()) {
+                $sections['s' . $section->getPreviewPosition()] = $section;
+            }
+        }
+
+        foreach ($rows as $ref => $byLocale) {
+            $section = is_string($ref) ? ($sections[$ref] ?? null) : null;
+
+            if ($section === null || !is_array($byLocale)) {
+                continue;
+            }
+
+            foreach ($byLocale as $locale => $entry) {
+                if (!$this->acceptsLocale($locale) || !is_array($entry)) {
+                    continue;
+                }
+
+                $texts = $this->texts($assets->rewrite($entry['values'] ?? null));
+                $values = [];
+                foreach (SectionTranslation::PATHS as $path) {
+                    $text = is_string($texts[$path] ?? null) ? trim(mb_substr($texts[$path], 0, SectionTranslation::MAX_LENGTH)) : '';
+                    if ($text !== '') {
+                        $values[$path] = $text;
+                    }
+                }
+                if ($values === []) {
+                    continue;
+                }
+
+                $translation = new SectionTranslation($section, $locale);
+                $translation->setDraftPayload($values, array_intersect_key($this->digests($entry['digests'] ?? null), $values));
                 $this->em->persist($translation);
             }
         }

@@ -10,6 +10,7 @@ use ContentBlocks\BlockType\BlockTypeRegistry;
 use ContentBlocks\Palette\ColorPaletteRegistry;
 use ContentBlocks\Palette\ColorTone;
 use ContentBlocks\Section\SectionStyleRegistry;
+use ContentBlocks\Section\SectionTabs;
 use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -52,6 +53,7 @@ final class SectionPosterBuilder
      *         tiles: list<array<string, mixed>>,
      *         more: int,
      *     }>,
+     *     tab?: array{title: string},
      * }|null
      */
     public function build(array $payload): ?array
@@ -76,7 +78,7 @@ final class SectionPosterBuilder
         $layout = $payload['layout'] ?? '';
         $background = $this->sectionBackground($payload['settings'] ?? null);
 
-        return [
+        $poster = [
             'layout' => is_string($layout) ? $layout : '',
             'columns' => $columns,
             'background' => $background,
@@ -84,6 +86,29 @@ final class SectionPosterBuilder
             // colour. See section-templates.md#what-the-poster-decides-in-php
             'dark' => $background !== null && ColorTone::isDark($background),
         ];
+
+        $tab = $this->tabTitle($payload['settings'] ?? null);
+        if ($tab !== null) {
+            $poster['tab'] = ['title' => $tab];
+        }
+
+        return $poster;
+    }
+
+    /** A tab's own title, or the numbered one its group would show. */
+    private function tabTitle(mixed $settings): ?string
+    {
+        $tab = is_array($settings) ? SectionTabs::fromSettings($settings) : null;
+        if ($tab === null) {
+            return null;
+        }
+
+        $title = $tab['title'];
+        if ($title !== null && $title !== '') {
+            return mb_substr($title, 0, 60);
+        }
+
+        return $this->translator->trans('cb.section.group_tabs.untitled', ['%n%' => 1], 'content_blocks');
     }
 
     /**

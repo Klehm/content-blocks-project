@@ -95,4 +95,53 @@ describe('panels: a tab or panel opened from the URL', () => {
         expect(toggle.checked).toBe(true);
         expect(changed).toHaveBeenCalledTimes(1);
     });
+
+    describe('sections shown as tabs', () => {
+        // A group of two section tabs, the second with column tabs.
+        function group() {
+            document.body.innerHTML = `
+                <div class="cb-section-tabs">
+                    <input type="radio" class="cb-section-tabs__radio" name="cb-stabs-5" id="cb-stabs-5-0" checked>
+                    <input type="radio" class="cb-section-tabs__radio" name="cb-stabs-5" id="cb-stabs-5-1">
+                    <div class="cb-section-tabs__panels">
+                        <section class="cb-section" id="study" data-cb-tab-panel="cb-stabs-5-0"></section>
+                        <section class="cb-section" id="pricing" data-cb-tab-panel="cb-stabs-5-1">
+                            <input type="radio" class="cb-tabs__radio" name="cb-tabs-7" id="cb-tabs-7-0" checked>
+                            <input type="radio" class="cb-tabs__radio" name="cb-tabs-7" id="cb-tabs-7-1">
+                            <div class="cb-row">
+                                <div class="cb-col" id="cb-tabs-7-0-panel" role="region"></div>
+                                <div class="cb-col" id="cb-tabs-7-1-panel" role="region"><p id="deep"></p></div>
+                            </div>
+                        </section>
+                    </div>
+                </div>`;
+        }
+        const sectionTab = () => document.getElementById('cb-stabs-5-1');
+
+        it('opens the tab of the section an anchor names', () => {
+            group();
+
+            expect(openFromHash('#pricing')).toBe(true);
+            expect(sectionTab().checked).toBe(true);
+            expect(second().checked).toBe(false);
+        });
+
+        it('opens the section tab and the column tab an `-N` anchor names', () => {
+            group();
+
+            expect(openFromHash('#pricing-2')).toBe(true);
+            expect(sectionTab().checked).toBe(true);
+            expect(second().checked).toBe(true);
+            expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
+        });
+
+        it('opens both around an element deep inside', () => {
+            group();
+
+            openFromHash('#deep');
+
+            expect(sectionTab().checked).toBe(true);
+            expect(second().checked).toBe(true);
+        });
+    });
 });

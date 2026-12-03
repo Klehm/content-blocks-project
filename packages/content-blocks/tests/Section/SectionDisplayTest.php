@@ -74,6 +74,61 @@ final class SectionDisplayTest extends TestCase
         $this->assertSame($expected, SectionDisplay::resolve($settings));
     }
 
+    /**
+     * @return iterable<string, array{
+     *     array<string, mixed>,
+     *     array{desktop: string, tablet: string, mobile: string},
+     * }>
+     */
+    public static function tabGroupCombinations(): iterable
+    {
+        yield 'tabs nest on desktop and tablet, stack on a phone' => [
+            ['tab' => true, 'display' => 'tabs'],
+            ['desktop' => 'tabs', 'tablet' => 'tabs', 'mobile' => 'grid'],
+        ];
+        yield 'no accordion inside the group accordion' => [
+            ['tab' => true, 'display' => 'tabs', 'displayMobile' => 'accordion'],
+            ['desktop' => 'tabs', 'tablet' => 'tabs', 'mobile' => 'grid'],
+        ];
+        yield 'an accordion stacks on a phone' => [
+            ['tab' => true, 'display' => 'grid', 'displayTablet' => 'accordion'],
+            ['desktop' => 'grid', 'tablet' => 'accordion', 'mobile' => 'grid'],
+        ];
+        yield 'a slider is still allowed' => [
+            ['tab' => true, 'display' => 'grid', 'displayMobile' => 'slider'],
+            ['desktop' => 'grid', 'tablet' => 'grid', 'mobile' => 'slider'],
+        ];
+        yield 'a slider inherits' => [
+            ['tab' => true, 'display' => 'slider'],
+            ['desktop' => 'slider', 'tablet' => 'slider', 'mobile' => 'slider'],
+        ];
+        yield 'only a true flag counts' => [
+            ['tab' => '1', 'display' => 'tabs'],
+            ['desktop' => 'tabs', 'tablet' => 'tabs', 'mobile' => 'tabs'],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed>                                  $settings
+     * @param array{desktop: string, tablet: string, mobile: string} $expected
+     */
+    #[DataProvider('tabGroupCombinations')]
+    public function testATabOfASectionGroupNeverNestsPanelsOnAPhone(array $settings, array $expected): void
+    {
+        $this->assertSame($expected, SectionDisplay::resolve($settings));
+    }
+
+    public function testNormalizeStoresTheStackedPhoneOfATab(): void
+    {
+        $this->assertSame(
+            ['tab' => true, 'display' => 'tabs', 'displayMobile' => 'grid'],
+            SectionDisplay::normalize(['tab' => true, 'display' => 'tabs', 'displayMobile' => 'accordion']),
+        );
+        $this->assertSame(['grid', 'slider'], SectionDisplay::allowedBelow('grid', true));
+        $this->assertSame(['grid'], SectionDisplay::allowedBelow('tabs', true));
+        $this->assertSame(['tabs', 'accordion'], SectionDisplay::allowedBelow('tabs'));
+    }
+
     public function testNormalizeKeepsOnlyWhatDiffersFromTheViewportAbove(): void
     {
         $this->assertSame(

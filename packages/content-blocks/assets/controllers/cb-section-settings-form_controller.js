@@ -16,6 +16,14 @@ export default class extends Controller {
         accordion: ['accordion'],
     };
 
+    /** Mirrors SectionDisplay::IN_TAB_GROUP_MOBILE: no nesting on a phone. */
+    static IN_TAB_GROUP_MOBILE = {
+        grid: ['grid', 'slider'],
+        slider: ['grid', 'slider'],
+        tabs: ['grid'],
+        accordion: ['grid'],
+    };
+
     /** A label is typed; this is how long it waits for the next keystroke. */
     static COLUMN_LABEL_DEBOUNCE_MS = 500;
 
@@ -56,7 +64,7 @@ export default class extends Controller {
         if (typeof name === 'string' && name.endsWith('[widthMode]')) {
             this._syncMaxWidthVisibility();
         }
-        if (typeof name === 'string' && /\[display(Tablet|Mobile)?\]$/.test(name)) {
+        if (typeof name === 'string' && /\[(display(Tablet|Mobile)?|tab)\]$/.test(name)) {
             this._syncDisplayChoices();
         }
     }
@@ -73,13 +81,19 @@ export default class extends Controller {
         );
         const desktop = radios('display').find((r) => r.checked)?.value ?? 'grid';
         const tablet = this._clampDisplay(radios('displayTablet'), desktop);
-        this._clampDisplay(radios('displayMobile'), tablet);
+        const inTabGroup = this.formTarget
+            .querySelector('input[type="checkbox"][name$="[tab]"]')?.checked === true;
+        this._clampDisplay(radios('displayMobile'), tablet, inTabGroup);
     }
 
     /** Returns what the viewport resolves to once clamped. */
-    _clampDisplay(inputs, above) {
-        const allowed = this.constructor.COMPACTER[above] ?? this.constructor.COMPACTER.grid;
-        let resolved = above;
+    _clampDisplay(inputs, above, inTabGroup = false) {
+        const table = inTabGroup
+            ? this.constructor.IN_TAB_GROUP_MOBILE
+            : this.constructor.COMPACTER;
+        const allowed = table[above] ?? table.grid;
+        // Inherited, a tab falls back to stacked columns.
+        let resolved = allowed.includes(above) ? above : 'grid';
         for (const input of inputs) {
             const ok = input.value === 'inherit' || allowed.includes(input.value);
             input.disabled = !ok;

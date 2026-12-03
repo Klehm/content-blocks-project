@@ -34,6 +34,28 @@ export default class Structure {
         }
     }
 
+    /** A new section right after `afterSectionId`, joining its tab group. */
+    async _addTab(afterSectionId) {
+        const result = await this._jsonRequest('POST', `${this._apiBase}/area/${this.areaIdValue}/sections`, {
+            layout: 'full',
+            tabAfter: afterSectionId,
+        });
+        if (result === null) return;
+        // The group's nav changes with it: the server sends no fragment.
+        this._afterStructuralOp();
+        // Its sidebar pins focus after the reload, which opens the tab.
+        if (result.id) this._mountSectionSettings(result.id);
+    }
+
+    /** The section becomes the first tab of a new group, with a second. */
+    async _makeTabs(sectionId) {
+        const result = await this._jsonRequest('POST', `${this._apiBase}/section/${sectionId}/tabs`);
+        if (result === null) return;
+        this._afterStructuralOp();
+        // Its sidebar opens next, for the editor to name the first tab.
+        this._mountSectionSettings(sectionId);
+    }
+
     async _addBlock(columnId, blockType) {
         if (!blockType) return;
         if (!columnId) {

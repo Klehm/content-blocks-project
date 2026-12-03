@@ -11,6 +11,15 @@ cb:
         drag: "Glisser pour déplacer"
         tabs:
             untitled: "Onglet %n%"
+        group_tabs:
+            untitled: "Onglet %n%"
+            add: "+ Onglet"
+            add_title: "Ajouter un onglet à ce groupe"
+            make: "Transformer en onglets"
+        tab_style:
+            underline: "Soulignés"
+            pills: "Pastilles"
+            cards: "Cartes"
         accordion:
             untitled: "Panneau %n%"
         columns:
@@ -42,6 +51,7 @@ cb:
             display.slider: "Slider"
             display.inherit: "Comme au-dessus"
             display.below_help: "Un écran plus étroit ne peut que devenir plus compact : les onglets deviennent un accordéon, jamais des colonnes côte à côte."
+            display.tab_mobile_help: "Dans un groupe d'onglets, le téléphone affiche le groupe en accordéon : la section y empile ses colonnes, jamais d'onglets ni d'accordéon."
             slider_per_view: "Slides visibles à la fois"
             slider_controls: "Contrôles du slider"
             slider_controls.both: "Flèches et points"
@@ -72,6 +82,17 @@ cb:
             panel.layout: "Disposition"
             tab.styling: "Style"
             panel.width: "Largeur"
+            panel.tab: "Onglet"
+            tab: "Afficher comme un onglet"
+            tab_help: "Les sections-onglets qui se suivent forment un groupe d'onglets : chaque section devient un onglet."
+            tab_help_member: "Le style du groupe se règle sur son premier onglet."
+            tab_style: "Style des onglets"
+            tab_style_help: "S'applique à tout le groupe."
+            tab_title: "Titre de l'onglet"
+            tab_subtitle: "Sous-titre"
+            tab_icon: "Picto"
+            tab_new_group: "Commencer un nouveau groupe d'onglets"
+            tab_new_group_help: "Sépare ce groupe de celui juste au-dessus."
             panel.advanced: "Avancé"
     slider:
         carousel: "carrousel"
@@ -212,6 +233,7 @@ cb:
             close: "Fermer le navigateur"
             move: "Glisser pour déplacer ce panneau"
             column: "Colonne %index%"
+            tab: "Onglet · %title%"
             empty: "Rien pour l'instant — ajoutez une section pour commencer."
             empty_blocks: "Rien pour l'instant — ajoutez un bloc pour commencer."
             loading: "Chargement…"

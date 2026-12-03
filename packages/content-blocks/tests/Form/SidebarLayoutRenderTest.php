@@ -105,15 +105,45 @@ final class SidebarLayoutRenderTest extends TestCase
             [
                 'cb.section.columns.title',
                 SectionSettingsType::PANEL_LAYOUT,
+                SectionSettingsType::PANEL_TAB,
                 SectionSettingsType::PANEL_WIDTH,
                 SectionSettingsType::PANEL_ADVANCED,
             ],
             $this->attrs($panels, 'data-cb-panel'),
         );
-        $this->assertSame(['', null, null, null], $this->attrs($panels, 'open'), 'a bare `open` reads as ""');
+        $this->assertSame(['', null, null, null, null], $this->attrs($panels, 'open'), 'a bare `open` reads as ""');
         $summary = $this->q('.' . self::cls('cb-panel__summary'), $panels[0])[0];
         $this->assertSame('cb.section.columns.count', $this->attr($summary, 'data-cb-summary'));
         $this->assertCount(1, $this->q('.' . self::cls('cb-columns-editor'), $panels[0]));
+    }
+
+    public function testTheFirstTabOfAGroupPicksItsStyle(): void
+    {
+        $this->render($this->form(tabGroup: ['first' => true, 'style' => 'cards']));
+        $panel = $this->q(sprintf('//details[@data-cb-panel="%s"]', SectionSettingsType::PANEL_TAB))[0];
+
+        $options = $this->q('.//select[@name="section_settings[tabStyle]"]/option', $panel);
+        $this->assertSame(['underline', 'pills', 'cards'], $this->attrs($options, 'value'));
+        // The upload extends HiddenType, yet belongs to the panel.
+        $this->assertCount(1, $this->q('.//input[@name="section_settings[tabIcon]"]', $panel));
+        $subtitle = $this->q('.//input[@name="section_settings[tabSubtitle]"]/ancestor::*[@data-cb-condition][1]', $panel)[0];
+        $this->assertSame('tab:true;tabStyle:underline|cards', $this->attr($subtitle, 'data-cb-condition'));
+    }
+
+    public function testALaterTabCarriesTheGroupStyleForItsConditions(): void
+    {
+        $this->render($this->form(tabGroup: ['first' => false, 'style' => 'pills']));
+
+        $this->assertCount(0, $this->q('//select[@name="section_settings[tabStyle]"]'));
+        $carried = $this->q('//input[@type="hidden"][@name="section_settings[tabStyle]"]')[0];
+        $this->assertSame('pills', $this->attr($carried, 'value'));
+    }
+
+    public function testAHostTabFieldIsGatedByStyle(): void
+    {
+        $this->assertSame('tab:true;tabStyle:cards|steps', SectionSettingsType::tabStyleCondition(['cards', 'steps']));
+        // No style asks for it: never shown.
+        $this->assertSame('tab:true;tabStyle:-', SectionSettingsType::tabStyleCondition([]));
     }
 
     public function testPanelsOfATabShareANameSoOnlyOneStaysOpen(): void
@@ -352,7 +382,10 @@ final class SidebarLayoutRenderTest extends TestCase
         return $out;
     }
 
-    /** @param list<array{label: string, color: string}> $palette */
+    /**
+     * @param list<array{label: string, color: string}> $palette
+     * @param array{first: bool, style: ?string}|null    $tabGroup
+     */
     private function form(
         bool $withHostFields = false,
         bool $exclusive = true,
@@ -360,6 +393,7 @@ final class SidebarLayoutRenderTest extends TestCase
         bool $withPreset = false,
         bool $layout = true,
         array $palette = [],
+        ?array $tabGroup = null,
     ): FormInterface {
         $presets = $withPreset ? [new class () implements SectionStyleProviderInterface {
             public function getStyles(): array
@@ -382,6 +416,7 @@ final class SidebarLayoutRenderTest extends TestCase
             'cb_panels_exclusive' => $exclusive,
             'include_styling' => $styling,
             'include_layout' => $layout,
+            'tab_group' => $tabGroup,
         ]);
     }
 

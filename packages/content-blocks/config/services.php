@@ -284,6 +284,11 @@ return static function (ContainerConfigurator $container): void {
         ->args([tagged_iterator('content_blocks.column_clone_observer')])
         ->public();
 
+    // And for what is stored beside a section (a translated tab title).
+    $services->set(ContentBlocks\Section\SectionCloneObserverCollection::class)
+        ->args([tagged_iterator('content_blocks.section_clone_observer')])
+        ->public();
+
     $services->set(SectionCloner::class);
     $services->alias(SectionClonerInterface::class, SectionCloner::class);
 
@@ -379,6 +384,9 @@ return static function (ContainerConfigurator $container): void {
         ->args([tagged_iterator('content_blocks.section_style_provider')])
         ->public();
 
+    $services->set(ContentBlocks\Section\TabStyleRegistry::class)
+        ->args([tagged_iterator('content_blocks.tab_style_provider'), '%content_blocks.section.tab_styles%']);
+
     // Before any host provider, so a PHP provider re-using a name wins.
     $services->set(ContentBlocks\Section\ConfigSectionStyleProvider::class)
         ->args(['%content_blocks.section_styles%']);
@@ -465,6 +473,11 @@ return static function (ContainerConfigurator $container): void {
     // Empty by default: a column renders its own settings.
     $services->set(ContentBlocks\Rendering\ColumnSettingsResolverCollection::class)
         ->args([tagged_iterator('content_blocks.column_settings_resolver')])
+        ->public();
+
+    // Empty by default: a section renders its own settings.
+    $services->set(ContentBlocks\Rendering\SectionSettingsResolverCollection::class)
+        ->args([tagged_iterator('content_blocks.section_settings_resolver')])
         ->public();
 
     // Shared by both restore paths, so the union rule lives in one place.

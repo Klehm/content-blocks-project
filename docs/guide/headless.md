@@ -73,6 +73,8 @@ With `klehm/content-blocks-i18n` installed, the locale works exactly as on the H
       "accordion": { "single": false, "collapsed": false },
       "slider": null,
       "order": { "tablet": null, "mobile": null },
+      "tab": null,
+      "tabGroup": null,
       "settings": { "styleName": "boxed", "styling": { "backgroundColor": "#f5f5f5" } },
       "columns": [
         {
@@ -103,7 +105,9 @@ With `klehm/content-blocks-i18n` installed, the locale works exactly as on the H
 | `locale` | The locale the tree was rendered in: the one you passed, else the request's. |
 | `contentVersion` | The area's [content version](./content-versioning.md) stamp, `null` before versioning. |
 | `sections[].anchor` | The section's [anchor](./host-services.md#section-anchors-and-links-to-a-tab), checked like the HTML render checks it; `null` without one. Unlike the HTML, two sections may carry the same one. |
-| `sections[].display` | The display per viewport, already resolved (`grid`, `tabs`, `accordion`, `slider`): tablet and mobile inherit from above and can only get more compact. |
+| `sections[].display` | The display per viewport, already resolved (`grid`, `tabs`, `accordion`, `slider`): tablet and mobile inherit from above and can only get more compact, except a [tab](./section-tabs.md) on a phone, which stacks its own tabs or accordion as a `grid`. |
+| `sections[].tab` | `{title, subtitle, icon, style}` when the section is shown as a [tab](./section-tabs.md), else `null`. `icon` is the stored path; `style` is set on a group's first tab only, `null` meaning the first style offered. |
+| `sections[].tabGroup` | The id of the group's first section, the same for every tab of a group, computed by the rule the HTML render groups them with; `null` for a section that is not a tab, and always `null` from `normalizeSection()`, which cannot see the sections around it. |
 | `sections[].accordion` / `slider` | The options of that display, `null` when no viewport uses it. `slider.perView` is the slides shown at once per viewport, `slider.peek` whether the next slide shows at the edge. |
 | `sections[].settings` | The settings the HTML render reads: the style preset merged underneath, values equal to their default left out. |
 | `columns[].span` | The width on the 12-unit grid, from `preset`. `width` is the custom weight from the *Column widths* field, `null` for equal widths. |

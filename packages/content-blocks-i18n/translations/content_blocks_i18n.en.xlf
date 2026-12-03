@@ -126,6 +126,22 @@
                 <source>cb_i18n.workbench.tab_title</source>
                 <target>Tab title</target>
             </trans-unit>
+            <trans-unit id="workbench.section_tab">
+                <source>cb_i18n.workbench.section_tab</source>
+                <target>Section tab</target>
+            </trans-unit>
+            <trans-unit id="workbench.section_tabs">
+                <source>cb_i18n.workbench.section_tabs</source>
+                <target>Section shown as a tab</target>
+            </trans-unit>
+            <trans-unit id="workbench.section_tab_title">
+                <source>cb_i18n.workbench.section_tab_title</source>
+                <target>Tab title</target>
+            </trans-unit>
+            <trans-unit id="workbench.section_tab_subtitle">
+                <source>cb_i18n.workbench.section_tab_subtitle</source>
+                <target>Tab subtitle</target>
+            </trans-unit>
             <trans-unit id="workbench.tab_n">
                 <source>cb_i18n.workbench.tab_n</source>
                 <target>Tab %n%</target>
