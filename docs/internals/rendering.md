@@ -440,6 +440,14 @@ tab that needs its own columns, background or spacing is a whole **section**:
   hidden unmapped field of the same name, so `cb-condition` gates the
   style-dependent fields alike on every tab. Integrator API:
   [docs/guide/section-tabs.md](../guide/section-tabs.md).
+- **Copies** join the group they land next to: duplicate, paste and a
+  section template drop the copy's `tabNewGroup`
+  (`SectionTabs::joinNeighbours()`), which would otherwise split the group
+  when the first tab is duplicated. Import and *Insert content* restore a
+  whole area and keep it, since the groups they carry are already right.
+- **Headless** stays flat (`format: 1`); each section adds `tab` and
+  `tabGroup` (its group's first section id, by `SectionTabs::group()`), so a
+  client never reimplements the rule.
 - **Nesting**: a tab may show its own columns as tabs, a slider or an
   accordion on desktop and tablet; the CSS holds, since each set of radios
   only reaches its own siblings. Not on a phone, where the group already is
@@ -560,6 +568,11 @@ scrolls to the target, which the browser could not do while it was hidden.
 `#anchor-N` counts the live panels of the section from 1; an element whose
 own id matches comes first, so the rule never hides a real id. The builder does
 not link it: its preview has no URL an editor follows.
+
+Inside a group of section tabs the two levels never share a name: a section's
+own anchor opens its tab, `#anchor-N` the Nth column panel *of that section*,
+and anything inside opens both, the section tab first. Stopping after the
+section tab, as the first version did, left `#pricing-2` on the wrong column.
 
 ## The section gutter
 

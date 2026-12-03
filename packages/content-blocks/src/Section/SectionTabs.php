@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ContentBlocks\Section;
 
+use ContentBlocks\Entity\Section;
+
 /**
  * Sections shown as tabs: consecutive sections with `tab` on make one group,
  * each section a panel. Read at render time, never written on a move.
@@ -120,6 +122,20 @@ final class SectionTabs
         }
 
         return null;
+    }
+
+    /**
+     * A copied tab joins the group it lands next to: duplicate, paste and a
+     * section template drop the copy's NEW_GROUP. Restores keep theirs.
+     */
+    public static function joinNeighbours(Section $copy): void
+    {
+        $settings = $copy->getDraftSettings();
+        if ($settings === null || !\array_key_exists(self::NEW_GROUP, $settings)) {
+            return;
+        }
+        unset($settings[self::NEW_GROUP]);
+        $copy->setDraftSettings($settings);
     }
 
     /** @param list<array<string, mixed>> $sections */

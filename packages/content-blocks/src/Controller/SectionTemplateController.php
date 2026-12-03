@@ -18,6 +18,7 @@ use ContentBlocks\Event\ContentInsertOrigin;
 use ContentBlocks\Event\InsertedContent;
 use ContentBlocks\History\ActionJournal;
 use ContentBlocks\History\JournalScope;
+use ContentBlocks\Section\SectionTabs;
 use ContentBlocks\SectionTemplate\IncompatibleTemplateException;
 use ContentBlocks\SectionTemplate\SectionPosterBuilder;
 use ContentBlocks\SectionTemplate\SectionTemplateInstantiatorInterface;
@@ -281,6 +282,7 @@ final class SectionTemplateController
         $inserted = InsertedContent::before($area);
 
         $section = $result->section;
+        SectionTabs::joinNeighbours($section);
         $this->journal->record($area, 'section.insert', JournalScope::structure(), function () use ($area, $section): void {
             $this->content->insertSection($area, $section);
             $this->em->flush();

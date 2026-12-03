@@ -125,3 +125,20 @@ and the `steps` style in its config.
 In the builder, a tab drawn by your template is redrawn by reloading the
 preview whenever one of its sections is saved, since the builder cannot know
 which settings your template reads.
+
+A copied tab (duplicated, pasted, or inserted from the library) joins the
+group it lands next to.
+
+## Links to a tab
+
+Give the section an anchor (*Advanced* panel): `#pricing` opens its tab. When
+it shows its own columns as tabs or an accordion, `#pricing-2` opens its tab
+and then its second column, as on any section.
+
+## Headless
+
+The [data render](./headless.md) keeps sections flat, so a client that knows
+nothing of tabs still gets every section in order. Each section carries `tab`
+(its title, subtitle, icon and style, or `null`) and `tabGroup`, the id of
+its group's first section: sections sharing a `tabGroup` are one group, by
+the same rule as the HTML render.

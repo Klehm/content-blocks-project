@@ -49,13 +49,11 @@ export function openFromHash(hash = window.location.hash) {
     const id = (hash || '').replace(/^#/, '');
     if (id === '') return false;
     const target = byId(id);
-    if (openSectionTab(target || nthPanel(id))) {
-        (target || nthPanel(id)).scrollIntoView({ block: 'start' });
-        if (!target || !target.closest(PANEL)) return true;
-    }
     const panel = target ? target.closest(PANEL) : nthPanel(id);
-    if (!panel) return false;
-    openPanel(panel);
+    // A section tab first, then a panel of its own columns: both may be shut.
+    const openedTab = openSectionTab(target || panel);
+    if (!openedTab && !panel) return false;
+    if (panel) openPanel(panel);
     // Hidden when the browser scrolled, so it found nothing to scroll to.
     const into = target || panel.closest('.cb-section');
     if (into) into.scrollIntoView({ block: 'start' });

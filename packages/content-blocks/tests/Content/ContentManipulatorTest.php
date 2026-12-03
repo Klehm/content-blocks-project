@@ -153,6 +153,19 @@ final class ContentManipulatorTest extends ControllerTestCase
         $this->assertCount(1, $copy->getColumns()->first()->getBlocks());
     }
 
+    public function testADuplicatedTabJoinsTheGroupOfItsOriginal(): void
+    {
+        $area = $this->makeArea(1);
+        $tab = $this->makeSection($area, 10, 0);
+        $tab->setDraftSettings(['tab' => true, 'tabTitle' => 'One', 'tabNewGroup' => true]);
+        $this->makeSection($area, 11, 1)->setDraftSettings(['tab' => true]);
+
+        $copy = $this->manipulator()->duplicateSection($tab);
+
+        $this->assertSame(['tab' => true, 'tabTitle' => 'One'], $copy->getDraftSettings());
+        $this->assertTrue($tab->getDraftSettings()['tabNewGroup']);
+    }
+
     public function testDeleteAndRestoreFlipTheDraftFlagOnly(): void
     {
         $area = $this->makeArea(1);

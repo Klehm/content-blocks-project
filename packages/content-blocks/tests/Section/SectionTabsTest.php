@@ -4,11 +4,24 @@ declare(strict_types=1);
 
 namespace ContentBlocks\Tests\Section;
 
+use ContentBlocks\Entity\Section;
 use ContentBlocks\Section\SectionTabs;
 use PHPUnit\Framework\TestCase;
 
 final class SectionTabsTest extends TestCase
 {
+    public function testACopyJoinsTheGroupItLandsNextTo(): void
+    {
+        $copy = new Section();
+        $copy->setDraftSettings(['tab' => true, 'tabNewGroup' => true, 'tabStyle' => 'cards']);
+        SectionTabs::joinNeighbours($copy);
+        $this->assertSame(['tab' => true, 'tabStyle' => 'cards'], $copy->getDraftSettings());
+
+        $plain = new Section();
+        SectionTabs::joinNeighbours($plain);
+        $this->assertNull($plain->getDraftSettings());
+    }
+
     public function testASectionWithoutTheFlagIsNoTab(): void
     {
         $this->assertNull(SectionTabs::fromSettings([]));

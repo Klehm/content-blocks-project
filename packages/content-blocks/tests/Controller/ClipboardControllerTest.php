@@ -150,6 +150,17 @@ final class ClipboardControllerTest extends ControllerTestCase
         $this->assertSame($pasted->getId(), $body['sectionId']);
     }
 
+    public function testAPastedTabJoinsTheGroupItLandsIn(): void
+    {
+        [$area, $sections] = $this->areaWithSections(2);
+        $envelope = $this->sectionEnvelope();
+        $envelope['payload']['settings'] = ['tab' => true, 'tabTitle' => 'Copied', 'tabNewGroup' => true];
+
+        $this->paste([$area, ...$sections], $envelope, ['targetSectionId' => $sections[0]->getId()]);
+
+        $this->assertSame(['tab' => true, 'tabTitle' => 'Copied'], $this->pastedSection()->getDraftSettings());
+    }
+
     public function testAPastedSectionIsReportedByTheInsertEvents(): void
     {
         [$area, $sections] = $this->areaWithSections(1);

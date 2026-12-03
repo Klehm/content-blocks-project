@@ -21,6 +21,7 @@ use ContentBlocks\Section\SectionAnchor;
 use ContentBlocks\Section\SectionDisplay;
 use ContentBlocks\Section\SectionSettingsDefaults;
 use ContentBlocks\Section\SectionStyleRegistry;
+use ContentBlocks\Section\SectionTabs;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
@@ -56,6 +57,7 @@ final class ContentAreaNormalizer implements ContentAreaNormalizerInterface
         foreach ($this->walk($area, $context) as $section) {
             $sections[] = $this->section($section, $context);
         }
+        $sections = self::groupTabs($sections);
 
         return [
             'format' => self::FORMAT,
@@ -242,9 +244,68 @@ final class ContentAreaNormalizer implements ContentAreaNormalizerInterface
                 ]
                 : null,
             'order' => self::order($node['order']),
+            'tab' => self::tab($settings),
+            // Set by normalize(), which sees the sections around it.
+            'tabGroup' => null,
             'settings' => $settings,
             'columns' => $columns,
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $settings
+     *
+     * @return array{
+     *     title: ?string,
+     *     subtitle: ?string,
+     *     icon: ?string,
+     *     style: ?string,
+     * }|null
+     */
+    private static function tab(array $settings): ?array
+    {
+        $tab = SectionTabs::fromSettings($settings);
+
+        return $tab === null ? null : [
+            'title' => $tab['title'],
+            'subtitle' => $tab['subtitle'],
+            'icon' => $tab['icon'],
+            'style' => $tab['style'],
+        ];
+    }
+
+    /**
+     * Names each tab's group by its first section's id, by the rule the HTML
+     * render groups them with.
+     *
+     * @param list<array<string, mixed>> $sections
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function groupTabs(array $sections): array
+    {
+        $index = [];
+        foreach ($sections as $i => $section) {
+            $index[$section['id']] = $i;
+        }
+        $items = SectionTabs::group(array_map(static fn (array $s): array => [
+            'id' => $s['id'],
+            'deleted' => false,
+            'tab' => $s['tab'] === null ? null : ['newGroup' => self::newGroup($s['settings'])],
+        ], $sections));
+        foreach ($items as $item) {
+            foreach ($item['tabs']['sections'] ?? [] as $member) {
+                $sections[$index[$member['id']]]['tabGroup'] = (int) $item['tabs']['id'];
+            }
+        }
+
+        return $sections;
+    }
+
+    /** @param array<string, mixed> $settings */
+    private static function newGroup(array $settings): bool
+    {
+        return ($settings[SectionTabs::NEW_GROUP] ?? false) === true;
     }
 
     /**
