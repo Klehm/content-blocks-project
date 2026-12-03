@@ -79,6 +79,7 @@ export default defineConfig({
             { text: 'Headless rendering (JSON)', link: '/guide/headless' },
             { text: 'Styling', link: '/guide/styling' },
             { text: 'Laying out sidebar fields', link: '/guide/sidebar-fields' },
+            { text: 'Sections as tabs', link: '/guide/section-tabs' },
             { text: 'Simplifying the builder', link: '/guide/builder-structure' },
             { text: 'Security', link: '/guide/security' },
             { text: 'Mounting the routes', link: '/guide/routing' },

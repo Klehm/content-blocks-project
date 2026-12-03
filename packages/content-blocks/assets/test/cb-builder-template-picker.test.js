@@ -529,6 +529,33 @@ describe('cb-builder template picker: poster thumbnails', () => {
         expect(tiles[2].classList.contains('cb-template-poster__tile--button')).toBe(true);
     });
 
+    it('draws a tab section with its tab above the columns', async () => {
+        const card = await paint({
+            id: 20,
+            name: 'Pricing tab',
+            insertable: true,
+            canManage: false,
+            poster: { ...poster([{ width: 12, more: 0, tiles: [] }]), tab: { title: 'Pricing' } },
+        });
+
+        const root = card.querySelector('.cb-template-poster');
+        expect(root.classList.contains('cb-template-poster--tab')).toBe(true);
+        expect(root.firstElementChild.className).toBe('cb-template-poster__tab');
+        expect(root.firstElementChild.textContent).toBe('Pricing');
+    });
+
+    it('draws no tab for a plain section', async () => {
+        const card = await paint({
+            id: 21,
+            name: 'Plain',
+            insertable: true,
+            canManage: false,
+            poster: poster([{ width: 12, more: 0, tiles: [] }]),
+        });
+
+        expect(card.querySelector('.cb-template-poster__tab')).toBeNull();
+    });
+
     it('carries the real column presets so proportions survive', async () => {
         const card = await paint({
             id: 2,

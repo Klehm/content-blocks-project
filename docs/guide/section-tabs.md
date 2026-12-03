@@ -1,9 +1,5 @@
 # Sections as tabs
 
-> **Spike.** This page documents a prototype on the `spike/section-tab-groups`
-> branch. Nothing on it is covered by the [backward-compatibility
-> promise](./backward-compatibility.md) yet.
-
 Columns shown as tabs give each tab one column. When a tab needs its own
 columns, background or spacing, make each tab a whole **section**: tick *Show
 as a tab* in the section's **Tab** panel, or use *Turn into tabs* on the
@@ -84,7 +80,10 @@ header shown above each panel on a phone. It receives:
 - `n`: the tab's number, from 1
 - `style`: the `TabStyle`
 
-The package's own is `@ContentBlocks/render/section_tab.html.twig`.
+The package's own is `@ContentBlocks/render/section_tab.html.twig`. Its icon
+is decorative, beside the title, so it carries `alt=""` and
+`aria-hidden="true"`; keep both in a template of your own, or the
+[SEO audit](./seo.md) reports an image without a description.
 
 ### Fields of your own
 

@@ -768,6 +768,20 @@ final class BlockRendererTest extends TestCase
         $this->assertLessThan(strpos($html, 'cb-col-title">Specs'), strpos($html, 'class="cb-row"'));
     }
 
+    /** Beside the title, the icon says nothing: an SEO audit must not ask. */
+    public function testATabIconIsHiddenFromAssistiveTechnology(): void
+    {
+        $area = $this->makeArea();
+        $section = $this->makeSection($area, 'full', 0, 0, 93);
+        $section->setPublishedSettings(['tab' => true, 'tabTitle' => 'Specs', 'tabIcon' => '/uploads/i.png']);
+        $this->makeColumn($section, 0, 0, 94);
+
+        $html = $this->makeRenderer()->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        $this->assertSame(2, substr_count($html, 'class="cb-section-tabs__icon"'));
+        $this->assertSame(2, substr_count($html, 'alt="" aria-hidden="true"'));
+    }
+
     public function testSectionResolversChangeWhatATabShows(): void
     {
         $area = $this->makeArea();

@@ -6,7 +6,7 @@
 {# @var style \ContentBlocks\Section\TabStyle #}
 {%- if tab.icon and style.shows('icon') -%}
     {%- set img = cb_image(tab.icon, 96) -%}
-    <img class="cb-section-tabs__icon" src="{{ img.src }}" alt="" loading="lazy">
+    <img class="cb-section-tabs__icon" src="{{ img.src }}" alt="" aria-hidden="true" loading="lazy">
 {%- endif -%}
 <span class="cb-section-tabs__text">
     <span class="cb-section-tabs__title">{{ tab.title ?? ('cb.section.group_tabs.untitled'|trans({ '%n%': n }, 'content_blocks')) }}</span>

@@ -144,6 +144,11 @@ one colour format the styling forms produce is accepted (`PaletteColorType`
 stores a plain `#hex`, `''` meaning none); anything else is a row from elsewhere
 and is ignored rather than passed into a `style` attribute.
 
+**The tab of a section shown as a tab** (`tab` key, absent otherwise): its
+title, or the "Tab 1" its group would show, since a saved tab is inserted as
+a tab and the card should say so. Only the title: the style belongs to the
+group it lands in, not to the template.
+
 **Which references may reach an `<img src>`**: same-origin paths and http(s) URLs
 only. Stored data is form-validated, but this value is about to be written
 straight into the admin DOM, and narrowing it here is cheaper than trusting every
