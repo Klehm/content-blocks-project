@@ -13,6 +13,15 @@ content_blocks:
             sidebar_left: { label: 'Barre latérale + contenu', columns: [4, 8] }
             # Same columns, shown one at a time; the editor names each tab.
             tabs: { label: 'Onglets', columns: [4, 4, 4], display: tabs }
+        # Looks of sections shown as tabs, besides underline / pills / cards.
+        # `steps` draws its tab with a host template, reading a host field
+        # (App\ContentBlocks\Form\TabBadgeExtension).
+        tab_styles:
+            steps:
+                label: 'Étapes numérotées'
+                css_class: 'demo-steps'
+                fields: []
+                template: 'content_blocks/tab_steps.html.twig'
 
     # Groups of the add-block picker. Listed ones come first: Text keeps its
     # label, then a host group taking two kit blocks out of their own groups.

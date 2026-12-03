@@ -751,6 +751,54 @@ final class BlockRendererTest extends TestCase
         $this->assertLessThan(strpos($html, 'id="cb-tabs-93-0-panel"'), strpos($html, 'for="cb-tabs-93-0" class="cb-accordion__header"'));
     }
 
+    public function testATabStackingItsColumnTabsKeepsTheirTitlesAsHeadings(): void
+    {
+        $area = $this->makeArea();
+        $section = $this->makeSection($area, 'tabs', 0, 0, 93);
+        $section->setPublishedSettings(['tab' => true, 'display' => 'tabs']);
+        $this->makeColumn($section, 0, 0, 94)->setPublishedSettings(['label' => 'Specs']);
+        $this->makeColumn($section, 1, 1, 95);
+
+        $html = $this->makeRenderer()->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        $this->assertStringContainsString('<p class="cb-col-title">Specs</p>', $html);
+        $this->assertStringContainsString('<p class="cb-col-title">cb.section.tabs.untitled</p>', $html);
+        // Each right before its column, inside the row.
+        $this->assertLessThan(strpos($html, 'id="cb-tabs-93-0-panel"'), strpos($html, 'cb-col-title">Specs'));
+        $this->assertLessThan(strpos($html, 'cb-col-title">Specs'), strpos($html, 'class="cb-row"'));
+    }
+
+    public function testColumnTitlesAreOnlyForATabThatStacks(): void
+    {
+        $area = $this->makeArea();
+        $grid = $this->makeSection($area, 'two_cols', 0, 0, 96);
+        $grid->setPublishedSettings(['tab' => true]);
+        $this->makeColumn($grid, 0, 0, 97);
+        $tabs = $this->makeSection($area, 'tabs', 1, 1, 98);
+        $tabs->setPublishedSettings(['display' => 'tabs']);
+        $this->makeColumn($tabs, 0, 0, 99);
+
+        $html = $this->makeRenderer()->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        $this->assertStringNotContainsString('cb-col-title', $html);
+    }
+
+    public function testAnAccordionHeaderStaysRightBeforeItsPanel(): void
+    {
+        $area = $this->makeArea();
+        $section = $this->makeSection($area, 'two_cols', 0, 0, 96);
+        $section->setPublishedSettings(['tab' => true, 'display' => 'accordion']);
+        $this->makeColumn($section, 0, 0, 97)->setPublishedSettings(['label' => 'Specs']);
+
+        $html = $this->makeRenderer()->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        // `:checked + label + .cb-col` opens a panel: nothing in between.
+        $this->assertMatchesRegularExpression(
+            '#<p class="cb-col-title">Specs</p>\s*<input type="checkbox" class="cb-accordion__toggle"[^>]*>\s*<label[^>]*>Specs</label>\s*<div class="cb-col#',
+            $html,
+        );
+    }
+
     public function testAGridTurningIntoAnAccordionShipsTheAccordionMarkup(): void
     {
         $area = $this->makeArea();
@@ -1689,6 +1737,7 @@ final class BlockRendererTest extends TestCase
         $env->addExtension(new SectionLayoutExtension(new SectionLayoutRegistry()));
         $env->addExtension(new RoutingExtension($this->makeUrlGenerator()));
         $env->addExtension(new \ContentBlocks\Twig\RoutingExtension($this->makeUrlGenerator()));
+        $env->addExtension(new \ContentBlocks\Twig\ImageExtension(new \ContentBlocks\Image\PassthroughImageUrlResolver()));
 
         return $env;
     }

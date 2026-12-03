@@ -9,6 +9,9 @@ use ContentBlocks\Form\Type\Styling\StylingType;
 use ContentBlocks\Section\SectionAnchor;
 use ContentBlocks\Section\SectionDisplay;
 use ContentBlocks\Section\SectionStyleRegistry;
+use ContentBlocks\Section\SectionTabs;
+use ContentBlocks\Section\TabStyle;
+use ContentBlocks\Section\TabStyleRegistry;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -47,6 +50,7 @@ final class SectionSettingsType extends AbstractType
     public const PANEL_LAYOUT = 'cb.section.settings.panel.layout';
     public const PANEL_WIDTH = 'cb.section.settings.panel.width';
     public const PANEL_ADVANCED = 'cb.section.settings.panel.advanced';
+    public const PANEL_TAB = 'cb.section.settings.panel.tab';
 
     /**
      * A field and the ones it gates share a panel. Unlisted fields, a host's
@@ -71,6 +75,12 @@ final class SectionSettingsType extends AbstractType
         SectionDisplay::SLIDER_PEEK => self::PANEL_LAYOUT,
         'reverseOnMobile' => self::PANEL_LAYOUT,
         'columnWidths' => self::PANEL_LAYOUT,
+        SectionTabs::SETTING => self::PANEL_TAB,
+        SectionTabs::TITLE => self::PANEL_TAB,
+        SectionTabs::SUBTITLE => self::PANEL_TAB,
+        SectionTabs::ICON => self::PANEL_TAB,
+        SectionTabs::NEW_GROUP => self::PANEL_TAB,
+        SectionTabs::STYLE => self::PANEL_TAB,
         'widthMode' => self::PANEL_WIDTH,
         'maxWidth' => self::PANEL_WIDTH,
         SectionAnchor::SETTING => self::PANEL_ADVANCED,
@@ -92,12 +102,27 @@ final class SectionSettingsType extends AbstractType
         private readonly int $defaultMaxWidth = 1320,
         private readonly string $defaultWidthMode = 'full',
         private readonly ?TranslatorInterface $translator = null,
+        private readonly TabStyleRegistry $tabStyles = new TabStyleRegistry(),
     ) {
+    }
+
+    /**
+     * The `data-cb-condition` of a tab field shown for some styles only: a
+     * host's own tab fields use it too.
+     *
+     * @param list<string> $styles
+     */
+    public static function tabStyleCondition(array $styles): string
+    {
+        return SectionTabs::SETTING . ':true;' . SectionTabs::STYLE . ':'
+            . ($styles === [] ? '-' : implode('|', $styles));
     }
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $widthMode = $options['data']['widthMode'] ?? $this->defaultWidthMode;
+        // A tab past the first of its group: the style is the first's.
+        $member = ($options['tab_group']['first'] ?? true) === false;
         $builder
             ->add('display', ChoiceType::class, [
                 'required' => true,
@@ -161,6 +186,53 @@ final class SectionSettingsType extends AbstractType
                 'label' => 'cb.section.settings.slider_peek',
                 'help' => 'cb.section.settings.slider_peek_help',
                 'row_attr' => ['data-cb-condition' => self::ANY_SLIDER],
+            ])
+            ->add(SectionTabs::SETTING, CheckboxType::class, [
+                'required' => false,
+                'label' => 'cb.section.settings.tab',
+                'help' => $member ? 'cb.section.settings.tab_help_member' : 'cb.section.settings.tab_help',
+            ])
+            // The group's own: offered on its first tab, carried by the
+            // others so the fields below follow it.
+            ->add(SectionTabs::STYLE, $member ? HiddenType::class : ChoiceType::class, $member ? [
+                'mapped' => false,
+                'data' => $this->tabStyles->resolve($options['tab_group']['style'] ?? null)->name,
+            ] : [
+                'required' => true,
+                'choices' => $this->tabStyles->choices(),
+                'label' => 'cb.section.settings.tab_style',
+                'help' => 'cb.section.settings.tab_style_help',
+                'data' => $this->tabStyles->resolve(\is_string($options['data'][SectionTabs::STYLE] ?? null)
+                    ? $options['data'][SectionTabs::STYLE]
+                    : null)->name,
+                'row_attr' => ['data-cb-condition' => 'tab:true'],
+            ])
+            ->add(SectionTabs::TITLE, TextType::class, [
+                'required' => false,
+                'label' => 'cb.section.settings.tab_title',
+                'attr' => ['maxlength' => 120],
+                'row_attr' => ['data-cb-condition' => 'tab:true'],
+            ])
+            ->add(SectionTabs::SUBTITLE, TextType::class, [
+                'required' => false,
+                'label' => 'cb.section.settings.tab_subtitle',
+                'attr' => ['maxlength' => 160],
+                'row_attr' => ['data-cb-condition' => self::tabStyleCondition(
+                    $this->tabStyles->namesShowing(TabStyle::FIELD_SUBTITLE),
+                )],
+            ])
+            ->add(SectionTabs::ICON, ImageUploadType::class, [
+                'required' => false,
+                'label' => 'cb.section.settings.tab_icon',
+                'row_attr' => ['data-cb-condition' => self::tabStyleCondition(
+                    $this->tabStyles->namesShowing(TabStyle::FIELD_ICON),
+                )],
+            ])
+            ->add(SectionTabs::NEW_GROUP, CheckboxType::class, [
+                'required' => false,
+                'label' => 'cb.section.settings.tab_new_group',
+                'help' => 'cb.section.settings.tab_new_group_help',
+                'row_attr' => ['data-cb-condition' => 'tab:true'],
             ])
             ->add('widthMode', ChoiceType::class, [
                 'required' => true,
@@ -337,7 +409,10 @@ final class SectionSettingsType extends AbstractType
             'include_styling' => true,
             // Display, slider, accordion and column widths.
             'include_layout' => true,
+            // The section's tab group: {first: bool, style: ?string}.
+            'tab_group' => null,
         ]);
+        $resolver->setAllowedTypes('tab_group', ['null', 'array']);
         $resolver->setAllowedTypes('column_count', 'int');
         $resolver->setAllowedTypes('include_styling', 'bool');
         $resolver->setAllowedTypes('include_layout', 'bool');

@@ -20,6 +20,14 @@
                 <source>app.builder.translate_title</source>
                 <target>Open the translation workbench in a new tab</target>
             </trans-unit>
+            <trans-unit id="tab_badge">
+                <source>app.tab_badge</source>
+                <target>Badge</target>
+            </trans-unit>
+            <trans-unit id="tab_badge_placeholder">
+                <source>app.tab_badge_placeholder</source>
+                <target>e.g. New</target>
+            </trans-unit>
             <trans-unit id="ornament.panel">
                 <source>app.ornament.panel</source>
                 <target>Ornaments</target>

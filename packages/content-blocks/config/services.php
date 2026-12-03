@@ -379,6 +379,9 @@ return static function (ContainerConfigurator $container): void {
         ->args([tagged_iterator('content_blocks.section_style_provider')])
         ->public();
 
+    $services->set(ContentBlocks\Section\TabStyleRegistry::class)
+        ->args([tagged_iterator('content_blocks.tab_style_provider'), '%content_blocks.section.tab_styles%']);
+
     // Before any host provider, so a PHP provider re-using a name wins.
     $services->set(ContentBlocks\Section\ConfigSectionStyleProvider::class)
         ->args(['%content_blocks.section_styles%']);

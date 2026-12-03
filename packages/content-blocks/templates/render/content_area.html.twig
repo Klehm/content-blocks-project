@@ -30,15 +30,21 @@
 {# The empty-state class is a builder affordance ("nothing here yet, add a
    section"), so it follows the chrome rather than the mode. #}
 <div class="cb-content-area{% if chrome and isEmpty %} cb-content-area--empty{% endif %}{% if ordered ?? false %} cb-content-area--ordered{% endif %}{% if gutter ?? null %} cb-content-area--gutter{% endif %}"{% if gutter ?? null %} style="--cb-gutter-default:{{ gutter }}"{% endif %}{% if isPreview %} data-cb-preview="1"{% endif %}{% if chrome %} data-cb-sections="{{ structure.sections }}"{% endif %}>
-{% for section in visibleSections %}
-    {{ include('@ContentBlocks/render/section.html.twig', { section: section, isPreview: isPreview, chrome: chrome, handle: structure.sections != 'hidden' }, with_context = false) }}
+{# Consecutive tab sections are grouped by BlockRenderer; a host renderer
+   that leaves `items` out gets the plain list. #}
+{% for item in items ?? visibleSections|map(s => { section: s }) %}
+    {% if item.tabs is defined %}
+        {{ include('@ContentBlocks/render/section_tabs.html.twig', { group: item.tabs, isPreview: isPreview, chrome: chrome, handle: structure.sections != 'hidden', editable: structure.sections == 'editable' }, with_context = false) }}
+    {% else %}
+        {{ include('@ContentBlocks/render/section.html.twig', { section: item.section, isPreview: isPreview, chrome: chrome, handle: structure.sections != 'hidden' }, with_context = false) }}
+    {% endif %}
 {% endfor %}
 {# Always in the builder, where a section can turn into a slider in place. #}
 {% if chrome or visibleSections|filter(s => s.slider ?? null) is not empty %}
     <script type="module" src="{{ cb_asset_path('slider') }}"></script>
 {% endif %}
 {# Opens a tab or panel from the URL; the builder has no URL to follow. #}
-{% if not chrome and visibleSections|filter(s => 'tabs' in (s.displays ?? {}) or 'accordion' in (s.displays ?? {})) is not empty %}
+{% if not chrome and visibleSections|filter(s => 'tabs' in (s.displays ?? {}) or 'accordion' in (s.displays ?? {}) or (s.tab ?? null)) is not empty %}
     <script type="module" src="{{ cb_asset_path('panels') }}"></script>
 {% endif %}
 {% if chrome and structure.sections == 'hidden' and isEmpty %}
@@ -100,6 +106,7 @@
         section_move_up: 'cb.section.move_up'|trans({}, 'content_blocks'),
         section_move_down: 'cb.section.move_down'|trans({}, 'content_blocks'),
         section_duplicate: 'cb.section.duplicate'|trans({}, 'content_blocks'),
+        section_make_tabs: 'cb.section.group_tabs.make'|trans({}, 'content_blocks'),
         section_save_template: 'cb.builder.template.save'|trans({}, 'content_blocks'),
         section_delete: 'cb.section.remove'|trans({}, 'content_blocks'),
         section_ai_edit: 'cb.ai.content.section_toolbar'|trans({}, 'content_blocks'),

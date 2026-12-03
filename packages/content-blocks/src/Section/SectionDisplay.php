@@ -51,6 +51,14 @@ final class SectionDisplay
         self::ACCORDION => [self::ACCORDION],
     ];
 
+    /** A tab of a section group, on a phone: the group is the accordion. */
+    private const IN_TAB_GROUP_MOBILE = [
+        self::GRID => [self::GRID, self::SLIDER],
+        self::SLIDER => [self::GRID, self::SLIDER],
+        self::TABS => [self::GRID],
+        self::ACCORDION => [self::GRID],
+    ];
+
     /**
      * The desktop value.
      *
@@ -75,18 +83,28 @@ final class SectionDisplay
     {
         $desktop = self::fromSettings($settings);
         $tablet = self::below($desktop, $settings[self::SETTING_TABLET] ?? null);
+        $mobile = $settings[self::SETTING_MOBILE] ?? null;
 
         return [
             'desktop' => $desktop,
             'tablet' => $tablet,
-            'mobile' => self::below($tablet, $settings[self::SETTING_MOBILE] ?? null),
+            'mobile' => ($settings[SectionTabs::SETTING] ?? false) === true
+                ? self::belowInTabGroup($tablet, $mobile)
+                : self::below($tablet, $mobile),
         ];
     }
 
-    /** @return list<string> */
-    public static function allowedBelow(string $above): array
+    /**
+     * @param bool $inTabGroup the mobile display of a section shown as a tab,
+     *                         which may not nest tabs nor an accordion
+     *
+     * @return list<string>
+     */
+    public static function allowedBelow(string $above, bool $inTabGroup = false): array
     {
-        return self::COMPACTER[$above] ?? self::COMPACTER[self::GRID];
+        $table = $inTabGroup ? self::IN_TAB_GROUP_MOBILE : self::COMPACTER;
+
+        return $table[$above] ?? $table[self::GRID];
     }
 
     /**
@@ -181,6 +199,17 @@ final class SectionDisplay
             'autoplay' => \is_int($autoplay) ? max(0, min($autoplay, self::MAX_AUTOPLAY)) : 0,
             'loop' => ($settings[self::SLIDER_LOOP] ?? false) === true,
         ];
+    }
+
+    /** Stacked columns when the viewport above has panels of its own. */
+    private static function belowInTabGroup(string $above, mixed $value): string
+    {
+        $allowed = self::allowedBelow($above, true);
+        if (\is_string($value) && \in_array($value, $allowed, true)) {
+            return $value;
+        }
+
+        return \in_array($above, $allowed, true) ? $above : self::GRID;
     }
 
     private static function below(string $above, mixed $value): string

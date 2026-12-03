@@ -13,6 +13,7 @@ use ContentBlocks\Entity\ContentArea;
 use ContentBlocks\Entity\Section;
 use ContentBlocks\Section\ColumnSettings;
 use ContentBlocks\Section\SectionLayoutRegistry;
+use ContentBlocks\Section\SectionTabs;
 use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -84,17 +85,27 @@ final class AreaTreeBuilder
             $columns[] = $this->buildColumn($column, $columnIndex);
         }
 
+        $label = $this->translator->trans('cb.section.label', [
+            '%index%' => $index + 1,
+            '%layout%' => $this->translator->trans(
+                $this->sectionLayouts->get($layout)->label ?? $layout,
+                [],
+                'content_blocks',
+            ),
+        ], 'content_blocks');
+        // A tab is known by its title, which the editor gave it.
+        $tab = SectionTabs::fromSettings($section->getEffectiveSettings(preferDraft: true));
+        if ($tab !== null) {
+            $label = $this->translator->trans('cb.builder.tree.tab', [
+                '%title%' => $tab['title'] ?? $label,
+            ], 'content_blocks');
+        }
+
         return [
             'id' => $section->getId(),
             'layout' => $layout,
-            'label' => $this->translator->trans('cb.section.label', [
-                '%index%' => $index + 1,
-                '%layout%' => $this->translator->trans(
-                    $this->sectionLayouts->get($layout)->label ?? $layout,
-                    [],
-                    'content_blocks',
-                ),
-            ], 'content_blocks'),
+            'label' => $label,
+            'tab' => $tab !== null,
             'columns' => $columns,
         ];
     }

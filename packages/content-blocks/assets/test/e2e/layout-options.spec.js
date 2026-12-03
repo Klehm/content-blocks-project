@@ -101,10 +101,11 @@ test('a section gets a background image under a veil', async ({ page }) => {
     await save;
 
     // The veil fields wait for an image, in the Background panel.
-    await reveal(sidebar.locator('.cb-image-upload'));
+    const upload = sidebar.locator('.cb-image-upload')
+        .filter({ has: page.locator('input[name$="[styling][backgroundImage]"]') });
+    await reveal(upload);
     const opacity = sidebar.locator('input[name$="[styling][overlayOpacity]"]');
     await expect(opacity).toBeHidden();
-    const upload = sidebar.locator('.cb-image-upload').first();
     await upload.locator('.cb-image-upload__path-toggle').click();
     save = saved();
     await upload.locator('.cb-image-upload__path').fill('/uploads/e2e-hero.jpg');

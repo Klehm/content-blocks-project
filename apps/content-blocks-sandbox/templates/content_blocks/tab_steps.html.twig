@@ -1,0 +1,7 @@
+{# The `steps` tab style (config/packages/content_blocks.yaml): a numbered
+   step, its title and the host's own badge field. #}
+<span class="demo-step__number" aria-hidden="true">{{ n }}</span>
+<span class="cb-section-tabs__text">
+    <span class="cb-section-tabs__title">{{ tab.title ?? ('Étape ' ~ n) }}</span>
+    {%- if tab.settings.tabBadge ?? null %}<span class="demo-step__badge">{{ tab.settings.tabBadge }}</span>{% endif -%}
+</span>

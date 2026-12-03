@@ -398,6 +398,65 @@ those columns are still there, so switching an accordion to tabs keeps the open
 panel as the open tab, and a rename or a display toggle updates in place. Adding or removing a column changes the row itself, so it
 reloads the preview and remounts the sidebar.
 
+## Section tabs
+
+*Spike — the rules below are what the prototype does, not settled design.*
+
+Columns shown as tabs (above) cover a tab whose content fits in one column. A
+tab that needs its own columns, background or spacing is a whole **section**:
+`tab: true` in a section's settings (`SectionTabs`), with `tabTitle`,
+`tabSubtitle`, `tabIcon`. Consecutive tab sections make one group;
+`tabNewGroup` splits two adjacent groups.
+
+- **Grouping is read at render time, never written.** `SectionTabs::group()`
+  walks the rendered sections in their mode's order (draft in the preview,
+  published in public), so a move, delete or insert never rewrites a setting,
+  the journal holds nothing extra, and the published render follows from the
+  published settings alone. A deleted section neither starts nor ends a group,
+  so the preview groups exactly as the page will once it is published.
+- **Markup**: `render/section_tabs.html.twig` wraps the group: one radio per
+  section, the nav (`label for`), then `.cb-section-tabs__panels` holding a
+  header label before each `<section>`. CSS-only, rules written out to
+  `MAX_TABS` = 20 like the column tabs. Below 540px the nav hides and the
+  headers show: the group reads as an accordion. The section keeps its anchor
+  as its `id`; `data-cb-tab-panel` names its radio, which `panels.js` checks
+  when the URL fragment points inside a closed tab.
+- **Sections are no longer all children of `.cb-content-area`.** Anything
+  walking sections must select `[data-cb-section-id]`, not `:scope >`. The
+  overlay reloads the preview for every in-place section move, delete and
+  duplicate while a group is on the page (groups merge and split), treats a
+  group as one drop unit, and opens a section's tab when it is focused.
+- **Builder**: a click on a tab selects its section; `+ Tab` creates a section
+  right after the group's last live tab (`tabAfter` on the create endpoint).
+  *Turn into tabs* (section toolbar, `POST /section/{id}/tabs`) makes the
+  section a first tab and adds a second, one undo step
+  (`JournalScope::structureAndSettings()`); it sets `tabNewGroup` on itself
+  after a group and on the group below, so neither merges. A hot section patch
+  relabels the tab in place, and reloads when `tab`, `tabNewGroup`, the icon
+  or the style change, or always when a host template draws the tab.
+- **Styles** live on the group's first tab (`tabStyle`): one owner, no write
+  to the other sections. The sidebar finds the group in draft order
+  (`SectionTabs::groupOf()`): the first tab gets the select, the others a
+  hidden unmapped field of the same name, so `cb-condition` gates the
+  style-dependent fields alike on every tab. Integrator API:
+  [docs/guide/section-tabs.md](../guide/section-tabs.md).
+- **Nesting**: a tab may show its own columns as tabs, a slider or an
+  accordion on desktop and tablet; the CSS holds, since each set of radios
+  only reaches its own siblings. Not on a phone, where the group already is
+  an accordion: an accordion of tabs inside one is a maze, and `#anchor-N`
+  would name two panels. `SectionDisplay::resolve()` reads `tab` and clamps
+  the mobile display with its own table (`IN_TAB_GROUP_MOBILE`: tabs or an
+  accordion above → `grid`, a slider stays allowed). It is the only place
+  a narrower viewport gets *less* compact, so `layout.css` carries the one
+  undo block, `.cb-section--responsive.cb-section--m-grid` at ≤ 540px. The
+  sidebar mirrors the table, re-clamping when `tab` is ticked. The column
+  titles stay as headings there: a `<p class="cb-col-title">` before each
+  column (a `<p>`, since the panel rules count columns with `:nth-of-type`),
+  hidden everywhere but on that phone; `patchSection` moves them like the
+  accordion headers. A section
+  leaving its group keeps the stored `grid`, which the usual rule refuses
+  below tabs: it nests again on a phone, with no write.
+
 ## Display per viewport
 
 `display` is the desktop value. `displayTablet` and `displayMobile` are

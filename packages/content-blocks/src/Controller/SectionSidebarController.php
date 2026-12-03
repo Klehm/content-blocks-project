@@ -7,6 +7,7 @@ namespace ContentBlocks\Controller;
 use ContentBlocks\Builder\BuilderStructureResolverInterface;
 use ContentBlocks\Builder\ConfiguredBuilderStructureResolver;
 use ContentBlocks\Builder\StructureRefusal;
+use ContentBlocks\Content\DraftOrder;
 use ContentBlocks\Entity\Column;
 use ContentBlocks\Entity\Section;
 use ContentBlocks\Event\AfterSectionSaveEvent;
@@ -21,6 +22,7 @@ use ContentBlocks\Section\ColumnSettings;
 use ContentBlocks\Section\SectionDisplay;
 use ContentBlocks\Section\SectionSettingsDefaults;
 use ContentBlocks\Section\SectionStyleRegistry;
+use ContentBlocks\Section\SectionTabs;
 use ContentBlocks\Security\AccessCheckerInterface;
 use ContentBlocks\Security\ContentBlocksAccessDeniedException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -122,6 +124,7 @@ final class SectionSidebarController
             'column_count' => $columnCount,
             'include_styling' => $this->sectionStyling,
             'include_layout' => $structure->canEditColumns(),
+            'tab_group' => $this->tabGroup($section),
         ]);
 
         if ($request->isMethod('POST')) {
@@ -140,6 +143,10 @@ final class SectionSidebarController
                     unset($data['styling']);
                 }
                 $data = SectionDisplay::normalize($data);
+                // The select always has a value: kept only on a tab.
+                if (($data[SectionTabs::SETTING] ?? false) !== true) {
+                    unset($data[SectionTabs::STYLE]);
+                }
                 // Not a form field: the ranks are written by a preview drag.
                 unset($data[ViewportOrder::KEY]);
                 if (isset($current[ViewportOrder::KEY])) {
@@ -227,6 +234,29 @@ final class SectionSidebarController
         }
 
         return $this->styleRegistry->get($styleName)->settings ?? [];
+    }
+
+    /**
+     * The section's tab group in draft order, for the form to know whether it
+     * owns the group's style.
+     *
+     * @return array{first: bool, style: ?string}|null
+     */
+    private function tabGroup(Section $section): ?array
+    {
+        $area = $section->getContentArea();
+        $id = $section->getId();
+        if ($area === null || $id === null) {
+            return null;
+        }
+        $sections = array_map(static fn (Section $s): array => [
+            'id' => $s->getId(),
+            'deleted' => false,
+            'tab' => SectionTabs::fromSettings($s->getEffectiveSettings(preferDraft: true)),
+        ], DraftOrder::sections($area));
+        $group = SectionTabs::groupOf($sections, $id);
+
+        return $group === null ? null : ['first' => $group['first'] === $id, 'style' => $group['style']];
     }
 
     /**

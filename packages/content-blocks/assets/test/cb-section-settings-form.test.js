@@ -537,7 +537,7 @@ describe('cb-section-settings-form — columns', () => {
 });
 
 describe('cb-section-settings-form — display per viewport', () => {
-    function setupDisplay({ desktop = 'grid', tablet = 'inherit', mobile = 'inherit' } = {}) {
+    function setupDisplay({ desktop = 'grid', tablet = 'inherit', mobile = 'inherit', tab = null } = {}) {
         const radios = (name, values, checked) => values
             .map((v) => `<input type="radio" name="section_settings[${name}]" value="${v}"${v === checked ? ' checked' : ''}>`)
             .join('');
@@ -547,6 +547,7 @@ describe('cb-section-settings-form — display per viewport', () => {
                     ${radios('display', ['grid', 'slider', 'tabs', 'accordion'], desktop)}
                     ${radios('displayTablet', ['inherit', 'grid', 'slider', 'accordion'], tablet)}
                     ${radios('displayMobile', ['inherit', 'grid', 'slider', 'accordion'], mobile)}
+                    ${tab === null ? '' : `<input type="checkbox" name="section_settings[tab]" value="1"${tab ? ' checked' : ''}>`}
                 </form>
             </div>`;
         const form = document.querySelector('form');
@@ -594,5 +595,29 @@ describe('cb-section-settings-form — display per viewport', () => {
         expect(radio('displayTablet', 'grid').disabled).toBe(false);
         expect(radio('displayMobile', 'grid').disabled).toBe(true);
         expect(radio('displayMobile', 'accordion').disabled).toBe(false);
+    });
+
+    it('stacks a tab of a section group on a phone', () => {
+        const { c, radio } = setupDisplay({ desktop: 'tabs', tab: true });
+        c._syncDisplayChoices();
+
+        expect(radio('displayTablet', 'accordion').disabled).toBe(false);
+        expect(radio('displayMobile', 'grid').disabled).toBe(false);
+        expect(radio('displayMobile', 'slider').disabled).toBe(true);
+        expect(radio('displayMobile', 'accordion').disabled).toBe(true);
+    });
+
+    it('re-clamps mobile when the section becomes a tab', () => {
+        const { c, form, radio } = setupDisplay({ desktop: 'tabs', mobile: 'accordion', tab: false });
+        c.connect();
+        expect(radio('displayMobile', 'accordion').checked).toBe(true);
+
+        const tab = form.querySelector('[name="section_settings[tab]"]');
+        tab.checked = true;
+        tab.dispatchEvent(new Event('change', { bubbles: true }));
+
+        expect(radio('displayMobile', 'accordion').disabled).toBe(true);
+        expect(radio('displayMobile', 'inherit').checked).toBe(true);
+        c.disconnect();
     });
 });

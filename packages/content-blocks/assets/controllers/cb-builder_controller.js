@@ -227,6 +227,12 @@ class BuilderController extends Controller {
             case 'cb:section:add-requested':
                 this._addSection(data.layout);
                 break;
+            case 'cb:section:tabs-requested':
+                if (Number.isFinite(data.sectionId)) this._makeTabs(data.sectionId);
+                break;
+            case 'cb:section:add-tab-requested':
+                if (Number.isFinite(data.afterSectionId)) this._addTab(data.afterSectionId);
+                break;
             case 'cb:section:move-requested':
                 this._moveSection(data.sectionId, data.direction);
                 break;

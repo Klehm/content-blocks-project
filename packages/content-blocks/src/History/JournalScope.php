@@ -21,6 +21,8 @@ final class JournalScope
     private function __construct(
         private readonly Block|Column|Section|null $target,
         private readonly bool $order = false,
+        /** @var list<Section> */
+        private readonly array $withSettings = [],
     ) {
     }
 
@@ -34,6 +36,12 @@ final class JournalScope
     public static function structure(): self
     {
         return new self(null);
+    }
+
+    /** The structure, plus the settings of sections changed with it. */
+    public static function structureAndSettings(Section ...$sections): self
+    {
+        return new self(null, false, array_values($sections));
     }
 
     public static function blockData(Block $block): self
@@ -58,6 +66,12 @@ final class JournalScope
             $this->target instanceof Column => AreaStateSnapshot::columnSettings($this->target),
             $this->target instanceof Section => AreaStateSnapshot::sectionSettings($this->target),
             $this->order => AreaStateSnapshot::viewportOrder($area),
+            $this->withSettings !== [] => array_reduce(
+                $this->withSettings,
+                static fn (AreaStateSnapshot $snapshot, Section $s): AreaStateSnapshot => $snapshot
+                    ->with(AreaStateSnapshot::sectionSettings($s)),
+                AreaStateSnapshot::structure($area),
+            ),
             default => AreaStateSnapshot::structure($area),
         };
     }

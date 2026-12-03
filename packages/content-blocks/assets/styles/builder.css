@@ -272,6 +272,39 @@ body.cb-dragging--block [data-cb-section-id] {
   opacity: 0.7;
 }
 
+/* ---------- Section tabs ---------- */
+
+/* Adds a section to the group, right after its last tab. */
+.cb-section-tabs__add {
+  align-self: center;
+  margin: 0 0 0 8px;
+  padding: 4px 10px;
+  background: transparent;
+  border: 1px dashed var(--cb-line-strong);
+  border-radius: 6px;
+  color: var(--cb-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cb-section-tabs__add:hover,
+.cb-section-tabs__add:focus-visible {
+  border-color: var(--cb-accent);
+  color: var(--cb-accent);
+  outline: none;
+}
+/* The group reads as one unit in the builder. */
+.cb-section-tabs {
+  outline: 1px dashed var(--cb-line);
+  outline-offset: -1px;
+}
+@media (width <= 540px) {
+  .cb-section-tabs__add {
+    margin: 8px auto;
+  }
+}
+
 /* Trailing affordances stay last when sections carry a viewport order. */
 .cb-content-area--ordered > .cb-add-section-tray {
   order: 2147483647;
@@ -281,6 +314,7 @@ body.cb-dragging--block [data-cb-section-id] {
    editor clicked delete. See docs/internals/publishing.md */
 [data-cb-deleted="1"],
 .cb-tabs__tab--deleted,
+.cb-col-title--deleted,
 .cb-accordion__header--deleted {
   display: none !important;
 }

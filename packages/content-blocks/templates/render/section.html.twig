@@ -16,6 +16,9 @@
         next: 'cb.slider.next'|trans({}, 'content_blocks'),
         goto: 'cb.slider.goto'|trans({}, 'content_blocks'),
     } })|json_encode }}"{% endif %}
+    {% if tabPanel ?? null %}role="region" aria-labelledby="{{ tabPanel }}-label" data-cb-tab-panel="{{ tabPanel }}"{% endif %}
+    {# The overlay compares it on a hot patch: a changed tab is a regrouping. #}
+    {% if isPreview and (section.tab ?? null) %}data-cb-tab="{{ section.tab|filter((v, k) => k != 'settings')|json_encode }}"{% endif %}
     {% for k, v in section.extraAttributes %} {{ k }}="{{ v }}"{% endfor %}>
     {# No handle when the builder hides sections. #}
     {% if chrome and (handle ?? true) %}
@@ -36,6 +39,9 @@
     {% set tabsAccordion = tabs and 'accordion' in displays %}
     {% set accordion = not tabs and 'accordion' in displays %}
     {% set single = accordion and (section.accordion.single ?? false) %}
+    {# A tab of a section group stacks its panels on a phone: their titles
+       stay as headings. See docs/internals/rendering.md#section-tabs #}
+    {% set stackedTitles = (tabs or accordion) and (section.tab ?? null) and displays.mobile == 'grid' %}
     {% if tabs or accordion %}
         {% set panelsId = 'cb-' ~ (tabs ? 'tabs' : 'accordion') ~ '-' ~ section.id %}
         {# The builder keeps a column pending deletion: open the first live. #}
@@ -70,6 +76,13 @@
                    id="{{ panelsId }}-none" tabindex="-1" aria-hidden="true"{% if openIndex is null %} checked{% endif %}>
         {% endif %}
         {% for column in columns %}
+            {# A <p>, not a <div>: the panel rules count columns by type. First,
+               so a header stays right before its panel. #}
+            {% if stackedTitles %}
+                <p class="cb-col-title{% if column.deleted %} cb-col-title--deleted{% endif %}">
+                    {{- column.label ?? ('cb.section.' ~ (tabs ? 'tabs' : 'accordion') ~ '.untitled')|trans({ '%n%': loop.index }, 'content_blocks') -}}
+                </p>
+            {% endif %}
             {% if tabsAccordion %}
                 <label for="{{ panelsId }}-{{ loop.index0 }}" class="cb-accordion__header{% if column.deleted %} cb-accordion__header--deleted{% endif %}">
                     {{- column.label ?? ('cb.section.tabs.untitled'|trans({ '%n%': loop.index }, 'content_blocks')) -}}

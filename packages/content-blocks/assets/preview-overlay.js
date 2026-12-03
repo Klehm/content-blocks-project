@@ -232,6 +232,11 @@
                 moveSectionRequested(el, sectionId, 'down')));
             toolbar.appendChild(makeBtn('⎘', t('section_duplicate', 'Duplicate'), 'duplicate', () =>
                 postToParent('cb:section:duplicate-requested', { sectionId })));
+            // Already a tab: the group's own `+ Tab` takes over.
+            if (!el.hasAttribute('data-cb-tab')) {
+                toolbar.appendChild(makeBtn('⊟', t('section_make_tabs', 'Turn into tabs'), 'make-tabs', () =>
+                    postToParent('cb:section:tabs-requested', { sectionId })));
+            }
             toolbar.appendChild(makeBtn('☆', t('section_save_template', 'Save as template'), 'save-template', () =>
                 postToParent('cb:section:save-template-requested', { sectionId })));
             if (aiEditsSections) {
@@ -400,8 +405,103 @@
         if (section) rememberPanels(section);
     });
 
+    // ---------- Sections as tabs ----------
+    // See docs/internals/rendering.md#section-tabs
+
+    const GROUP_STORAGE_PREFIX = 'cb-builder.section-tab:';
+
+    /** The radio showing a section of a tab group, or null outside one. */
+    function sectionTabRadio(section) {
+        const id = section?.getAttribute('data-cb-tab-panel');
+        return id ? document.getElementById(id) : null;
+    }
+
+    function hasTabGroups() {
+        return document.querySelector('.cb-section-tabs') !== null;
+    }
+
+    /** Opens the tab of the section holding `el`. */
+    function revealSectionTab(el) {
+        const section = el.closest('[data-cb-tab-panel]');
+        const radio = sectionTabRadio(section);
+        if (radio && !radio.checked) {
+            radio.checked = true;
+            rememberSectionTab(radio);
+        }
+    }
+
+    function rememberSectionTab(radio) {
+        const group = radio.closest('.cb-section-tabs');
+        const section = document.querySelector(`[data-cb-tab-panel="${radio.id}"]`);
+        if (!group || !section) return;
+        try {
+            sessionStorage.setItem(
+                GROUP_STORAGE_PREFIX + group.getAttribute('data-cb-tab-group'),
+                section.getAttribute('data-cb-section-id'),
+            );
+        } catch (_) {
+            // Storage blocked: a reload opens the first tab, as in public.
+        }
+    }
+
+    function restoreSectionTabs(root) {
+        root.querySelectorAll('.cb-section-tabs').forEach((group) => {
+            let stored = null;
+            try {
+                stored = sessionStorage.getItem(GROUP_STORAGE_PREFIX + group.getAttribute('data-cb-tab-group'));
+            } catch (_) {
+                return;
+            }
+            const section = stored && group.querySelector(
+                `[data-cb-section-id="${stored}"]:not([data-cb-deleted="1"])`,
+            );
+            const radio = sectionTabRadio(section);
+            if (radio) radio.checked = true;
+        });
+    }
+
+    document.addEventListener('change', (event) => {
+        const input = event.target;
+        if (input instanceof HTMLInputElement && input.classList.contains('cb-section-tabs__radio')) {
+            rememberSectionTab(input);
+        }
+    });
+
+    /** Title and subtitle typed in the sidebar, without a reload. */
+    function relabelSectionTab(section, tab, fields) {
+        const radio = sectionTabRadio(section);
+        if (!radio) return;
+        const labels = document.querySelectorAll(`label[for="${radio.id}"]`);
+        labels.forEach((label) => {
+            const title = label.querySelector('.cb-section-tabs__title');
+            if (title) title.textContent = tab.title || title.textContent;
+            let subtitle = label.querySelector('.cb-section-tabs__subtitle');
+            if (tab.subtitle && fields.includes('subtitle')) {
+                if (!subtitle) {
+                    subtitle = document.createElement('span');
+                    subtitle.className = 'cb-section-tabs__subtitle';
+                    label.querySelector('.cb-section-tabs__text')?.append(subtitle);
+                }
+                subtitle.textContent = tab.subtitle;
+            } else if (subtitle) {
+                subtitle.remove();
+            }
+        });
+    }
+
+    function parseTab(el) {
+        const raw = el.getAttribute('data-cb-tab');
+        if (raw === null) return null;
+        try {
+            return JSON.parse(raw);
+        } catch (_) {
+            return null;
+        }
+    }
+
     function focusElement(el, kind) {
         revealTab(el);
+        revealSectionTab(el);
         // Drop any prior hover/focus highlight before moving on.
         if (hoveredEl && hoveredEl !== el) hoveredEl.classList.remove('cb-overlay-outline');
         if (focusedEl && focusedEl !== el) focusedEl.classList.remove('cb-overlay-outline');
@@ -621,6 +721,29 @@
         const newEl = tpl.content.firstElementChild;
         if (!newEl) return;
 
+        // A tab on or off, a new icon or style: the server redraws the group.
+        // A cleared title too, which falls back on its number.
+        const oldTab = parseTab(oldEl);
+        const newTab = parseTab(newEl);
+        const groupStyle = oldEl.closest('.cb-section-tabs')?.getAttribute('data-cb-tab-style') ?? null;
+        const styleOf = (tab) => tab.style ?? groupStyle;
+        if ((oldTab === null) !== (newTab === null)
+            || (oldTab && (oldTab.newGroup !== newTab.newGroup || oldTab.icon !== newTab.icon
+                || styleOf(oldTab) !== styleOf(newTab) || (oldTab.title && !newTab.title)))) {
+            postToParent('cb:reorder:desync');
+            return;
+        }
+        // A host's tab template may read any field: only the core's relabels.
+        const group = oldEl.closest('.cb-section-tabs');
+        if (newTab && group && !group.hasAttribute('data-cb-tab-fields')) {
+            postToParent('cb:reorder:desync');
+            return;
+        }
+        if (newTab) {
+            oldEl.setAttribute('data-cb-tab', newEl.getAttribute('data-cb-tab'));
+            relabelSectionTab(oldEl, newTab, (group?.getAttribute('data-cb-tab-fields') ?? '').split(' '));
+        }
+
         // Section wrapper: copy class + style, preserving the overlay outline.
         const wasOutlined = oldEl.classList.contains('cb-overlay-outline');
         oldEl.setAttribute('class', newEl.getAttribute('class') || '');
@@ -650,7 +773,8 @@
         const hadPanels = panelInputs(oldEl).length > 0;
         const open = openColumnIds(oldEl);
         oldEl.querySelectorAll(':scope > .cb-tabs__radio, :scope > .cb-tabs__nav, '
-            + ':scope > .cb-row > .cb-accordion__toggle, :scope > .cb-row > .cb-accordion__header')
+            + ':scope > .cb-row > .cb-accordion__toggle, :scope > .cb-row > .cb-accordion__header, '
+            + ':scope > .cb-row > .cb-col-title')
             .forEach((n) => n.remove());
         const row = oldEl.querySelector(':scope > .cb-row');
         newEl.querySelectorAll(':scope > .cb-tabs__radio, :scope > .cb-tabs__nav').forEach((n) => {
@@ -662,7 +786,7 @@
         for (const node of Array.from(newEl.querySelector(':scope > .cb-row')?.children ?? [])) {
             const id = node.getAttribute('data-cb-column-id');
             if (!id) {
-                if (node.matches('.cb-accordion__toggle, .cb-accordion__header')) pending.push(node);
+                if (node.matches('.cb-accordion__toggle, .cb-accordion__header, .cb-col-title')) pending.push(node);
                 continue;
             }
             const oldCol = row?.querySelector(`:scope > [data-cb-column-id="${id}"]`);
@@ -785,7 +909,7 @@
      */
     function insertSectionAfter(sourceId, html) {
         const source = document.querySelector(`[data-cb-section-id="${sourceId}"]`);
-        if (!source) {
+        if (!source || hasTabGroups()) {
             postToParent('cb:reorder:desync');
             return;
         }
@@ -845,6 +969,11 @@
     function removeSection(sectionId) {
         const el = document.querySelector(`[data-cb-section-id="${sectionId}"]`);
         if (!el) return;
+        // Groups merge or lose a tab: the server redraws them.
+        if (hasTabGroups()) {
+            postToParent('cb:reorder:desync');
+            return;
+        }
         if (hoveredEl && el.contains(hoveredEl)) { hoveredEl = null; hoveredKind = null; }
         if (focusedEl && el.contains(focusedEl)) {
             focusedEl.classList.remove('cb-overlay-outline');
@@ -869,7 +998,8 @@
     /** The empty-state class and tray label, as content_area.html.twig. */
     function syncEmptyState(area) {
         const empty = !area.querySelector(
-            ':scope > [data-cb-section-id]:not([data-cb-deleted="1"])',
+            ':scope > [data-cb-section-id]:not([data-cb-deleted="1"]), '
+            + ':scope > .cb-section-tabs [data-cb-section-id]:not([data-cb-deleted="1"])',
         );
         area.classList.toggle('cb-content-area--empty', empty);
 
@@ -909,7 +1039,7 @@
      */
     function moveSectionInPlace(sectionId, position) {
         const el = document.querySelector(`[data-cb-section-id="${sectionId}"]`);
-        if (!el || !el.parentElement) {
+        if (!el || !el.parentElement || hasTabGroups()) {
             postToParent('cb:reorder:desync');
             return;
         }
@@ -929,7 +1059,7 @@
      */
     function moveSectionByDirection(sectionId, direction) {
         const el = document.querySelector(`[data-cb-section-id="${sectionId}"]`);
-        if (!el || !el.parentElement) {
+        if (!el || !el.parentElement || hasTabGroups()) {
             postToParent('cb:reorder:desync');
             return;
         }
@@ -1191,6 +1321,7 @@
     }
 
     function computeSectionDrop(x, y) {
+        if (hasTabGroups()) return computeGroupedSectionDrop(y);
         const sections = visualOrder(Array.from(document.querySelectorAll('[data-cb-section-id]'))
             .filter((s) => s !== dragState.sourceEl && s.dataset.cbDeleted !== '1'));
 
@@ -1216,6 +1347,40 @@
             position: sections.length,
             indicator: { y: lastRect.bottom, x: lastRect.left, width: lastRect.width },
         };
+    }
+
+    /**
+     * A tab group is one drop unit: a section lands before or after it,
+     * never between hidden panels. Positions count every live section.
+     */
+    function computeGroupedSectionDrop(y) {
+        const live = (s) => s !== dragState.sourceEl && s.dataset.cbDeleted !== '1';
+        const flat = Array.from(document.querySelectorAll('[data-cb-section-id]')).filter(live);
+        const area = document.querySelector('.cb-content-area');
+        if (!area || flat.length === 0) return { position: 0, indicator: null };
+        const units = [];
+        for (const node of area.children) {
+            const members = node.matches('[data-cb-section-id]')
+                ? [node].filter(live)
+                : node.matches('.cb-section-tabs')
+                    ? Array.from(node.querySelectorAll('[data-cb-section-id]')).filter(live)
+                    : [];
+            if (members.length === 0) continue;
+            units.push({
+                node,
+                first: flat.indexOf(members[0]),
+                end: flat.indexOf(members[members.length - 1]) + 1,
+            });
+        }
+        for (const unit of units) {
+            const rect = unit.node.getBoundingClientRect();
+            if (y < rect.top + rect.height / 2) {
+                return { position: unit.first, indicator: { y: rect.top, x: rect.left, width: rect.width } };
+            }
+        }
+        const last = units[units.length - 1];
+        const rect = last.node.getBoundingClientRect();
+        return { position: last.end, indicator: { y: rect.bottom, x: rect.left, width: rect.width } };
     }
 
     function computeBlockDrop(x, y) {
@@ -1331,6 +1496,33 @@
                 swallowDropClick = false;
                 event.preventDefault();
                 event.stopImmediatePropagation();
+                return;
+            }
+
+            // A label's synthetic click on its radio: the label already did.
+            if (target.matches?.('.cb-section-tabs__radio')) return;
+            const addTabBtn = target.closest?.('[data-cb-add-tab-after]');
+            if (addTabBtn) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                const afterSectionId = parseInt(addTabBtn.dataset.cbAddTabAfter, 10);
+                if (Number.isFinite(afterSectionId)) {
+                    postToParent('cb:section:add-tab-requested', { afterSectionId });
+                }
+                return;
+            }
+            // A tab both shows its section and selects it.
+            const tabLabel = target.closest?.('[data-cb-tab-section]');
+            if (tabLabel && SECTIONS_SHOWN) {
+                const sectionId = parseInt(tabLabel.dataset.cbTabSection, 10);
+                const section = document.querySelector(`[data-cb-section-id="${sectionId}"]`);
+                if (section) {
+                    // After the radio flips, so the outline lands on a box.
+                    setTimeout(() => {
+                        focusElement(section, 'section');
+                        postToParent('cb:section:settings', { sectionId });
+                    }, 0);
+                }
                 return;
             }
 
@@ -1540,6 +1732,7 @@
         if (data.type === 'cb:section:scroll-into-view' && Number.isFinite(data.sectionId)) {
             const el = document.querySelector(`[data-cb-section-id="${data.sectionId}"]`);
             if (el) {
+                revealSectionTab(el);
                 // `center`: a short section pinned to the top reads as
                 // clipped, and its neighbour is the context.
                 el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1553,6 +1746,7 @@
             const el = document.querySelector(`[data-cb-block-id="${data.blockId}"]`);
             if (el) {
                 revealTab(el);
+                revealSectionTab(el);
                 el.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
             return;
@@ -1584,11 +1778,13 @@
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {
             restoreTabs(document);
+            restoreSectionTabs(document);
             postToParent('cb:ready');
             announceViewport();
         });
     } else {
         restoreTabs(document);
+        restoreSectionTabs(document);
         postToParent('cb:ready');
         announceViewport();
     }

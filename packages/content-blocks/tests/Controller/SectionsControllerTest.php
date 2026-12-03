@@ -135,6 +135,95 @@ final class SectionsControllerTest extends ControllerTestCase
         $this->assertSame(2, $section->getPreviewPosition());
     }
 
+    // ---------- section tabs ----------
+
+    public function testCreateWithTabAfterAddsATabRightAfterThatSection(): void
+    {
+        $area = $this->makeArea(1);
+        $first = $this->makeSection($area, 2, previewPosition: 0);
+        $this->makeSection($area, 3, previewPosition: 1);
+        $controller = $this->makeController($this->makeEm([$area, $first]));
+
+        $response = $controller->create(1, $this->makeJsonRequest(['layout' => 'full', 'tabAfter' => 2]));
+
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
+        /** @var Section $tab */
+        $tab = $this->persisted[0];
+        $this->assertSame(['tab' => true], $tab->getDraftSettings());
+        $this->assertSame(1, $tab->getPreviewPosition());
+        // The group's nav changes: the builder reloads instead.
+        $this->assertFalse(json_decode((string) $response->getContent(), true)['hotReload']);
+    }
+
+    public function testCreateRefusesATabAfterASectionOfAnotherArea(): void
+    {
+        $area = $this->makeArea(1);
+        $other = $this->makeArea(9);
+        $foreign = $this->makeSection($other, 5);
+        $controller = $this->makeController($this->makeEm([$area, $other, $foreign]));
+
+        $response = $controller->create(1, $this->makeJsonRequest(['layout' => 'full', 'tabAfter' => 5]));
+
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        $this->assertSame([], $this->persisted);
+    }
+
+    public function testMakeTabsTurnsTheSectionIntoTheFirstOfTwoTabs(): void
+    {
+        $area = $this->makeArea(1);
+        $section = $this->makeSection($area, 2, previewPosition: 0);
+        $section->setDraftSettings(['anchor' => 'offers']);
+        $this->makeSection($area, 3, previewPosition: 1);
+        $controller = $this->makeController($this->makeEm([$area, $section]));
+
+        $response = $controller->makeTabs(2, $this->makeJsonRequest());
+
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $this->assertSame(['anchor' => 'offers', 'tab' => true], $section->getDraftSettings());
+        /** @var Section $second */
+        $second = $this->persisted[0];
+        $this->assertSame(['tab' => true], $second->getDraftSettings());
+        $this->assertSame(1, $second->getPreviewPosition());
+        $this->assertSame(1, $this->flushCount);
+    }
+
+    public function testMakeTabsRightAfterAGroupStartsANewOne(): void
+    {
+        $area = $this->makeArea(1);
+        $this->makeSection($area, 2, previewPosition: 0)->setDraftSettings(['tab' => true]);
+        $section = $this->makeSection($area, 3, previewPosition: 1);
+        $controller = $this->makeController($this->makeEm([$area, $section]));
+
+        $controller->makeTabs(3, $this->makeJsonRequest());
+
+        $this->assertSame(['tab' => true, 'tabNewGroup' => true], $section->getDraftSettings());
+    }
+
+    public function testMakeTabsRightBeforeAGroupKeepsThatGroupApart(): void
+    {
+        $area = $this->makeArea(1);
+        $section = $this->makeSection($area, 2, previewPosition: 0);
+        $group = $this->makeSection($area, 3, previewPosition: 1);
+        $group->setDraftSettings(['tab' => true, 'tabTitle' => 'A']);
+        $controller = $this->makeController($this->makeEm([$area, $section]));
+
+        $controller->makeTabs(2, $this->makeJsonRequest());
+
+        $this->assertSame(['tabNewGroup' => true, 'tab' => true, 'tabTitle' => 'A'], $group->getDraftSettings());
+    }
+
+    public function testMakeTabsChecksAccess(): void
+    {
+        $area = $this->makeArea(1);
+        $section = $this->makeSection($area, 2);
+        $denier = $this->createMock(AccessCheckerInterface::class);
+        $denier->method('canEdit')->willReturn(false);
+        $controller = $this->makeController($this->makeEm([$area, $section]), accessChecker: $denier);
+
+        $this->expectException(ContentBlocksAccessDeniedException::class);
+        $controller->makeTabs(2, $this->makeJsonRequest());
+    }
+
     public function testCreateRejectsAnUnknownLayout(): void
     {
         $area = $this->makeArea(1);

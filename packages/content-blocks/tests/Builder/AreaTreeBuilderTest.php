@@ -170,6 +170,22 @@ final class AreaTreeBuilderTest extends TestCase
         $this->assertSame('cb.builder.tree.column{%index%:2}', $columns[1]['label']);
     }
 
+    public function testATabIsNamedByItsDraftTitle(): void
+    {
+        $area = $this->makeArea();
+        $this->makeSection($area, 1)->setDraftSettings(['tab' => true, 'tabTitle' => 'Specs']);
+        $untitled = $this->makeSection($area, 2, previewPosition: 1);
+        $untitled->setDraftSettings(['tab' => true]);
+        $this->makeSection($area, 3, previewPosition: 2);
+
+        $sections = $this->makeBuilder()->build($area)['sections'];
+
+        $this->assertSame('cb.builder.tree.tab{%title%:Specs}', $sections[0]['label']);
+        $this->assertTrue($sections[0]['tab']);
+        $this->assertStringStartsWith('cb.builder.tree.tab{%title%:cb.section.label{%index%:2', $sections[1]['label']);
+        $this->assertFalse($sections[2]['tab']);
+    }
+
     public function testAHostLayoutIsNamedByItsConfiguredLabel(): void
     {
         $area = $this->makeArea();

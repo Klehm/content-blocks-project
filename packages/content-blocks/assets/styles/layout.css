@@ -208,6 +208,198 @@
     outline-offset: 2px;
 }
 
+/* Sections as tabs: each section of a group is a panel, picked by a radio.
+   Rules go to 20, SectionTabs::MAX_TABS. See rendering.md#section-tabs */
+.cb-section-tabs__radio {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+.cb-section-tabs__nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem;
+    margin-bottom: var(--cb-tabs-gap, 1rem);
+    border-bottom: 1px solid var(--cb-tabs-line, rgba(0, 0, 0, 0.15));
+}
+.cb-section-tabs__tab,
+.cb-section-tabs__header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    cursor: pointer;
+}
+.cb-section-tabs__tab {
+    margin-bottom: -1px;
+    padding: 0.75rem 1.25rem;
+    border-bottom: 2px solid transparent;
+    opacity: 0.7;
+}
+.cb-section-tabs__icon {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    object-fit: contain;
+}
+.cb-section-tabs__text {
+    display: flex;
+    flex-direction: column;
+}
+.cb-section-tabs__title {
+    font-weight: 600;
+}
+.cb-section-tabs__subtitle {
+    font-size: 0.875em;
+    opacity: 0.75;
+}
+.cb-section-tabs__tab--deleted {
+    display: none !important;
+}
+.cb-section-tabs__header {
+    display: none;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--cb-tabs-line, rgba(0, 0, 0, 0.15));
+}
+.cb-section-tabs__radio:nth-of-type(1):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(1),
+.cb-section-tabs__radio:nth-of-type(2):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(2),
+.cb-section-tabs__radio:nth-of-type(3):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(3),
+.cb-section-tabs__radio:nth-of-type(4):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(4),
+.cb-section-tabs__radio:nth-of-type(5):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(5),
+.cb-section-tabs__radio:nth-of-type(6):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(6),
+.cb-section-tabs__radio:nth-of-type(7):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(7),
+.cb-section-tabs__radio:nth-of-type(8):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(8),
+.cb-section-tabs__radio:nth-of-type(9):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(9),
+.cb-section-tabs__radio:nth-of-type(10):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(10),
+.cb-section-tabs__radio:nth-of-type(11):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(11),
+.cb-section-tabs__radio:nth-of-type(12):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(12),
+.cb-section-tabs__radio:nth-of-type(13):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(13),
+.cb-section-tabs__radio:nth-of-type(14):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(14),
+.cb-section-tabs__radio:nth-of-type(15):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(15),
+.cb-section-tabs__radio:nth-of-type(16):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(16),
+.cb-section-tabs__radio:nth-of-type(17):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(17),
+.cb-section-tabs__radio:nth-of-type(18):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(18),
+.cb-section-tabs__radio:nth-of-type(19):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(19),
+.cb-section-tabs__radio:nth-of-type(20):not(:checked) ~ .cb-section-tabs__panels > .cb-section:nth-of-type(20) {
+    display: none;
+}
+.cb-section-tabs__radio:nth-of-type(1):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(1),
+.cb-section-tabs__radio:nth-of-type(2):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(2),
+.cb-section-tabs__radio:nth-of-type(3):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(3),
+.cb-section-tabs__radio:nth-of-type(4):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(4),
+.cb-section-tabs__radio:nth-of-type(5):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(5),
+.cb-section-tabs__radio:nth-of-type(6):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(6),
+.cb-section-tabs__radio:nth-of-type(7):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(7),
+.cb-section-tabs__radio:nth-of-type(8):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(8),
+.cb-section-tabs__radio:nth-of-type(9):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(9),
+.cb-section-tabs__radio:nth-of-type(10):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(10),
+.cb-section-tabs__radio:nth-of-type(11):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(11),
+.cb-section-tabs__radio:nth-of-type(12):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(12),
+.cb-section-tabs__radio:nth-of-type(13):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(13),
+.cb-section-tabs__radio:nth-of-type(14):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(14),
+.cb-section-tabs__radio:nth-of-type(15):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(15),
+.cb-section-tabs__radio:nth-of-type(16):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(16),
+.cb-section-tabs__radio:nth-of-type(17):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(17),
+.cb-section-tabs__radio:nth-of-type(18):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(18),
+.cb-section-tabs__radio:nth-of-type(19):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(19),
+.cb-section-tabs__radio:nth-of-type(20):checked ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(20) {
+    /* Every side: an underline tab only draws the bottom one. */
+    border-color: var(--cb-tabs-accent, currentColor);
+    opacity: 1;
+}
+.cb-section-tabs__radio:nth-of-type(1):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(1),
+.cb-section-tabs__radio:nth-of-type(2):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(2),
+.cb-section-tabs__radio:nth-of-type(3):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(3),
+.cb-section-tabs__radio:nth-of-type(4):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(4),
+.cb-section-tabs__radio:nth-of-type(5):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(5),
+.cb-section-tabs__radio:nth-of-type(6):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(6),
+.cb-section-tabs__radio:nth-of-type(7):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(7),
+.cb-section-tabs__radio:nth-of-type(8):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(8),
+.cb-section-tabs__radio:nth-of-type(9):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(9),
+.cb-section-tabs__radio:nth-of-type(10):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(10),
+.cb-section-tabs__radio:nth-of-type(11):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(11),
+.cb-section-tabs__radio:nth-of-type(12):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(12),
+.cb-section-tabs__radio:nth-of-type(13):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(13),
+.cb-section-tabs__radio:nth-of-type(14):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(14),
+.cb-section-tabs__radio:nth-of-type(15):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(15),
+.cb-section-tabs__radio:nth-of-type(16):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(16),
+.cb-section-tabs__radio:nth-of-type(17):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(17),
+.cb-section-tabs__radio:nth-of-type(18):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(18),
+.cb-section-tabs__radio:nth-of-type(19):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(19),
+.cb-section-tabs__radio:nth-of-type(20):focus-visible ~ .cb-section-tabs__nav > .cb-section-tabs__tab:nth-child(20) {
+    outline: 2px solid var(--cb-tabs-accent, currentColor);
+    outline-offset: 2px;
+}
+/* Tab styles: underline is the base above, the others restyle the nav. */
+.cb-section-tabs--pills > .cb-section-tabs__nav {
+    gap: 0.5rem;
+    border-bottom: 0;
+}
+.cb-section-tabs--pills > .cb-section-tabs__nav > .cb-section-tabs__tab {
+    margin: 0;
+    padding: 0.5rem 1.25rem;
+    border: 1px solid var(--cb-tabs-line, rgba(0, 0, 0, 0.15));
+    border-radius: 999px;
+}
+.cb-section-tabs--cards > .cb-section-tabs__nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 1rem;
+    border-bottom: 0;
+}
+.cb-section-tabs--cards > .cb-section-tabs__nav > .cb-section-tabs__tab {
+    flex-direction: column;
+    justify-content: flex-start;
+    margin: 0;
+    padding: 1.25rem 1rem;
+    border: 1px solid var(--cb-tabs-line, rgba(0, 0, 0, 0.15));
+    border-radius: 0.5rem;
+    text-align: center;
+}
+.cb-section-tabs--cards > .cb-section-tabs__nav > .cb-section-tabs__tab .cb-section-tabs__icon {
+    width: 3rem;
+    height: 3rem;
+}
+/* On a phone the nav gives way to a header above each panel, the open one
+   marked, so a group reads as an accordion. */
+@media (width <= 540px) {
+    .cb-section-tabs__nav > .cb-section-tabs__tab {
+        display: none;
+    }
+    .cb-section-tabs__nav {
+        border-bottom: 0;
+        margin-bottom: 0;
+    }
+    .cb-section-tabs__header {
+        display: flex;
+    }
+    .cb-section-tabs__radio:nth-of-type(1):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(1),
+    .cb-section-tabs__radio:nth-of-type(2):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(2),
+    .cb-section-tabs__radio:nth-of-type(3):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(3),
+    .cb-section-tabs__radio:nth-of-type(4):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(4),
+    .cb-section-tabs__radio:nth-of-type(5):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(5),
+    .cb-section-tabs__radio:nth-of-type(6):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(6),
+    .cb-section-tabs__radio:nth-of-type(7):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(7),
+    .cb-section-tabs__radio:nth-of-type(8):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(8),
+    .cb-section-tabs__radio:nth-of-type(9):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(9),
+    .cb-section-tabs__radio:nth-of-type(10):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(10),
+    .cb-section-tabs__radio:nth-of-type(11):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(11),
+    .cb-section-tabs__radio:nth-of-type(12):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(12),
+    .cb-section-tabs__radio:nth-of-type(13):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(13),
+    .cb-section-tabs__radio:nth-of-type(14):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(14),
+    .cb-section-tabs__radio:nth-of-type(15):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(15),
+    .cb-section-tabs__radio:nth-of-type(16):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(16),
+    .cb-section-tabs__radio:nth-of-type(17):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(17),
+    .cb-section-tabs__radio:nth-of-type(18):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(18),
+    .cb-section-tabs__radio:nth-of-type(19):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(19),
+    .cb-section-tabs__radio:nth-of-type(20):checked ~ .cb-section-tabs__panels > .cb-section-tabs__header:nth-of-type(20) {
+        font-weight: 600;
+        border-bottom-color: var(--cb-tabs-accent, currentColor);
+    }
+}
+
 /* Accordion display: each column is a panel behind its own checkbox and
    header. See docs/internals/rendering.md#columns-and-tabs */
 .cb-accordion__toggle {
@@ -381,6 +573,37 @@
         display: flex;
     }
     .cb-section--m-accordion > .cb-tabs__nav {
+        display: none;
+    }
+}
+
+/* Column titles of a stacked tab: headings on a phone only. */
+.cb-col-title {
+    display: none;
+}
+
+/* A tab of a section group stacks its tabs or accordion on a phone, where
+   the group is the accordion. See docs/internals/rendering.md#section-tabs */
+@media (width <= 540px) {
+    .cb-section--responsive.cb-section--m-grid > .cb-tabs__nav {
+        display: none;
+    }
+    .cb-section--responsive.cb-section--m-grid > .cb-row {
+        display: flex;
+    }
+    .cb-section--responsive.cb-section--m-grid > .cb-row > .cb-col {
+        display: flex;
+        padding-block: 0;
+    }
+    .cb-section--responsive.cb-section--m-grid > .cb-row > .cb-col-title {
+        display: block;
+        flex: 0 0 100%;
+        margin: 0;
+        font-weight: 600;
+    }
+    .cb-section--responsive.cb-section--m-grid > .cb-row > .cb-accordion__toggle,
+    /* Doubled class: as specific as the open panel's close header rule. */
+    .cb-section--responsive.cb-section--m-grid > .cb-row > .cb-accordion__toggle ~ .cb-accordion__header.cb-accordion__header {
         display: none;
     }
 }

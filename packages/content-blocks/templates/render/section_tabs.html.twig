@@ -1,0 +1,46 @@
+{# @var group array{id: string, sections: list<array>, open: ?int, style: \ContentBlocks\Section\TabStyle} #}
+{# @var isPreview bool #}
+{# @var chrome bool — see content_area.html.twig #}
+{# Sections as tabs: radios, the nav, then the panels, as siblings so
+   `:checked ~` reaches both. See docs/internals/rendering.md#section-tabs #}
+{% set chrome = chrome is defined ? chrome : isPreview %}
+{% set groupId = 'cb-stabs-' ~ group.id %}
+{% set style = group.style %}
+{% set tabTemplate = style.template ?? '@ContentBlocks/render/section_tab.html.twig' %}
+<div class="cb-section-tabs cb-section-tabs--{{ style.name }}{% if style.cssClass %} {{ style.cssClass }}{% endif %}" data-cb-tab-group="{{ group.id }}"{% if isPreview %} data-cb-tab-style="{{ style.name }}"{% endif %}{% if isPreview and style.template is null %} data-cb-tab-fields="{{ style.fields|join(' ') }}"{% endif %}>
+    {% for section in group.sections %}
+        <input type="radio" class="cb-section-tabs__radio" name="{{ groupId }}" id="{{ groupId }}-{{ loop.index0 }}"{% if loop.index0 is same as(group.open) %} checked{% endif %}>
+    {% endfor %}
+    <div class="cb-section-tabs__nav">
+        {% for section in group.sections %}
+            <label for="{{ groupId }}-{{ loop.index0 }}" id="{{ groupId }}-{{ loop.index0 }}-label"
+                   class="cb-section-tabs__tab{% if section.deleted %} cb-section-tabs__tab--deleted{% endif %}"
+                   {% if isPreview %}data-cb-tab-section="{{ section.id }}"{% endif %}>
+                {{- include(tabTemplate, { tab: section.tab ?? {}, section: section, n: loop.index, style: style }, with_context = false) -}}
+            </label>
+        {% endfor %}
+        {% if chrome and (editable ?? true) %}
+            <button type="button" class="cb-section-tabs__add"
+                    data-cb-add-tab-after="{{ (group.sections|filter(s => not s.deleted)|last).id ?? group.id }}"
+                    title="{{ 'cb.section.group_tabs.add_title'|trans({}, 'content_blocks') }}">
+                {{- 'cb.section.group_tabs.add'|trans({}, 'content_blocks') -}}
+            </button>
+        {% endif %}
+    </div>
+    <div class="cb-section-tabs__panels">
+        {% for section in group.sections %}
+            {# On a phone the nav gives way to these headers. #}
+            <label for="{{ groupId }}-{{ loop.index0 }}" class="cb-section-tabs__header{% if section.deleted %} cb-section-tabs__tab--deleted{% endif %}" aria-hidden="true"
+                   {% if isPreview %}data-cb-tab-section="{{ section.id }}"{% endif %}>
+                {{- include(tabTemplate, { tab: section.tab ?? {}, section: section, n: loop.index, style: style }, with_context = false) -}}
+            </label>
+            {{ include('@ContentBlocks/render/section.html.twig', {
+                section: section,
+                isPreview: isPreview,
+                chrome: chrome,
+                handle: handle ?? true,
+                tabPanel: groupId ~ '-' ~ loop.index0,
+            }, with_context = false) }}
+        {% endfor %}
+    </div>
+</div>
