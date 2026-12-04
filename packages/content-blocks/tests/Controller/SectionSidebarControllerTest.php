@@ -304,6 +304,103 @@ final class SectionSidebarControllerTest extends ControllerTestCase
         $this->assertSame(20, $this->renderContext['maxColumns']);
     }
 
+    public function testTheColumnsStyleTabHasOnePanelPerLiveColumnPrefilled(): void
+    {
+        $section = $this->makeSettingsSection(id: 5);
+        $this->makeColumn($section, 50, 0)->setDraftSettings([
+            'label' => 'Intro',
+            'styling' => ['backgroundColor' => '#1e293b'],
+        ]);
+        $this->makeColumn($section, 51, 1);
+        $this->makeColumn($section, 52, 2)->setDeleted(true);
+
+        $this->makeController([$section])->settings(5, Request::create('/_content-blocks/section/5/settings'));
+        $view = $this->renderedFormView();
+
+        $styles = $view->children[SectionSettingsType::COLUMN_STYLES];
+        $this->assertSame(['c50', 'c51'], array_keys($styles->children));
+        $this->assertSame(SectionSettingsType::TAB_COLUMN_STYLES, $styles->vars['cb_group']);
+        $this->assertSame(
+            ['c50' => ['label' => 'Intro', 'n' => 1], 'c51' => ['label' => null, 'n' => 2]],
+            $styles->vars['cb_column_titles'],
+        );
+        $this->assertSame('#1e293b', $styles->children['c50']->vars['value']['backgroundColor']);
+        // No margin: it would fight the row's gap and the spans.
+        $this->assertArrayNotHasKey('margin', $styles->children['c50']->children);
+        $this->assertArrayHasKey('borderRadius', $styles->children['c50']->children);
+    }
+
+    public function testAColumnsStyleIsWrittenToThatColumnOnly(): void
+    {
+        $section = $this->makeSettingsSection(id: 5);
+        $first = $this->makeColumn($section, 50, 0);
+        $first->setPublishedSettings(['label' => 'Intro']);
+        $second = $this->makeColumn($section, 51, 1);
+
+        $response = $this->makeController([$section])->settings(5, $this->makeFormRequest([
+            'widthMode' => 'full',
+            SectionSettingsType::COLUMN_STYLES => [
+                'c50' => [
+                    'backgroundColor' => ['palette' => 'custom', 'custom' => '#123456'],
+                    'borderRadius' => [
+                        'desktop' => ['top' => '12', 'right' => '4', 'bottom' => '', 'left' => ''],
+                        'mobile' => ['top' => '0'],
+                    ],
+                    'padding' => ['desktop' => ['top' => '24', 'right' => '', 'bottom' => '', 'left' => '']],
+                ],
+                'c51' => [],
+            ],
+        ]));
+
+        $this->assertSame(204, $response->getStatusCode());
+        $this->assertSame([
+            'label' => 'Intro',
+            'styling' => [
+                'padding' => ['desktop' => ['top' => 24]],
+                'backgroundColor' => '#123456',
+                'borderRadius' => ['desktop' => ['top' => 12, 'right' => 4], 'mobile' => ['top' => 0]],
+            ],
+        ], $first->getDraftSettings());
+        $this->assertNull($second->getDraftSettings(), 'an unchanged column stays published');
+        $this->assertArrayNotHasKey(SectionSettingsType::COLUMN_STYLES, $section->getDraftSettings());
+    }
+
+    public function testClearingAColumnsStyleKeepsItsLabel(): void
+    {
+        $section = $this->makeSettingsSection(id: 5);
+        $column = $this->makeColumn($section, 50, 0);
+        $column->setDraftSettings(['label' => 'Intro', 'styling' => ['borderRadius' => 8]]);
+
+        $this->makeController([$section])->settings(5, $this->makeFormRequest([
+            'widthMode' => 'full',
+            SectionSettingsType::COLUMN_STYLES => ['c50' => ['borderRadius' => ['desktop' => ['top' => '', 'right' => '', 'bottom' => '', 'left' => '']]]],
+        ]));
+
+        $this->assertSame(['label' => 'Intro'], $column->getDraftSettings());
+    }
+
+    /** Section styling off, or columns locked: no tab, stored values kept. */
+    public function testTheColumnsStyleTabFollowsStylingAndColumnLocks(): void
+    {
+        $section = $this->makeSettingsSection(id: 5);
+        $column = $this->makeColumn($section, 50, 0);
+        $column->setDraftSettings(['styling' => ['borderRadius' => 8]]);
+
+        $this->makeController([$section], sectionStyling: false)
+            ->settings(5, Request::create('/_content-blocks/section/5/settings'));
+        $this->assertArrayNotHasKey(SectionSettingsType::COLUMN_STYLES, $this->renderedFormView()->children);
+
+        $this->makeController([$section], structure: new BuilderStructure(columns: false))
+            ->settings(5, Request::create('/_content-blocks/section/5/settings'));
+        $this->assertArrayNotHasKey(SectionSettingsType::COLUMN_STYLES, $this->renderedFormView()->children);
+
+        $this->makeController([$section], sectionStyling: false)->settings(5, $this->makeFormRequest([
+            'widthMode' => 'full',
+            SectionSettingsType::COLUMN_STYLES => ['c50' => ['borderRadius' => ['desktop' => ['top' => '30']]]],
+        ]));
+        $this->assertSame(['styling' => ['borderRadius' => 8]], $column->getDraftSettings());
+    }
+
     public function testTheDisplayFieldStartsFromTheStoredSetting(): void
     {
         $controller = $this->makeController([$this->makeSettingsSection(id: 5, settings: ['display' => 'tabs'])]);

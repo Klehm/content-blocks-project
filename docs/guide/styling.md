@@ -175,6 +175,46 @@ The tone class follows the veil: from 40% opacity the section is
 `cb-section--bg-dark` or `-light` after the veil's colour. Under a fainter veil
 the photo decides, so no tone class is set.
 
+## Styling a column
+
+The section sidebar has a **Columns style** tab with one panel per column:
+padding (per viewport), background colour, background image (with size,
+position and veil, as for a section), rounded corners and vertical alignment
+of the column's content. A column with none of these set renders exactly as
+before.
+
+Rounded corners are set per corner and per viewport, like padding per side,
+with the same ⛓ link to set all four at once. Each viewport holds
+`{top, right, bottom, left, linked}` in `border-radius` order (`top` is the
+top-left corner, `right` the top-right one), the shape of the kit's image
+radius, capped at 200px. A corner left empty on tablet or mobile keeps the
+wider viewport's value, and the page only gets `--cb-c-radius-t` /
+`--cb-c-radius-m` where they differ.
+
+A styled column gets `cb-col--styled` (plus `cb-col--bg-image` and a tone
+class `cb-col--bg-dark` / `-light`, under the same rules as a section) and its
+blocks move into a wrapper, which carries the padding and the background:
+
+```html
+<div class="cb-col cb-col--col-6 cb-col--styled cb-col--bg-dark" style="--cb-c-bg:#1e293b;…">
+    <div class="cb-col__inner">
+        <div class="cb-block">…</div>
+    </div>
+</div>
+```
+
+The wrapper is there because a column's width comes from `flex-grow`: padding
+on the column itself would make it wider than its neighbours. If your
+stylesheet reaches blocks with `.cb-col > .cb-block`, write
+`.cb-col .cb-block` instead, or it will miss the blocks of a styled column.
+
+The background image goes through your `ImageUrlResolverInterface` at the
+column's share of 1920px (never under 800px). Export/import and
+`content-blocks:assets:gc` treat it like a section's.
+
+The tab is hidden when section styling is off (`styling: false` or
+`styling: { section: false }`) and when `structure.columns` is `false`.
+
 ## Text alignment and max width of a block
 
 A block's **Style** tab has three layout fields besides spacing and colour:

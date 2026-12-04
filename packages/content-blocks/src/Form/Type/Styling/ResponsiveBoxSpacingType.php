@@ -21,6 +21,7 @@ final class ResponsiveBoxSpacingType extends AbstractType
         foreach (['desktop', 'tablet', 'mobile'] as $viewport) {
             $builder->add($viewport, BoxSpacingType::class, [
                 'allow_negative' => $options['allow_negative'],
+                'corners' => $options['corners'],
             ]);
         }
     }
@@ -30,9 +31,11 @@ final class ResponsiveBoxSpacingType extends AbstractType
         $resolver->setDefaults([
             'data_class' => null,
             'allow_negative' => false,
+            'corners' => false,
             'translation_domain' => 'content_blocks',
         ]);
         $resolver->setAllowedTypes('allow_negative', 'bool');
+        $resolver->setAllowedTypes('corners', 'bool');
     }
 
     public function getBlockPrefix(): string

@@ -59,12 +59,24 @@ final class ContentAreaNormalizerTest extends TestCase
         $this->assertSame(6, $column['span']);
         $this->assertNull($column['width']);
         $this->assertNull($column['label']);
+        $this->assertNull($column['styling']);
         $this->assertSame([
             'id' => 30,
             'type' => 'text',
             'data' => ['title' => 'A'],
             'order' => ['tablet' => null, 'mobile' => null],
         ], $column['blocks'][0]);
+    }
+
+    /** The stored shape: a client with no stylesheet maps it itself. */
+    public function testAColumnsStylingIsInTheTree(): void
+    {
+        $area = $this->area();
+        $this->column($area, 20)->setPublishedSettings(['styling' => ['backgroundColor' => '#1e293b']]);
+
+        $tree = $this->normalizer()->normalize($area, RenderContext::forPublic('fr'));
+
+        $this->assertSame(['backgroundColor' => '#1e293b'], $tree['sections'][0]['columns'][0]['styling']);
     }
 
     public function testADraftIsOnlyInThePreview(): void

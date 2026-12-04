@@ -21,6 +21,7 @@ use ContentBlocks\Section\SectionGutter;
 use ContentBlocks\Section\SectionSettingsDefaults;
 use ContentBlocks\Section\SectionStyleRegistry;
 use ContentBlocks\Section\SectionTabs;
+use ContentBlocks\Section\StylingColumnDecorator;
 use ContentBlocks\Section\TabStyleRegistry;
 use ContentBlocks\Security\AccessCheckerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -61,6 +62,7 @@ final class BlockRenderer implements BlockRendererInterface
         private readonly ?string $sectionGutter = null,
         private readonly TabStyleRegistry $tabStyles = new TabStyleRegistry(),
         private readonly SectionSettingsResolverCollection $sectionSettingsResolvers = new SectionSettingsResolverCollection(),
+        private readonly StylingColumnDecorator $columnStyling = new StylingColumnDecorator(),
     ) {
         $this->tree = new RenderTree($styleRegistry, $settingsDefaults);
     }
@@ -441,6 +443,9 @@ final class BlockRenderer implements BlockRendererInterface
      *     label: ?string,
      *     deleted: bool,
      *     width: ?int,
+     *     styled: bool,
+     *     extraClasses: string,
+     *     inlineStyle: string,
      *     blocks: list<array<string, mixed>>,
      * }>
      */
@@ -458,12 +463,17 @@ final class BlockRenderer implements BlockRendererInterface
                 $context,
                 $column->getEffectiveSettings($preferDraft),
             );
+            $preset = $column->getEffectivePreset($preferDraft);
+            $decoration = $this->columnStyling->decorate(ColumnSettings::styling($columnSettings), $preset);
             $out[] = [
                 'id' => $column->getId(),
-                'preset' => $column->getEffectivePreset($preferDraft),
+                'preset' => $preset,
                 'label' => ColumnSettings::label($columnSettings),
                 'deleted' => $columnDeleted,
                 'width' => $widths[$i] ?? null,
+                'styled' => \in_array(StylingColumnDecorator::STYLED, $decoration->classes, true),
+                'extraClasses' => $decoration->classString(),
+                'inlineStyle' => $decoration->styleString(),
                 'blocks' => $this->buildBlockList($column, $context, $columnDeleted, $buckets),
             ];
         }

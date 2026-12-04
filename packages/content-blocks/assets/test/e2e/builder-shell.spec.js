@@ -263,8 +263,8 @@ test.describe('builder shell — sections', () => {
 
         const sidebar = page.locator('aside[data-cb-builder-target="sidebar"]');
         await expect(sidebar).not.toHaveAttribute('hidden');
-        // Built-in fields, in two tabs: Structure / Style.
-        await expect(sidebar.locator('.cb-sidebar-tabs__tab')).toHaveCount(2);
+        // Built-in fields, in three tabs: Structure / Columns style / Style.
+        await expect(sidebar.locator('.cb-sidebar-tabs__tab')).toHaveCount(3);
         await expect(await reveal(sidebar.locator('input[name="section_settings[classes]"]'))).toBeVisible();
         await expect(sidebar.locator('input[name="section_settings[widthMode]"][value="full"]')).toBeAttached();
         await expect(sidebar.locator('input[name="section_settings[widthMode]"][value="centered"]')).toBeAttached();

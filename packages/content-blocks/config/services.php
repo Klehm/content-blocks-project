@@ -423,6 +423,8 @@ return static function (ContainerConfigurator $container): void {
     // Reads the `styling` sub-form from settings and emits CSS vars +
     // classes consumed by styling.css.
     $services->set(ContentBlocks\Section\StylingSectionDecorator::class);
+    // A column's own styling: not a pluggable chain, see rendering.md.
+    $services->set(ContentBlocks\Section\StylingColumnDecorator::class);
 
     // Pre-populates the styling sub-form; `backgroundColor` is `''`. See
     // docs/internals/forms.md#the-transparent-background-default

@@ -393,6 +393,37 @@ final class ActionJournalTest extends TestCase
         $this->assertSame(['title' => ''], $block->getDraftData(), 'the run reverts to where it started');
     }
 
+    /** A run of section saves where each touches a different column. */
+    public function testARunTouchingDifferentColumnsUndoesAndRedoesThemAll(): void
+    {
+        $section = $this->section(1);
+        $first = $this->column(1);
+        $second = $this->column(2);
+        $save = fn (callable $mutation) => $this->journal->record(
+            $this->area,
+            'section.settings',
+            JournalScope::sectionAndColumns($section),
+            $mutation,
+            'section.settings:' . $section->getId(),
+        );
+
+        $save(fn () => $first->setDraftSettings(['styling' => ['borderRadius' => 8]]));
+        $save(fn () => $second->setDraftSettings(['styling' => ['borderRadius' => 4]]));
+        $save(fn () => $section->setDraftSettings(['widthMode' => 'centered']));
+
+        $this->assertCount(1, $this->store->entries);
+
+        $this->journal->undo($this->area);
+        $this->assertNull($first->getDraftSettings());
+        $this->assertNull($second->getDraftSettings());
+        $this->assertNull($section->getDraftSettings());
+
+        $this->journal->redo($this->area);
+        $this->assertSame(['styling' => ['borderRadius' => 8]], $first->getDraftSettings());
+        $this->assertSame(['styling' => ['borderRadius' => 4]], $second->getDraftSettings());
+        $this->assertSame(['widthMode' => 'centered'], $section->getDraftSettings());
+    }
+
     public function testADifferentBlockStartsItsOwnEntry(): void
     {
         $first = $this->blockAt(1, 0);

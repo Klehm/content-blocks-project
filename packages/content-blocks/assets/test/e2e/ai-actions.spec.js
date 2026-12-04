@@ -60,6 +60,9 @@ test.describe('AI actions', () => {
         await expect(frame.locator('h1', { hasText: 'Our trail running shoe' })).toBeVisible();
         await expect(frame.locator('h2', { hasText: 'Why choose it' })).toBeVisible();
         await expect.poll(() => liveSections(frame)).toBe(4);
+        // The schema offers column styling, and the demo uses it.
+        const styled = frame.locator('.cb-col--styled', { hasText: 'Ready?' });
+        await expect(styled.locator('> .cb-col__inner')).toHaveCSS('border-radius', '16px');
 
         // A draft: the public page has none of it until Publish.
         const published = await page.request.get(publicUrl);

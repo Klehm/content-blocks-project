@@ -770,13 +770,15 @@
         flex-direction: column;
     }
     .cb-content-area > .cb-section,
-    .cb-col > .cb-block {
+    .cb-col > .cb-block,
+    .cb-col__inner > .cb-block {
         order: var(--cb-order-t, 0);
     }
 }
 @media (width <= 540px) {
     .cb-content-area > .cb-section,
-    .cb-col > .cb-block {
+    .cb-col > .cb-block,
+    .cb-col__inner > .cb-block {
         order: var(--cb-order-m, var(--cb-order-t, 0));
     }
 }

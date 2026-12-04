@@ -83,6 +83,7 @@ With `klehm/content-blocks-i18n` installed, the locale works exactly as on the H
           "span": 6,
           "width": null,
           "label": "Overview",
+          "styling": null,
           "blocks": [
             {
               "id": 133,
@@ -112,6 +113,7 @@ With `klehm/content-blocks-i18n` installed, the locale works exactly as on the H
 | `sections[].settings` | The settings the HTML render reads: the style preset merged underneath, values equal to their default left out. |
 | `columns[].span` | The width on the 12-unit grid, from `preset`. `width` is the custom weight from the *Column widths* field, `null` for equal widths. |
 | `columns[].label` | The column's title, shown by the tabs and accordion displays. |
+| `columns[].styling` | The column's own [styling](./styling.md#styling-a-column) as stored (padding, background, radius, vertical alignment), `null` when it has none. |
 | `blocks[].data` | The block's data, after the [data resolvers](./rendering.md#changing-what-a-block-renders) and the [block normalizers](#what-a-block-sends). |
 | `order` | The position on tablet / mobile among siblings when an editor reordered them for that viewport. `null` means the desktop order. |
 
@@ -119,7 +121,7 @@ The order is the order of the arrays. Soft-deleted sections, columns and blocks 
 
 Collection entries keep their `_id`, stable across edits, so a client can use it as a key. With `fallback_lang` on, the i18n package's `_lang` / `_block_lang` markers are in `data` too ([Translation](./translation.md)).
 
-There is no class name, inline style or markup anywhere: presentation is the client's. The [kit's tokens](../kit/#the-kits-own-tokens) and the values in `settings.styling` are what you style from.
+There is no class name, inline style or markup anywhere: presentation is the client's. The [kit's tokens](../kit/#the-kits-own-tokens), the values in `settings.styling` and `columns[].styling` are what you style from.
 
 ## What a block sends
 

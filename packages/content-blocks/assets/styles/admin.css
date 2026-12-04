@@ -2694,6 +2694,13 @@ body:has(.cb-builder-dialog[open]) {
   margin: 0;
 }
 
+/* A corner reads as an arrow; the caption size would make it a speck. */
+.cb-box-spacing__glyph {
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1;
+}
+
 .cb-box-spacing__input {
   text-align: center;
   order: 1;

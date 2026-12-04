@@ -231,6 +231,7 @@ final class ContentAreaNormalizer implements ContentAreaNormalizerInterface
                 'span' => preg_match('/^col-(\d+)$/', $preset, $m) === 1 ? (int) $m[1] : null,
                 'width' => $columnNode['width'],
                 'label' => ColumnSettings::label($columnSettings),
+                'styling' => ColumnSettings::styling($columnSettings) ?: null,
                 'blocks' => $blocks,
             ];
         }

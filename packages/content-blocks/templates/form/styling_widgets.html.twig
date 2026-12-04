@@ -13,6 +13,27 @@
 {% endblock %}
 
 {# Length: value + unit select, side by side. #}
+{# One panel per column, fields flat; each its own cb-condition scope. #}
+{% block cb_column_styles_widget %}
+    {% import '@ContentBlocks/form/_sidebar.html.twig' as sidebar %}
+    <div {{ block('widget_container_attributes') }}>
+        {% for child in form %}
+            {% set title = cb_column_titles[child.vars.name] ?? { label: null, n: loop.index } %}
+            {{ sidebar.panel_open(title.label ?? 'cb.section.column_styles.untitled'|trans({ '%n%': title.n }, 'content_blocks'), 'column-styles', {
+                name: (cb_panels_exclusive ?? true) ? id ~ '-panels' : null,
+                open: loop.first,
+                error: not child.vars.valid,
+            }) }}
+                <div class="cb-column-style" data-controller="cb-condition" data-cb-column-style="{{ child.vars.name }}">
+                    {% for field in child %}
+                        {{ form_row(field) }}
+                    {% endfor %}
+                </div>
+            {{ sidebar.panel_close() }}
+        {% endfor %}
+    </div>
+{% endblock %}
+
 {% block cb_length_widget %}
     <div class="cb-length cb-form-input-group">
         {{ form_widget(form.value) }}
@@ -22,7 +43,13 @@
 
 {# Box-spacing: 4 inputs (T/R/B/L) + link toggle. #}
 {% block cb_box_spacing_widget %}
-    {% set sides = [
+    {% set corners = cb_corners ?? false %}
+    {% set sides = corners ? [
+        { key: 'top',    label: 'cb.styling.corner.top_left',     glyph: '↖' },
+        { key: 'right',  label: 'cb.styling.corner.top_right',    glyph: '↗' },
+        { key: 'bottom', label: 'cb.styling.corner.bottom_right', glyph: '↘' },
+        { key: 'left',   label: 'cb.styling.corner.bottom_left',  glyph: '↙' },
+    ] : [
         { key: 'top',    label: 'cb.styling.side.top' },
         { key: 'right',  label: 'cb.styling.side.right' },
         { key: 'bottom', label: 'cb.styling.side.bottom' },
@@ -34,8 +61,14 @@
         <div class="cb-box-spacing__sides">
             {% for side in sides %}
                 <div class="cb-box-spacing__side">
-                    <label class="cb-box-spacing__label" for="{{ form[side.key].vars.id }}">
-                        {{ side.label|trans({}, 'content_blocks') }}
+                    <label class="cb-box-spacing__label" for="{{ form[side.key].vars.id }}"
+                        {%- if side.glyph is defined %} title="{{ side.label|trans({}, 'content_blocks') }}"{% endif %}>
+                        {%- if side.glyph is defined -%}
+                            <span class="cb-box-spacing__glyph" aria-hidden="true">{{ side.glyph }}</span>
+                            <span class="cb-form-sr-only">{{ side.label|trans({}, 'content_blocks') }}</span>
+                        {%- else -%}
+                            {{ side.label|trans({}, 'content_blocks') }}
+                        {%- endif -%}
                     </label>
                     {{ form_widget(form[side.key], {
                         attr: {
@@ -50,7 +83,7 @@
                     data-cb-spacing-link-target="toggle"
                     data-action="cb-spacing-link#toggle"
                     aria-pressed="{{ form.linked.vars.value ? 'true' : 'false' }}"
-                    title="{{ 'cb.styling.link_sides'|trans({}, 'content_blocks') }}">
+                    title="{{ (corners ? 'cb.styling.link_corners' : 'cb.styling.link_sides')|trans({}, 'content_blocks') }}">
                 <span aria-hidden="true">⛓</span>
             </button>
         </div>

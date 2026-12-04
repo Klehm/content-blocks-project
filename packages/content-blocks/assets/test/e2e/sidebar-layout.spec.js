@@ -55,7 +55,8 @@ const panel = (sidebar, ...labels) => sidebar.locator(
 test('the section settings open on Structure, one panel at a time', async ({ page }) => {
     const sidebar = await addSection(page, await openBuilder(page, await createFreshPage(page)));
 
-    await expect(sidebar.locator('.cb-sidebar-tabs__tab')).toHaveText([/Structure/, /Style|Styling/]);
+    await expect(sidebar.locator('.cb-sidebar-tabs__tab'))
+        .toHaveText([/Structure/, /Style des colonnes|Columns style/, /^\s*(Style|Styling)\s*$/]);
     const columns = panel(sidebar, 'Colonnes', 'Columns');
     const width = panel(sidebar, 'Largeur', 'Width');
     await expect(columns).toHaveAttribute('open', '');
@@ -87,7 +88,7 @@ test('the tab and panel last used come back on the next section', async ({ page 
     await expect(background).toHaveAttribute('open', '');
 
     await addSection(page, frame);
-    await expect(sidebar.locator('.cb-sidebar-tabs__tab--active')).toHaveText(/Style|Styling/);
+    await expect(sidebar.locator('.cb-sidebar-tabs__tab--active')).toHaveText(/^\s*(Style|Styling)\s*$/);
     const again = settingsSaved(page);
     await sidebar.locator('input[name$="[stylingCustom]"]').check();
     await again;
@@ -154,9 +155,10 @@ test('icon choices save like the radios and checkboxes they are', async ({ page 
 
 test('the long help of a field waits behind its (i)', async ({ page }) => {
     const sidebar = await addSection(page, await openBuilder(page, await createFreshPage(page)));
-    await openTab(sidebar, /Style|Styling/);
+    await openTab(sidebar, /^\s*(Style|Styling)\s*$/);
 
-    const help = sidebar.locator('.cb-form-help:has(.cb-help-tip)').first();
+    const help = sidebar.locator('.cb-form-help:has(.cb-help-tip)')
+        .filter({ visible: true }).first();
     const bubble = help.locator('.cb-help-tip__bubble');
     await expect(help).toBeVisible();
     await expect(bubble).toBeHidden();

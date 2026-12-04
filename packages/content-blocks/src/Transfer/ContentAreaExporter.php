@@ -133,7 +133,7 @@ final class ContentAreaExporter implements ContentAreaExporterInterface
 
         return [
             'preset' => $column->getPreset(),
-            ...($settings !== null && $settings !== [] ? ['settings' => $settings] : []),
+            ...($settings !== null && $settings !== [] ? ['settings' => $assets->tokenize($settings)] : []),
             'blocks' => $exported,
         ];
     }

@@ -249,8 +249,17 @@ test('column edits and the tabs display wait for Publish too', async ({ page, co
     await save;
     expect(await publicMarkup()).toBe(published);
 
+    // Styling a published column.
+    const radius = sidebar.locator('.cb-column-style').first().locator('input[name$="[borderRadius][desktop][top]"]');
+    const styled = page.waitForResponse((r) => /\/section\/\d+\/settings$/.test(r.url()) && r.request().method() === 'POST');
+    await (await reveal(radius)).fill('16');
+    await radius.press('Tab');
+    await styled;
+    await expect(frame.locator('.cb-col__inner')).toHaveCount(1);
+    expect(await publicMarkup()).toBe(published);
+
     // Deleting a published column, blocks and all.
-    await items.nth(1).locator('.cb-columns-editor__remove').click();
+    await (await reveal(items.nth(1).locator('.cb-columns-editor__remove'))).click();
     await expect(items).toHaveCount(2);
     expect(await publicMarkup()).toBe(published);
 

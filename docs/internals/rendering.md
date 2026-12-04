@@ -398,6 +398,77 @@ those columns are still there, so switching an accordion to tabs keeps the open
 panel as the open tab, and a rename or a display toggle updates in place. Adding or removing a column changes the row itself, so it
 reloads the preview and remounts the sidebar.
 
+## Column styling
+
+A column can have its own padding, background (colour, image, veil), rounded
+corners and vertical alignment. Spacing and colour used to stop at the section,
+so a coloured "card" next to a plain column meant a custom block.
+
+**Stored beside the label, under `styling`**, in the column's
+`draft_settings`, so the publish twin, Discard, undo, cloning, the clipboard,
+templates and import all carry it with no new column or migration.
+`ColumnSettings::sanitize()` is the gate, since those payloads come from
+outside: known keys only (`ColumnSettings::STYLING_KEYS`), scalars or the
+spacing box's arrays, everything else dropped. `borderRadius` is a
+`ResponsiveBoxSpacingType` with `corners: true` (corner labels, `max` 200),
+each viewport stored `{top, right, bottom, left}` in `border-radius` order like
+the kit's image. The decorator resolves the inheritance per corner itself and
+writes one shorthand per viewport (`--cb-c-radius`, `-t`, `-m`), a repeat left
+out: per-corner variables would be twelve fallback chains for a value that
+rarely changes. A bare number or one set of corners, the shapes it had earlier
+on this branch, reads as the desktop value. The decorator re-checks every
+value at render time, as the section one does.
+
+**Edited from the section sidebar, not by selecting a column.** A column is not
+a selection target in the preview: making it one would mean a new sidebar kind,
+a click arbitration with the blocks inside it, a clipboard scope and a tree
+node that edits. The section sidebar gets a *Columns style* tab with one panel
+per live column. The fields belong to the section form (`columnStyles`, keyed
+`c{id}`), so a change goes through the section's own save: one request, one
+undo step covering the section and its columns
+(`JournalScope::sectionAndColumns()`), and the section's preview markup comes
+back with it, which matters for the next point. `SectionSidebarController`
+strips `columnStyles` from the section's settings and writes each column's.
+The tab follows the section's styling switch (`styling.section`) and
+`structure.columns`.
+
+**Padding cannot sit on `.cb-col`.** Columns are `flex: N 1 0` (see
+[Column presets are spans](#column-presets-are-spans)): with a zero basis, a
+column's padding is added on top of its share of the row, so a `col-6` with
+40px each side ends 80px wider than its `col-6` neighbour. A styled column
+therefore renders its blocks inside a `.cb-col__inner` wrapper, which carries
+the padding, background, radius and veil, and fills the column's height (it
+is a flex child of a flex column).
+
+**Only a styled column gets the wrapper.** An unstyled one is byte for byte
+what it was, so a host selector like `.cb-col > .cb-block` keeps working on
+every page that does not use the feature, and both immutability nets stay put.
+The cost is two shapes of column, and it falls on code that walks into one:
+
+- CSS: the inner is a flex column too (so a block's `alignSelf` still
+  works), and the order-per-viewport rule covers `.cb-col__inner > .cb-block`.
+- The overlay puts a block into `blockContainer(column)` (the inner when there
+  is one) when it inserts or moves one into a column.
+- `patchSection` adds or removes the wrapper around the column's existing
+  children when a save styles or un-styles a column, rather than reloading.
+
+The variables are set on `.cb-col` (`--cb-c-*`, namespaced so blocks never
+inherit them) and read by the inner; the classes `cb-col--styled`,
+`cb-col--bg-image` and the tone `cb-col--bg-dark|light` go on `.cb-col` too,
+so a host targets the column it already knows.
+
+**The image is resolved at the column's width.** The background-image logic
+(resolver, `url("…")` escaping, scheme check, size/position whitelists, veil,
+tone from a veil of 40% or more) moved out of `StylingSectionDecorator` into
+`BackgroundImage`, shared by both decorators. A section asks the resolver for
+1920px; a column asks for its span's share of that, never under 800px, since
+a column stacks to the full width on a phone.
+
+**A column's image is an asset like any other.** `ContentAreaAssetReferenceProvider`
+reads column settings, so `assets:gc` keeps the file; the exporter tokenizes
+column settings like section ones, and the import rewrites them. Before this,
+column settings only held a label, and neither had a reason to look.
+
 ## Section tabs
 
 *Spike — the rules below are what the prototype does, not settled design.*

@@ -38,6 +38,7 @@ final class StylingType extends AbstractType
         'backgroundPosition' => self::PANEL_BACKGROUND,
         'overlayColor' => self::PANEL_BACKGROUND,
         'overlayOpacity' => self::PANEL_BACKGROUND,
+        'borderRadius' => self::PANEL_BACKGROUND,
         'minHeight' => self::PANEL_LAYOUT,
         'maxWidth' => self::PANEL_LAYOUT,
         'verticalAlign' => self::PANEL_LAYOUT,
@@ -85,11 +86,15 @@ final class StylingType extends AbstractType
             ->add('padding', ResponsiveBoxSpacingType::class, [
                 'label' => 'cb.styling.padding',
                 'allow_negative' => false,
-            ])
-            ->add('margin', ResponsiveBoxSpacingType::class, [
+            ]);
+        // A column has none: it would fight the row's gap and spans.
+        if ($options['include_margin']) {
+            $builder->add('margin', ResponsiveBoxSpacingType::class, [
                 'label' => 'cb.styling.margin',
                 'allow_negative' => true,
-            ])
+            ]);
+        }
+        $builder
             // Its real empty state is what lets the styling defaults be
             // transparent instead of the old #ffffff hack.
             ->add('backgroundColor', PaletteColorType::class, [
@@ -99,6 +104,14 @@ final class StylingType extends AbstractType
 
         if ($options['include_background_image']) {
             $this->addBackgroundImage($builder);
+        }
+
+        if ($options['include_border_radius']) {
+            $builder->add('borderRadius', ResponsiveBoxSpacingType::class, [
+                'required' => false,
+                'label' => 'cb.styling.border_radius',
+                'corners' => true,
+            ]);
         }
 
         if ($options['include_gap']) {
@@ -262,6 +275,8 @@ final class StylingType extends AbstractType
             'include_text_align' => false,
             'include_gap' => false,
             'include_background_image' => false,
+            'include_margin' => true,
+            'include_border_radius' => false,
             'translation_domain' => 'content_blocks',
             'label' => false,
         ]);
@@ -272,6 +287,8 @@ final class StylingType extends AbstractType
         $resolver->setAllowedTypes('include_gap', 'bool');
         $resolver->setAllowedTypes('include_text_align', 'bool');
         $resolver->setAllowedTypes('include_background_image', 'bool');
+        $resolver->setAllowedTypes('include_margin', 'bool');
+        $resolver->setAllowedTypes('include_border_radius', 'bool');
     }
 
     public function getBlockPrefix(): string

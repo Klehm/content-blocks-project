@@ -226,6 +226,23 @@ final class PublishedRenderImmutabilityTest extends TestCase
         $this->assertSame($before, $this->publicHtml($area));
     }
 
+    /** What the section sidebar's Columns style tab writes on save. */
+    public function testStylingAColumnDoesNotTouchThePublicRender(): void
+    {
+        $area = $this->publishedArea();
+        $before = $this->publicHtml($area);
+
+        $this->find(Column::class, 20)->setDraftSettings([
+            'styling' => ['backgroundColor' => '#1e293b', 'padding' => ['desktop' => ['top' => 24]]],
+        ]);
+
+        $this->assertStringContainsString('cb-col__inner', $this->previewHtml($area));
+        $this->assertSame($before, $this->publicHtml($area));
+
+        (new ContentAreaPublisher($this->em()))->publish($area);
+        $this->assertStringContainsString('<div class="cb-col__inner">', $this->publicHtml($area));
+    }
+
     public function testShowingASectionAsTabsDoesNotTouchThePublicRender(): void
     {
         $area = $this->publishedArea();

@@ -250,6 +250,32 @@ final class ContentAreaImporterTest extends TestCase
         ));
     }
 
+    public function testAColumnsBackgroundImageIsMaterializedToo(): void
+    {
+        $binary = self::png('column');
+        $hash = hash('sha256', $binary);
+        $payload = $this->makePayload(
+            [[
+                'layout' => Section::LAYOUT_FULL,
+                'columns' => [[
+                    'preset' => 'col-12',
+                    'settings' => ['styling' => ['backgroundImage' => 'asset://' . $hash, 'borderRadius' => ['desktop' => ['top' => 8]]]],
+                    'blocks' => [],
+                ]],
+            ]],
+            [$hash => ['mimeType' => 'image/png', 'extension' => 'png', 'data' => base64_encode($binary)]],
+        );
+
+        $target = new ContentArea();
+        $this->importer()->import($target, $payload);
+
+        $column = $target->getSections()[0]->getColumns()[0];
+        $this->assertSame(
+            ['styling' => ['backgroundImage' => '/uploads/imported-1.png', 'borderRadius' => ['desktop' => ['top' => 8]]]],
+            $column->getDraftSettings(),
+        );
+    }
+
     public function testImportMaterializesAssetsAndRewritesTokens(): void
     {
         $binary = self::png('imported');
