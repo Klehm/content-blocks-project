@@ -16,6 +16,8 @@ use ContentBlocks\Entity\ContentArea;
 use ContentBlocks\Entity\Section;
 use ContentBlocks\Form\Type\BlockFormType;
 use ContentBlocks\Form\Type\SectionSettingsType;
+use ContentBlocks\Form\Type\Styling\ColumnStylesType;
+use ContentBlocks\Form\Type\Styling\StylingType;
 use ContentBlocks\Palette\ColorPaletteRegistry;
 use ContentBlocks\Section\ColumnSettings;
 use ContentBlocks\Section\SectionLayoutRegistry;
@@ -230,10 +232,14 @@ final class ContentSchemaBuilder
         }
 
         $defs['block'] = $blockRefs === [] ? ['not' => new \stdClass()] : ['oneOf' => $blockRefs];
-        $defs['column'] = $this->columnSchema();
+        $columnStyling = $this->sectionStyling && $structure->showsSections() && $structure->canEditColumns();
+        $defs['column'] = $this->columnSchema($columnStyling);
         $defs['section'] = $this->sectionSchema($structure);
         if ($structure->showsSections()) {
             $defs['sectionSettings'] = $this->sectionSettings($structure, $locale);
+        }
+        if ($columnStyling) {
+            $defs['columnStyling'] = $this->columnStyling($locale);
         }
 
         $sections = ['type' => 'array', 'items' => ['$ref' => '#/$defs/section']];
@@ -290,7 +296,7 @@ final class ContentSchemaBuilder
     /**
      * @return array<string, mixed>
      */
-    private function columnSchema(): array
+    private function columnSchema(bool $styling): array
     {
         $presets = [];
         for ($span = 1; $span <= self::GRID_UNITS; ++$span) {
@@ -312,7 +318,7 @@ final class ContentSchemaBuilder
                             'maxLength' => ColumnSettings::LABEL_MAX_LENGTH,
                             'description' => 'Tab or accordion title, when the section shows its columns that way.',
                         ],
-                    ],
+                    ] + ($styling ? [ColumnSettings::STYLING => ['$ref' => '#/$defs/columnStyling']] : []),
                     'additionalProperties' => false,
                 ],
                 'blocks' => ['type' => 'array', 'items' => ['$ref' => '#/$defs/block']],
@@ -367,6 +373,24 @@ final class ContentSchemaBuilder
         ]);
 
         return $this->mapper->map($form, $locale);
+    }
+
+    /**
+     * The fields of the sidebar's Columns style tab, so the schema cannot
+     * offer what a column refuses.
+     *
+     * @return array<string, mixed>
+     */
+    private function columnStyling(?string $locale): array
+    {
+        $builder = $this->formFactory->createBuilder(StylingType::class, [], ColumnStylesType::STYLING_OPTIONS);
+        ColumnStylesType::keepColumnFields($builder);
+        $form = $builder->getForm();
+
+        return $this->mapper->map($form, $locale) + [
+            'description' => 'Padding, background, rounded corners and vertical alignment of '
+                . 'the column\'s content. Leave it out for an unstyled column.',
+        ];
     }
 
     /**

@@ -6,6 +6,7 @@ namespace ContentBlocks\Kit\Tests\Block;
 
 use ContentBlocks\Kit\RichText\RichTextSanitizerFactory;
 use ContentBlocks\Kit\Twig\ChoiceTokenExtension;
+use ContentBlocks\Kit\Twig\RadiusExtension;
 use ContentBlocks\Kit\Twig\SafeContentExtension;
 use ContentBlocks\Twig\ColorToneExtension;
 use PHPUnit\Framework\TestCase;
@@ -121,6 +122,7 @@ final class TitleViewTest extends TestCase
         // Kit views pass choice values through cb_kit_token() instead of
         // re-listing them inline; see ChoiceTokenExtension.
         $env->addExtension(new ChoiceTokenExtension());
+        $env->addExtension(new RadiusExtension());
         $env->addExtension(new SafeContentExtension(RichTextSanitizerFactory::create()));
         $env->addExtension(new ColorToneExtension());
         $env->addExtension(new TranslationExtension($this->makeTranslator()));

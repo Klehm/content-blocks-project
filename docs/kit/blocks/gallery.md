@@ -45,7 +45,7 @@ Initial values for a new block. Override per host with `defaults:`.
 | `layout` | `grid` |
 | `columns` | `3` |
 | `fit` | `cover` |
-| `borderRadius` | `{"linked":true}` |
+| `borderRadius` | `{"desktop":{"linked":true}}` |
 | `items` | `[{"src":"","alt":"","caption":"","url":"","newTab":false}]` |
 
 #### Example

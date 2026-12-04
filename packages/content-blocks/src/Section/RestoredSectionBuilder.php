@@ -83,7 +83,9 @@ final class RestoredSectionBuilder
         if ($preset !== null) {
             $column->setPreset($preset);
         }
-        $settings = ColumnSettings::sanitize($raw['settings'] ?? null);
+        $settings = ColumnSettings::sanitize(
+            \is_array($raw['settings'] ?? null) ? $rewrite($raw['settings']) : null,
+        );
         if ($settings !== []) {
             $column->setDraftSettings($settings);
         }

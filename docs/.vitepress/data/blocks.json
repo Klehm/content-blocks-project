@@ -126,7 +126,9 @@
             "newTab": false,
             "caption": "",
             "borderRadius": {
-                "linked": true
+                "desktop": {
+                    "linked": true
+                }
             }
         }
     },
@@ -168,7 +170,9 @@
             "columns": 3,
             "fit": "cover",
             "borderRadius": {
-                "linked": true
+                "desktop": {
+                    "linked": true
+                }
             },
             "items": [
                 {

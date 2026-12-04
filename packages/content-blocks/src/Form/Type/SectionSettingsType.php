@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ContentBlocks\Form\Type;
 
 use ContentBlocks\Form\Extension\IconChoiceTypeExtension;
+use ContentBlocks\Form\Type\Styling\ColumnStylesType;
 use ContentBlocks\Form\Type\Styling\StylingType;
 use ContentBlocks\Section\SectionAnchor;
 use ContentBlocks\Section\SectionDisplay;
@@ -47,6 +48,9 @@ final class SectionSettingsType extends AbstractType
 
     public const TAB_STRUCTURE = 'cb.section.settings.tab.structure';
     public const TAB_STYLING = 'cb.section.settings.tab.styling';
+    public const TAB_COLUMN_STYLES = 'cb.section.settings.tab.column_styles';
+    /** Not a section setting: each entry is written to its column. */
+    public const COLUMN_STYLES = 'columnStyles';
     public const PANEL_LAYOUT = 'cb.section.settings.panel.layout';
     public const PANEL_WIDTH = 'cb.section.settings.panel.width';
     public const PANEL_ADVANCED = 'cb.section.settings.panel.advanced';
@@ -60,6 +64,7 @@ final class SectionSettingsType extends AbstractType
         'styleName' => self::TAB_STYLING,
         'stylingCustom' => self::TAB_STYLING,
         'styling' => self::TAB_STYLING,
+        self::COLUMN_STYLES => self::TAB_COLUMN_STYLES,
     ];
 
     private const PANELS = [
@@ -331,6 +336,13 @@ final class SectionSettingsType extends AbstractType
             'include_background_image' => true,
             'row_attr' => ['data-cb-condition' => 'stylingCustom:true'],
         ]);
+
+        // Saved with the section, then split per column by the controller.
+        if ($options['include_layout'] && $options['column_styles'] !== []) {
+            $builder->add(self::COLUMN_STYLES, ColumnStylesType::class, [
+                'columns' => $options['column_styles'],
+            ]);
+        }
     }
 
     private function validateAnchor(FormEvent $event): void
@@ -411,7 +423,10 @@ final class SectionSettingsType extends AbstractType
             'include_layout' => true,
             // The section's tab group: {first: bool, style: ?string}.
             'tab_group' => null,
+            // The live columns, {id, label}, for the Columns style tab.
+            'column_styles' => [],
         ]);
+        $resolver->setAllowedTypes('column_styles', 'array');
         $resolver->setAllowedTypes('tab_group', ['null', 'array']);
         $resolver->setAllowedTypes('column_count', 'int');
         $resolver->setAllowedTypes('include_styling', 'bool');

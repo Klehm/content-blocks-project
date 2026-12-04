@@ -9,6 +9,7 @@ use ContentBlocks\Headless\BlockJsonNormalizerInterface;
 use ContentBlocks\Image\ImageUrlResolverInterface;
 use ContentBlocks\Kit\Block\AbstractKitBlock;
 use ContentBlocks\Kit\Security\SafeLink;
+use ContentBlocks\Kit\Style\CornerRadius;
 use ContentBlocks\Kit\Twig\EmbedExtension;
 use ContentBlocks\Rendering\BlockView;
 use ContentBlocks\Rendering\RenderContext;
@@ -48,6 +49,11 @@ final class KitJsonNormalizer implements BlockJsonNormalizerInterface
         }
         if (\in_array($type, self::LINKED_ITEMS, true)) {
             $data = self::eachItem($data, static fn (array $item): array => self::safeLink($item, 'url'));
+        }
+
+        // One shape for a client, whatever age the block's data is.
+        if (\in_array($type, ['image', 'gallery'], true) && \array_key_exists('borderRadius', $data)) {
+            $data['borderRadius'] = CornerRadius::responsive($data['borderRadius']);
         }
 
         return match ($type) {

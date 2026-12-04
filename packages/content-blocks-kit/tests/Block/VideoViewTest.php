@@ -10,6 +10,7 @@ use ContentBlocks\Image\ResolvedImage;
 use ContentBlocks\Kit\Block\VideoBlock;
 use ContentBlocks\Kit\RichText\RichTextSanitizerFactory;
 use ContentBlocks\Kit\Twig\ChoiceTokenExtension;
+use ContentBlocks\Kit\Twig\RadiusExtension;
 use ContentBlocks\Kit\Twig\SafeContentExtension;
 use ContentBlocks\Twig\ColorToneExtension;
 use ContentBlocks\Twig\ImageExtension;
@@ -143,6 +144,7 @@ final class VideoViewTest extends TestCase
 
         $env = new Environment($loader, ['strict_variables' => true]);
         $env->addExtension(new ChoiceTokenExtension());
+        $env->addExtension(new RadiusExtension());
         $env->addExtension(new \ContentBlocks\Twig\LanguageExtension());
         $env->addExtension(new SafeContentExtension(RichTextSanitizerFactory::create()));
         $env->addExtension(new ColorToneExtension());

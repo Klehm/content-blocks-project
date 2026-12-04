@@ -623,6 +623,59 @@ final class BlockRendererTest extends TestCase
         $this->assertStringNotContainsString('--cb-col-grow', $html);
     }
 
+    /** Byte for byte: the markup hosts styled before column styling. */
+    public function testAnUnstyledColumnHasNoWrapper(): void
+    {
+        $area = $this->makeArea();
+        $section = $this->makeSection($area, layout: Section::LAYOUT_FULL, position: 0, previewPosition: 0);
+        $column = $this->makeColumn($section, position: 0, previewPosition: 0);
+        $column->setPublishedSettings(['label' => 'A']);
+        $this->makeBlock($column, 'text', ['title' => 'Hi']);
+
+        $html = $this->makeRenderer()->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        $this->assertStringNotContainsString('cb-col__inner', $html);
+        $this->assertMatchesRegularExpression('#<div class="cb-col cb-col--col-12"\s*>\s*<div[^>]*class="cb-block#', $html);
+    }
+
+    public function testAStyledColumnWrapsItsBlocksAndCarriesItsVariables(): void
+    {
+        $area = $this->makeArea();
+        $section = $this->makeSection($area, layout: Section::LAYOUT_TWO_COLS, position: 0, previewPosition: 0);
+        $section->setPublishedSettings(['columnWidths' => '40,60']);
+        $styled = $this->makeColumn($section, position: 0, previewPosition: 0);
+        $styled->setPublishedSettings(['styling' => ['backgroundColor' => '#1e293b', 'borderRadius' => ['desktop' => ['top' => 12, 'right' => 12, 'bottom' => 12, 'left' => 12, 'linked' => true]]]]);
+        $this->makeBlock($styled, 'text', ['title' => 'Inside']);
+        $this->makeColumn($section, position: 1, previewPosition: 1);
+
+        $html = $this->makeRenderer()->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        $this->assertStringContainsString(
+            '<div class="cb-col cb-col--col-12 cb-col--weighted cb-col--styled cb-col--bg-dark"',
+            $html,
+        );
+        $this->assertStringContainsString('style="--cb-col-grow: 40;--cb-c-bg:#1e293b;--cb-c-radius:12px;"', $html);
+        $this->assertSame(1, substr_count($html, '<div class="cb-col__inner">'));
+        $this->assertMatchesRegularExpression('#<div class="cb-col__inner">\s*<div[^>]*class="cb-block[^"]*"[^>]*>\s*Inside#', $html);
+    }
+
+    public function testAColumnsDraftStylingStaysOutOfThePublicPage(): void
+    {
+        $area = $this->makeArea();
+        $section = $this->makeSection($area, layout: Section::LAYOUT_FULL, position: 0, previewPosition: 0);
+        $column = $this->makeColumn($section, position: 0, previewPosition: 0);
+        $column->setDraftSettings(['styling' => ['backgroundColor' => '#1e293b']]);
+
+        $public = $this->makeRenderer()->render($area, new RenderContext(RenderMode::PUBLIC));
+        $preview = $this->makeRenderer(mode: RenderMode::PREVIEW)
+            ->render($area, new RenderContext(RenderMode::PREVIEW));
+
+        $this->assertStringNotContainsString('cb-col__inner', $public);
+        $this->assertStringContainsString('cb-col__inner', $preview);
+        // The builder's add button stays inside the padded box.
+        $this->assertMatchesRegularExpression('#cb-col__inner">.*cb-add-block-inline.*</div></div>#s', $preview);
+    }
+
     /**
      * If a block type defines a viewTemplate, it is included with `data` arg.
      */

@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Rounded corners per viewport** on the image and the gallery: the field has
+  the desktop / tablet / mobile tabs of a padding, a corner left empty keeping
+  the wider viewport's value (kit breakpoints, 768 / 540). Each corner is
+  labelled as one (↖ ↗ ↘ ↙) rather than Top / Right / Bottom / Left, given a
+  core with the `corners` option of `BoxSpacingType` (an older one keeps the
+  side labels). `borderRadius` is now `{desktop, tablet, mobile}`, each
+  `{top, right, bottom, left, linked}`; a radius stored before, one set of
+  corners, reads as the desktop one in the form, the views and the headless
+  JSON (which always hands out the new shape), with no migration. A
+  desktop-only image radius renders as before.
+
 - **Open in a new tab** on a card's button, a gallery image's link and the
   image block's link (`newTab`), as the button blocks already had.
 - **An image's height per screen.** With a fixed custom height, *Height on

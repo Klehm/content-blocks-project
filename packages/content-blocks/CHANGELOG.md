@@ -48,6 +48,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Each column can be styled on its own.** The section sidebar has a
+  *Columns style* tab with one panel per column: padding (per viewport),
+  background colour, background image with its size, position and veil,
+  rounded corners (each corner, or all four linked, per viewport) and
+  vertical alignment. `BoxSpacingType` and `ResponsiveBoxSpacingType` take a
+  `corners` option for that. Stored under `styling`
+  in the column's settings, so it waits for Publish, undoes, copies, pastes, exports
+  and imports like the label. A styled column gets `cb-col--styled` (plus
+  `cb-col--bg-image` and a tone class) and wraps its blocks in a
+  `.cb-col__inner`, since padding on the column itself would widen it. An
+  unstyled column renders exactly as before; a host stylesheet reaching
+  blocks with `.cb-col > .cb-block` should use `.cb-col .cb-block` to reach
+  those of a styled column. The headless tree has `columns[].styling`, and
+  the content schema `$defs.columnStyling` (where the tab is shown), so a
+  generated section can style its columns. A host's `StylingType` extension
+  stays out of the column tab, since a column keeps only the core keys. See
+  [docs/guide/styling.md](../../docs/guide/styling.md#styling-a-column).
+
 - **A section can have an anchor**, its `id`, set in the sidebar's *Advanced*
   panel (`anchor` setting, allowed in presets): `/page#pricing` scrolls to it.
   A pasted `#` is dropped and spaces become dashes; anything that cannot be an

@@ -280,3 +280,21 @@ effect. For the same reason, overridden fields are named explicitly rather than
 left to be inferred.
 
 Long choice lists (the icon set) are truncated in the table to stay readable.
+
+## A radius per viewport
+
+The image and gallery `borderRadius` is a `ResponsiveBoxSpacingType` with
+`corners: true`: four corners per viewport, in `border-radius` order (`top` is
+the top-left corner). `CornerRadius::values()` resolves it for the views, a
+corner left empty inheriting the wider viewport's, a viewport with nothing set
+left out so the stylesheet default stands (the gallery's 6px). The kit's own
+breakpoints apply (768 / 540, those of the image height per viewport).
+
+Data stored before had one set of corners, `{top, right, bottom, left}`. It is
+read as the desktop value everywhere, with no migration: by the form (a model
+transformer, `AbstractKitBlock::readOlderRadius()`, so opening the block or
+pasting it keeps the radius), by the views and by `KitJsonNormalizer`, which
+hands a client the per-viewport shape whatever the block's age. A desktop-only
+image radius still renders as the inline `border-radius` it always did; only a
+value that changes with the viewport goes through `--cb-kit-img-r(-t|-m)` and
+the `cb-kit-image__img--vp-radius` class.

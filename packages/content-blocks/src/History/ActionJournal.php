@@ -173,8 +173,10 @@ final class ActionJournal
         $top = $this->store->top($area, $sessionId);
 
         if ($coalesceKey !== null && $top !== null && $this->mergeable($top, $coalesceKey, $now)) {
-            // The run keeps its original "before"; only its end moves.
-            $top->setRedoOps($delta->redo);
+            // The run keeps its original "before"; only its end moves. Merged
+            // field by field: one save may touch an entity the last did not.
+            $top->setUndoOps(self::mergeOps($delta->undo, $top->getUndoOps()));
+            $top->setRedoOps(self::mergeOps($top->getRedoOps(), $delta->redo));
             $top->setUpdatedAt($now);
             $this->store->save();
 
@@ -201,6 +203,27 @@ final class ActionJournal
             self::KEEP_ENTRIES,
             $now->modify('-' . self::RETENTION_DAYS . ' days'),
         );
+    }
+
+    /**
+     * `$over` wins field by field over `$base`, per entity.
+     *
+     * @param list<array<string, mixed>> $base
+     * @param list<array<string, mixed>> $over
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function mergeOps(array $base, array $over): array
+    {
+        $merged = [];
+        foreach ([...$base, ...$over] as $op) {
+            $key = ($op['t'] ?? '') . ':' . ($op['id'] ?? '');
+            $set = \is_array($op['set'] ?? null) ? $op['set'] : [];
+            $was = $merged[$key]['set'] ?? null;
+            $merged[$key] = \is_array($was) ? array_replace($op, ['set' => $set + $was]) : $op;
+        }
+
+        return array_values($merged);
     }
 
     private function mergeable(ActionLogEntry $top, string $coalesceKey, \DateTimeImmutable $now): bool

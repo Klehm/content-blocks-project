@@ -14,6 +14,7 @@ use ContentBlocks\Form\Extension\BlockFormExtensionCollection;
 use ContentBlocks\Form\Type\BlockFormType;
 use ContentBlocks\Form\Type\PaletteColorType;
 use ContentBlocks\Form\Type\SectionSettingsType;
+use ContentBlocks\Form\Type\Styling\StylingType;
 use ContentBlocks\Palette\ColorPaletteRegistry;
 use ContentBlocks\Palette\ConfigColorPaletteProvider;
 use ContentBlocks\Schema\ContentSchema;
@@ -21,6 +22,7 @@ use ContentBlocks\Schema\ContentSchemaBuilder;
 use ContentBlocks\Schema\FormSchemaMapper;
 use ContentBlocks\Schema\PaletteColorFieldSchema;
 use ContentBlocks\Schema\SectionTemplateExamples;
+use ContentBlocks\Section\ColumnSettings;
 use ContentBlocks\Section\ConfigSectionStyleProvider;
 use ContentBlocks\Section\SectionLayoutRegistry;
 use ContentBlocks\Section\SectionStyleRegistry;
@@ -28,7 +30,9 @@ use ContentBlocks\SectionTemplate\SectionTemplateSerializerInterface;
 use ContentBlocks\Tests\Fixtures\FixedBuilderStructureResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Form\AbstractTypeExtension;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
@@ -147,6 +151,54 @@ final class ContentSchemaBuilderTest extends TestCase
         $this->assertArrayHasKey('display', $settings['properties']);
     }
 
+    public function testAColumnStylingComesFromTheColumnsStyleTab(): void
+    {
+        $defs = $this->builder()->build()->schema['$defs'];
+
+        $this->assertSame(
+            ['$ref' => '#/$defs/columnStyling'],
+            $defs['column']['properties']['settings']['properties']['styling'],
+        );
+        $this->assertSame(
+            array_keys(ColumnSettings::STYLING_KEYS),
+            array_keys($defs['columnStyling']['properties']),
+            'what a column keeps, nothing it would drop',
+        );
+        $radius = $defs['columnStyling']['properties']['borderRadius'];
+        $this->assertSame(['desktop', 'tablet', 'mobile'], array_keys($radius['properties']));
+        $mobile = $radius['properties']['mobile'];
+        $this->assertSame(['top', 'right', 'bottom', 'left', 'linked'], array_keys($mobile['properties']));
+        $this->assertSame(200, $mobile['properties']['top']['maximum']);
+    }
+
+    public function testAHostStylingFieldIsNotOfferedToAColumn(): void
+    {
+        $defs = $this->builder(stylingExtension: true)->build()->schema['$defs'];
+
+        $this->assertArrayHasKey('ornament', $defs['sectionSettings']['properties']['styling']['properties']);
+        $this->assertArrayNotHasKey('ornament', $defs['columnStyling']['properties']);
+    }
+
+    /**
+     * @return iterable<string, array{0: bool, 1: BuilderStructure}>
+     */
+    public static function noColumnStyling(): iterable
+    {
+        yield 'section styling off' => [false, new BuilderStructure()];
+        yield 'columns locked' => [true, new BuilderStructure(BuilderStructure::SECTIONS_EDITABLE, false)];
+        yield 'sections hidden' => [true, new BuilderStructure(BuilderStructure::SECTIONS_HIDDEN)];
+    }
+
+    #[DataProvider('noColumnStyling')]
+    public function testNoColumnStylingWhereTheTabIsHidden(bool $sectionStyling, BuilderStructure $structure): void
+    {
+        $defs = $this->builder(sectionStyling: $sectionStyling, structure: $structure)
+            ->build(new ContentArea())->schema['$defs'];
+
+        $this->assertArrayNotHasKey('columnStyling', $defs);
+        $this->assertArrayNotHasKey('styling', $defs['column']['properties']['settings']['properties']);
+    }
+
     public function testASectionIsTheShapeThePastePathReads(): void
     {
         $section = $this->builder()->build()->schema['$defs']['section'];
@@ -203,6 +255,8 @@ final class ContentSchemaBuilderTest extends TestCase
         int $contentVersion = 1,
         array $purposes = [],
         bool $blockStyling = true,
+        bool $sectionStyling = true,
+        bool $stylingExtension = false,
         ?BuilderStructure $structure = null,
         string $configuredSections = BuilderStructure::SECTIONS_EDITABLE,
         array $templates = [],
@@ -220,6 +274,7 @@ final class ContentSchemaBuilderTest extends TestCase
         ])]);
 
         $factory = Forms::createFormFactoryBuilder()
+            ->addTypeExtensions($stylingExtension ? [new OrnamentFixtureExtension()] : [])
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
             ->addType(new BlockFormType(new BlockFormExtensionCollection()))
             ->addType(new SectionSettingsType($styles))
@@ -236,6 +291,7 @@ final class ContentSchemaBuilderTest extends TestCase
             structureResolver: new FixedBuilderStructureResolver($structure ?? new BuilderStructure()),
             examples: $this->examples($registry, $templates),
             blockStyling: $blockStyling,
+            sectionStyling: $sectionStyling,
             structureSections: $configuredSections,
             contentVersion: $contentVersion,
             schemaBlockPurposes: $purposes,
@@ -306,5 +362,21 @@ final class NoteFixtureBlock extends AbstractBlockType
     public function getDefaultData(): array
     {
         return ['text' => ''];
+    }
+}
+
+/** A host field on every StylingType that has a background image. */
+final class OrnamentFixtureExtension extends AbstractTypeExtension
+{
+    public static function getExtendedTypes(): iterable
+    {
+        return [StylingType::class];
+    }
+
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        if ($options['include_background_image']) {
+            $builder->add('ornament', TextType::class, ['required' => false]);
+        }
     }
 }

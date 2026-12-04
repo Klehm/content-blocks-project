@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ContentBlocks\Kit\Tests\Block;
 
 use ContentBlocks\Kit\Twig\ChoiceTokenExtension;
+use ContentBlocks\Kit\Twig\RadiusExtension;
 use ContentBlocks\Twig\LanguageExtension;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
@@ -68,6 +69,7 @@ final class FallbackLanguageViewTest extends TestCase
 
         $env = new Environment($loader, ['strict_variables' => true]);
         $env->addExtension(new ChoiceTokenExtension());
+        $env->addExtension(new RadiusExtension());
         $env->addExtension(new LanguageExtension());
         $env->addFunction(new TwigFunction('cb_kit_icon', static fn () => '<svg></svg>'));
 

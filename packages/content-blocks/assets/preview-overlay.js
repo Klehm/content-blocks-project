@@ -812,6 +812,7 @@
                 }
             }
             if (wasColOutlined) oldCol.classList.add('cb-overlay-outline');
+            syncColumnInner(oldCol, newCol);
         });
 
         // Its box may have moved or resized — re-place the toolbar.
@@ -860,7 +861,7 @@
         if (addBtn) {
             addBtn.before(newEl);
         } else {
-            column.appendChild(newEl);
+            blockContainer(column).appendChild(newEl);
         }
         ensureAssets(newEl);
 
@@ -1028,7 +1029,7 @@
         const siblings = Array.from(column.querySelectorAll('[data-cb-block-id]'))
             .filter((b) => b !== el && b.dataset.cbDeleted !== '1');
         const ranked = hasViewportOrder([el, ...siblings]);
-        placeAmong(el, column, siblings, position);
+        placeAmong(el, blockContainer(column), siblings, position);
         if (focusedEl === el) positionToolbarFor(el, focusedKind);
         if (ranked) postToParent('cb:reorder:desync');
     }
@@ -1074,6 +1075,28 @@
         if (focusedEl === el) positionToolbarFor(el, focusedKind);
         if (el.parentElement.classList.contains('cb-content-area--ordered')) {
             postToParent('cb:reorder:desync');
+        }
+    }
+
+    /**
+     * Where a column's blocks live: its inner wrapper once it is styled.
+     * @see docs/internals/rendering.md#column-styling
+     */
+    function blockContainer(column) {
+        return column.querySelector(':scope > .cb-col__inner') ?? column;
+    }
+
+    /** Adds or removes a column's inner wrapper around what it holds. */
+    function syncColumnInner(oldCol, newCol) {
+        const want = newCol.querySelector(':scope > .cb-col__inner');
+        const have = oldCol.querySelector(':scope > .cb-col__inner');
+        if (want && !have) {
+            const inner = document.createElement('div');
+            inner.className = want.className;
+            inner.append(...oldCol.childNodes);
+            oldCol.append(inner);
+        } else if (!want && have) {
+            have.replaceWith(...have.childNodes);
         }
     }
 

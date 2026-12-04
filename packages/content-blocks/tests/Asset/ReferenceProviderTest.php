@@ -13,7 +13,7 @@ use Doctrine\ORM\Query;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The two shipped mark sources. The DQL itself is exercised against a real
+ * The shipped mark sources. The DQL itself is exercised against a real
  * database by the sandbox (`content-blocks:assets:gc`); what matters here is
  * which slots are read and what is done with each row.
  */
@@ -64,6 +64,7 @@ final class ReferenceProviderTest extends TestCase
                 ['published' => null, 'draft' => ['src' => '/uploads/draft.png']],
             ],
             [],
+            [],
         ]);
 
         $paths = iterator_to_array(
@@ -84,6 +85,7 @@ final class ReferenceProviderTest extends TestCase
                 ],
                 'draft' => null,
             ]],
+            [],
             [],
         ]);
 
@@ -109,6 +111,7 @@ final class ReferenceProviderTest extends TestCase
                 'published' => '{"alt": null, "src": "/uploads/real-shape.png"}',
                 'draft' => null,
             ]],
+            [],
             [],
         ]);
 
@@ -139,6 +142,7 @@ final class ReferenceProviderTest extends TestCase
         $em = $this->makeEm([
             [],
             [['published' => ['styling' => ['backgroundImage' => '/uploads/bg.png']], 'draft' => null]],
+            [],
         ]);
 
         $paths = iterator_to_array(
@@ -149,10 +153,31 @@ final class ReferenceProviderTest extends TestCase
         $this->assertSame(['/uploads/bg.png'], $paths);
     }
 
+    /** A column's background image, both twins. */
+    public function testColumnSettingsAreScannedToo(): void
+    {
+        $em = $this->makeEm([
+            [],
+            [],
+            [[
+                'published' => '{"label": "A", "styling": {"backgroundImage": "/uploads/col.png"}}',
+                'draft' => ['styling' => ['backgroundImage' => '/uploads/col-draft.png']],
+            ]],
+        ]);
+
+        $paths = iterator_to_array(
+            (new ContentAreaAssetReferenceProvider($em, $this->makeCollector()))->referencedAssetPaths(),
+            false,
+        );
+
+        $this->assertSame(['/uploads/col.png', '/uploads/col-draft.png'], $paths);
+    }
+
     public function testEmptyAndNullSlotsAreSkipped(): void
     {
         $em = $this->makeEm([
             [['published' => null, 'draft' => []], ['published' => [], 'draft' => null]],
+            [],
             [],
         ]);
 
@@ -192,7 +217,7 @@ final class ReferenceProviderTest extends TestCase
             false,
         );
 
-        $this->assertCount(2, $seen);
+        $this->assertCount(3, $seen);
         foreach ($seen as $dql) {
             $this->assertStringNotContainsStringIgnoringCase(' WHERE ', $dql, $dql);
             $this->assertStringNotContainsStringIgnoringCase('deleted', $dql, $dql);

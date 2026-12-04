@@ -97,7 +97,7 @@ final class DemoAiProvider implements AiProviderInterface
             $this->hero($subject, $types, $layouts),
             $this->features($types, $layouts),
             $this->faq($types),
-            $this->closing($subject, $types),
+            $this->closing($subject, $types, $request->schema->schema, $request->schema->palette),
         ];
 
         return ['sections' => \array_slice(array_values(array_filter($sections)), 0, $request->maxSections)];
@@ -163,16 +163,44 @@ final class DemoAiProvider implements AiProviderInterface
     }
 
     /**
-     * @param list<string> $types
+     * Two columns when the schema lets a column be styled: the pitch on a
+     * light, rounded panel, the button beside it, centred.
+     *
+     * @param list<string>               $types
+     * @param array<string, mixed>       $schema
+     * @param list<array<string, mixed>> $palette
      *
      * @return array<string, mixed>
      */
-    private function closing(string $subject, array $types): array
+    private function closing(string $subject, array $types, array $schema, array $palette): array
     {
-        return self::section('full', [], [[
-            self::block($types, 'title', ['text' => 'Ready? ' . $subject, 'size' => 'h2', 'tag' => 'h2']),
-            self::block($types, 'button', ['text' => 'Buy now', 'url' => '/buy', 'variant' => 'primary', 'size' => 'lg']),
-        ]]);
+        $title = self::block($types, 'title', ['text' => 'Ready? ' . $subject, 'size' => 'h2', 'tag' => 'h2']);
+        $button = self::block($types, 'button', ['text' => 'Buy now', 'url' => '/buy', 'variant' => 'primary', 'size' => 'lg']);
+        if (!isset($schema['$defs']['columnStyling'])) {
+            return self::section('full', [], [[$title, $button]]);
+        }
+
+        $light = '#f1f5f9';
+        foreach ($palette as $color) {
+            if (($color['tone'] ?? null) === 'light' && preg_match('/^#[0-9a-f]{6}$/i', (string) ($color['color'] ?? '')) === 1) {
+                $light = $color['color'];
+                break;
+            }
+        }
+        $pad = static fn (int $px): array => ['top' => $px, 'right' => $px, 'bottom' => $px, 'left' => $px, 'linked' => true];
+
+        $section = self::section('full', [], [[$title], [$button]]);
+        $section['layout'] = 'two_cols';
+        $section['columns'][0]['preset'] = 'col-8';
+        $section['columns'][0]['settings'] = ['styling' => [
+            'padding' => ['desktop' => $pad(40), 'mobile' => $pad(24)],
+            'backgroundColor' => $light,
+            'borderRadius' => ['desktop' => $pad(16), 'mobile' => $pad(12)],
+        ]];
+        $section['columns'][1]['preset'] = 'col-4';
+        $section['columns'][1]['settings'] = ['styling' => ['verticalAlign' => 'center']];
+
+        return $section;
     }
 
     /**

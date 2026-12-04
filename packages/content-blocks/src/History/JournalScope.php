@@ -23,6 +23,7 @@ final class JournalScope
         private readonly bool $order = false,
         /** @var list<Section> */
         private readonly array $withSettings = [],
+        private readonly bool $withColumns = false,
     ) {
     }
 
@@ -59,11 +60,23 @@ final class JournalScope
         return new self($section);
     }
 
+    /** A section's settings and those of its columns, saved together. */
+    public static function sectionAndColumns(Section $section): self
+    {
+        return new self($section, false, [], true);
+    }
+
     public function capture(ContentArea $area): AreaStateSnapshot
     {
         return match (true) {
             $this->target instanceof Block => AreaStateSnapshot::blockData($this->target),
             $this->target instanceof Column => AreaStateSnapshot::columnSettings($this->target),
+            $this->target instanceof Section && $this->withColumns => array_reduce(
+                $this->target->getColumns()->toArray(),
+                static fn (AreaStateSnapshot $snapshot, Column $c): AreaStateSnapshot => $snapshot
+                    ->with(AreaStateSnapshot::columnSettings($c)),
+                AreaStateSnapshot::sectionSettings($this->target),
+            ),
             $this->target instanceof Section => AreaStateSnapshot::sectionSettings($this->target),
             $this->order => AreaStateSnapshot::viewportOrder($area),
             $this->withSettings !== [] => array_reduce(

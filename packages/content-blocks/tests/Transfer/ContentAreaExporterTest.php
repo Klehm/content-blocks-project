@@ -141,6 +141,24 @@ final class ContentAreaExporterTest extends TestCase
         $this->assertSame('alive', $blocks[0]['data']['content']);
     }
 
+    /** A column's background image travels like a section's. */
+    public function testAColumnsBackgroundImageIsExportedAsAnAsset(): void
+    {
+        $binary = 'column-bytes';
+        $hash = hash('sha256', $binary);
+        $area = $this->makeArea();
+        $column = $this->makeColumn($this->makeSection($area));
+        $column->setDraftSettings(['label' => 'A', 'styling' => ['backgroundImage' => '/uploads/col.png']]);
+
+        $payload = (new ContentAreaExporter($this->makeResolver(['/uploads/col.png' => $binary])))->export($area);
+
+        $this->assertSame(
+            ['label' => 'A', 'styling' => ['backgroundImage' => 'asset://' . $hash]],
+            $payload['contentArea']['sections'][0]['columns'][0]['settings'],
+        );
+        $this->assertCount(1, $payload['assets']);
+    }
+
     public function testExportListsAssetsOnceByHashWithoutTheirBytes(): void
     {
         $binary = 'fake-image-bytes';

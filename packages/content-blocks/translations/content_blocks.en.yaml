@@ -22,6 +22,8 @@ cb:
             cards: "Cards"
         accordion:
             untitled: "Panel %n%"
+        column_styles:
+            untitled: "Column %n%"
         columns:
             title: "Columns"
             add: "Add a column"
@@ -81,6 +83,7 @@ cb:
             tab.structure: "Structure"
             panel.layout: "Layout"
             tab.styling: "Styling"
+            tab.column_styles: "Columns style"
             panel.width: "Width"
             panel.tab: "Tab"
             tab: "Show as a tab"
@@ -125,6 +128,7 @@ cb:
             layout: "Size and alignment"
         overlay_color: "Veil color"
         overlay_opacity: "Veil opacity"
+        border_radius: "Rounded corners (px)"
         palette:
             none: "— None —"
             custom: "Custom…"
@@ -133,6 +137,11 @@ cb:
         vertical_align: "Vertical align"
         horizontal_align: "Horizontal align"
         link_sides: "Link all 4 sides"
+        link_corners: "Link all 4 corners"
+        corner.top_left: "Top left"
+        corner.top_right: "Top right"
+        corner.bottom_right: "Bottom right"
+        corner.bottom_left: "Bottom left"
         side.top: "Top"
         side.right: "Right"
         side.bottom: "Bottom"

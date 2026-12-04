@@ -24,7 +24,9 @@ Keys a type declares in `getDefaultData()` without a field are added, typed from
 
 The document has a vocabulary (`layouts`, `palette`, `sectionStyles`, `blocks`, `examples`) and a pure JSON Schema (`schema`). Keeping them apart keeps the JSON Schema free of non-standard keywords: providers' structured-output modes reject keywords they do not know, and the vocabulary is prose a model reads, not constraints it is held to.
 
-Shared subtrees are written once under `$defs` (`blockStyling`, `sectionSettings`), so the 19 kit blocks do not each repeat 2 KB of spacing fields. The block union is a `oneOf` on `type` (`const`), one `$defs` entry per type.
+Shared subtrees are written once under `$defs` (`blockStyling`, `sectionSettings`, `columnStyling`), so the 19 kit blocks do not each repeat 2 KB of spacing fields, nor the columns of a section their styling.
+
+`columnStyling` is mapped from a `StylingType` built with `ColumnStylesType::STYLING_OPTIONS` and pruned by `ColumnStylesType::keepColumnFields()`, the same two steps as the sidebar tab. Without the pruning, a host extension sniffing `include_background_image` (the sandbox's ornaments) would add fields that `ColumnSettings::sanitize()` drops on the way in: the schema would offer what is silently lost. `sanitize()` accepts a whole float (`40.0`) as an integer, since that is how some JSON writers say 40. The block union is a `oneOf` on `type` (`const`), one `$defs` entry per type.
 
 ## Examples from the section library
 

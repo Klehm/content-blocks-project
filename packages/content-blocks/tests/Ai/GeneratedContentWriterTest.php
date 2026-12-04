@@ -112,6 +112,28 @@ final class GeneratedContentWriterTest extends TestCase
         $this->assertSame(['widthMode' => 'centered'], $result->sections[0]->getDraftSettings());
     }
 
+    public function testAColumnKeepsItsStylingAndNothingElse(): void
+    {
+        $section = self::section([['type' => 'gen', 'data' => []]]);
+        $section['columns'][0]['settings'] = ['label' => 'Pitch', 'injected' => 'x', 'styling' => [
+            'padding' => ['desktop' => ['top' => 40, 'left' => 40.0]],
+            'backgroundColor' => '#f1f5f9',
+            'borderRadius' => 16.0,
+            'onclick' => 'x()',
+        ]];
+
+        $result = $this->writer()->write(new ContentArea(), ['sections' => [$section]]);
+
+        $column = $result->sections[0]->getColumns()->first();
+        $this->assertInstanceOf(Column::class, $column);
+        $this->assertSame(['label' => 'Pitch', 'styling' => [
+            'padding' => ['desktop' => ['top' => 40, 'left' => 40]],
+            'backgroundColor' => '#f1f5f9',
+            'borderRadius' => ['desktop' => ['top' => 16, 'right' => 16, 'bottom' => 16, 'left' => 16, 'linked' => true]],
+        ]], $column->getDraftSettings());
+        $this->assertNull($column->getPublishedSettings(), 'a draft, not the live page');
+    }
+
     public function testAMissingFormatIsSuppliedAndAnUnknownLayoutFallsBack(): void
     {
         $result = $this->writer()->write(new ContentArea(), ['sections' => [[

@@ -142,3 +142,60 @@
         margin-left:   var(--cb-b-mar-m-l, var(--cb-b-mar-t-l, var(--cb-b-mar-d-l, 0)));
     }
 }
+
+/* ---- Column-side styling (StylingColumnDecorator) ----
+   Vars on .cb-col, box on its inner: padding on the column would widen it.
+   @see docs/internals/rendering.md#column-styling */
+
+.cb-col--styled > .cb-col__inner {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: var(--cb-c-valign, flex-start);
+    padding-top: var(--cb-c-pad-d-t, 0);
+    padding-right: var(--cb-c-pad-d-r, 0);
+    padding-bottom: var(--cb-c-pad-d-b, 0);
+    padding-left: var(--cb-c-pad-d-l, 0);
+    background-color: var(--cb-c-bg, transparent);
+    border-radius: var(--cb-c-radius, 0);
+}
+
+.cb-col--bg-image > .cb-col__inner {
+    position: relative;
+    isolation: isolate;
+    background-image: var(--cb-c-bg-img);
+    background-size: var(--cb-c-bg-size, cover);
+    background-position: var(--cb-c-bg-pos, center);
+    background-repeat: no-repeat;
+}
+.cb-col--bg-image > .cb-col__inner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: var(--cb-c-overlay-color, #000);
+    opacity: var(--cb-c-overlay, 0);
+    pointer-events: none;
+}
+
+@media (max-width: 991px) {
+    .cb-col--styled > .cb-col__inner {
+        padding-top: var(--cb-c-pad-t-t, var(--cb-c-pad-d-t, 0));
+        padding-right: var(--cb-c-pad-t-r, var(--cb-c-pad-d-r, 0));
+        padding-bottom: var(--cb-c-pad-t-b, var(--cb-c-pad-d-b, 0));
+        padding-left: var(--cb-c-pad-t-l, var(--cb-c-pad-d-l, 0));
+        border-radius: var(--cb-c-radius-t, var(--cb-c-radius, 0));
+    }
+}
+
+@media (max-width: 575px) {
+    .cb-col--styled > .cb-col__inner {
+        padding-top:    var(--cb-c-pad-m-t, var(--cb-c-pad-t-t, var(--cb-c-pad-d-t, 0)));
+        padding-right:  var(--cb-c-pad-m-r, var(--cb-c-pad-t-r, var(--cb-c-pad-d-r, 0)));
+        padding-bottom: var(--cb-c-pad-m-b, var(--cb-c-pad-t-b, var(--cb-c-pad-d-b, 0)));
+        padding-left:   var(--cb-c-pad-m-l, var(--cb-c-pad-t-l, var(--cb-c-pad-d-l, 0)));
+        border-radius: var(--cb-c-radius-m, var(--cb-c-radius-t, var(--cb-c-radius, 0)));
+    }
+}

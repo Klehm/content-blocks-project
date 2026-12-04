@@ -42,6 +42,8 @@ No model and no vendor SDK ship with the package: the schema is what you hand to
 
 The JSON Schema of each block's `data` is **derived from the block's own form**, the same form that validates the data when an editor saves it. Field types, the values a choice offers, `Length`, `Count` and `Range` limits, collections and their entries, labels and help texts all come from there. A host's block form extensions and the block styling fields come along. When you change a form, the schema changes with it.
 
+Section settings come from the section form, and a column's `settings.styling` from the fields of the sidebar's *Columns style* tab ([styling a column](./styling.md#styling-a-column)). A column keeps only the core styling keys, so a host's `StylingType` extension shows up in the section's styling, never in a column's. Column styling is left out of the schema wherever the tab is hidden: `styling.section: false`, `structure.columns: false`, or `sections: hidden`.
+
 The schema still guides the model; it does not vouch for what comes back. Generated content goes back in through the paste path, which replays each block through its form: an undeclared key is dropped, and a refused value falls back to the type's default. From the builder that is the **Generate** button; from a pipeline it is `content-blocks:ai:apply`. See [AI actions](./ai.md).
 
 ## Block purposes

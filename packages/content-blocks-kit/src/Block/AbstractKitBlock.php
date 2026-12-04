@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace ContentBlocks\Kit\Block;
 
 use ContentBlocks\BlockType\AbstractBlockType;
+use ContentBlocks\Form\Type\Styling\BoxSpacingType;
+use ContentBlocks\Kit\Style\CornerRadius;
+use Symfony\Component\Form\CallbackTransformer;
+use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -296,5 +300,25 @@ abstract class AbstractKitBlock extends AbstractBlockType
             'choices' => $choices,
             'defaults' => $this->getDefaultData(),
         ];
+    }
+
+    /**
+     * Options of a radius field: corner labels once the core has them (its
+     * `corners` option arrived after the kit's floor).
+     *
+     * @return array<string, bool>
+     */
+    protected static function radiusOptions(): array
+    {
+        return \defined(BoxSpacingType::class . '::MAX_RADIUS') ? ['corners' => true] : [];
+    }
+
+    /** A radius stored before it had viewports opens as the desktop one. */
+    protected static function readOlderRadius(FormBuilderInterface $radius): void
+    {
+        $radius->addModelTransformer(new CallbackTransformer(
+            CornerRadius::responsive(...),
+            static fn (mixed $value): mixed => $value,
+        ));
     }
 }

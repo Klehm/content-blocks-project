@@ -70,9 +70,16 @@ export default class extends Controller {
     }
 
     _fieldValue(field) {
-        const controls = this.element.querySelectorAll(
+        const all = Array.from(this.element.querySelectorAll(
             `[name$="[${field}]"], [name="${field}"]`,
-        );
+        ));
+        // A nested scope's controls are its own (one per column style
+        // panel); they only answer when this scope has none of that name.
+        const own = all.filter((c) => {
+            const scope = c.closest('[data-controller~="cb-condition"]');
+            return !(scope && scope !== this.element && this.element.contains(scope));
+        });
+        const controls = own.length > 0 ? own : all;
         if (controls.length === 0) return undefined;
 
         const first = controls[0];

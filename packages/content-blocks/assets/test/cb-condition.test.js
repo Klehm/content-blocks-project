@@ -200,6 +200,31 @@ describe('cb-condition', () => {
         expect(element.querySelector('#inner').hidden).toBe(false);
     });
 
+    it('reads its own control before a nested scope\'s of the same name', () => {
+        // Section sidebar: each column style panel is a nested scope with its
+        // own backgroundImage, rendered before the section's own.
+        const { element } = setup(`
+            <div data-controller="cb-condition">
+                <input name="s[columnStyles][c1][backgroundImage]" value="/uploads/a.jpg">
+            </div>
+            <input name="s[styling][backgroundImage]" value="">
+            <div id="veil" data-cb-condition="backgroundImage"></div>
+        `);
+
+        expect(element.querySelector('#veil').hidden).toBe(true);
+    });
+
+    it('still reads a nested control when it has none of that name', () => {
+        const { element } = setup(`
+            <div data-controller="cb-condition">
+                <select name="settings[bg][palette]"><option value="custom" selected></option></select>
+            </div>
+            <div id="outer" data-cb-condition="palette:custom"></div>
+        `);
+
+        expect(element.querySelector('#outer').hidden).toBe(false);
+    });
+
     it('scopes lookups to the controller element', () => {
         // Two sibling scopes each holding a `palette` sub-field: the
         // controller attached to scope A must not read scope B's select.

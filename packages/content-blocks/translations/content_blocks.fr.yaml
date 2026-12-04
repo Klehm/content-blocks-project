@@ -22,6 +22,8 @@ cb:
             cards: "Cartes"
         accordion:
             untitled: "Panneau %n%"
+        column_styles:
+            untitled: "Colonne %n%"
         columns:
             title: "Colonnes"
             add: "Ajouter une colonne"
@@ -81,6 +83,7 @@ cb:
             tab.structure: "Structure"
             panel.layout: "Disposition"
             tab.styling: "Style"
+            tab.column_styles: "Style des colonnes"
             panel.width: "Largeur"
             panel.tab: "Onglet"
             tab: "Afficher comme un onglet"
@@ -125,6 +128,7 @@ cb:
             layout: "Dimensions et alignement"
         overlay_color: "Couleur du voile"
         overlay_opacity: "Opacité du voile"
+        border_radius: "Coins arrondis (px)"
         palette:
             none: "— Aucune —"
             custom: "Personnalisé…"
@@ -133,6 +137,11 @@ cb:
         vertical_align: "Alignement vertical"
         horizontal_align: "Alignement horizontal"
         link_sides: "Lier les 4 côtés"
+        link_corners: "Lier les 4 coins"
+        corner.top_left: "Haut gauche"
+        corner.top_right: "Haut droit"
+        corner.bottom_right: "Bas droit"
+        corner.bottom_left: "Bas gauche"
         side.top: "Haut"
         side.right: "Droite"
         side.bottom: "Bas"

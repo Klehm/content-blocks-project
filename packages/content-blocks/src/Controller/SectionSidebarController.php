@@ -13,6 +13,7 @@ use ContentBlocks\Entity\Section;
 use ContentBlocks\Event\AfterSectionSaveEvent;
 use ContentBlocks\Event\BeforeSectionSaveEvent;
 use ContentBlocks\Form\Type\SectionSettingsType;
+use ContentBlocks\Form\Type\Styling\ColumnStylesType;
 use ContentBlocks\History\ActionJournal;
 use ContentBlocks\History\JournalScope;
 use ContentBlocks\Rendering\BlockRendererInterface;
@@ -115,6 +116,8 @@ final class SectionSidebarController
                 'id' => $column->getId(),
                 'label' => ColumnSettings::label($column->getEffectiveSettings(preferDraft: true)),
             ];
+            $initial[SectionSettingsType::COLUMN_STYLES][ColumnStylesType::PREFIX . $column->getId()]
+                = ColumnSettings::styling($column->getEffectiveSettings(preferDraft: true));
         }
         $columnCount = \count($columns);
 
@@ -125,6 +128,7 @@ final class SectionSidebarController
             'include_styling' => $this->sectionStyling,
             'include_layout' => $structure->canEditColumns(),
             'tab_group' => $this->tabGroup($section),
+            'column_styles' => $this->sectionStyling ? $columns : [],
         ]);
 
         if ($request->isMethod('POST')) {
@@ -136,6 +140,8 @@ final class SectionSidebarController
             if ($form->isSubmitted() && $form->isValid()) {
                 /** @var array<string, mixed> $data */
                 $data = $form->getData() ?? [];
+                $columnStyles = $this->columnStyles($live, $data[SectionSettingsType::COLUMN_STYLES] ?? null);
+                unset($data[SectionSettingsType::COLUMN_STYLES]);
                 $data['columnWidths'] = $this->sanitizeColumnWidths($data['columnWidths'] ?? null, $columnCount);
                 // Off drops the subtree, so a later preset change never fights
                 // values persisted while the fields were hidden.
@@ -163,9 +169,14 @@ final class SectionSidebarController
                 $this->journal->record(
                     $area,
                     'section.settings',
-                    JournalScope::sectionSettings($section),
-                    function () use ($section, $settings): void {
+                    $columnStyles === []
+                        ? JournalScope::sectionSettings($section)
+                        : JournalScope::sectionAndColumns($section),
+                    function () use ($section, $settings, $columnStyles): void {
                         $section->setDraftSettings($settings);
+                        foreach ($columnStyles as [$column, $columnSettings]) {
+                            $column->setDraftSettings($columnSettings);
+                        }
                         $this->em->flush();
                     },
                     'section.settings:' . $id,
@@ -294,6 +305,37 @@ final class SectionSidebarController
         }
 
         return implode(',', $clean);
+    }
+
+    /**
+     * The columns whose settings this save changes, with their new settings.
+     * Unchanged ones are left alone, so they do not turn unpublished.
+     *
+     * @param list<Column> $live
+     *
+     * @return list<array{Column, array<string, mixed>}>
+     */
+    private function columnStyles(array $live, mixed $submitted): array
+    {
+        if (!\is_array($submitted)) {
+            return [];
+        }
+        $out = [];
+        foreach ($live as $column) {
+            $styling = $submitted[ColumnStylesType::PREFIX . $column->getId()] ?? null;
+            if (!\is_array($styling)) {
+                continue;
+            }
+            $current = $column->getEffectiveSettings(preferDraft: true);
+            $next = ColumnSettings::sanitize(
+                [ColumnSettings::STYLING => $this->normalize($styling)] + $current,
+            );
+            if ($next != ColumnSettings::sanitize($current)) {
+                $out[] = [$column, $next];
+            }
+        }
+
+        return $out;
     }
 
     /**
