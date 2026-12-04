@@ -66,6 +66,20 @@ final class KitJsonNormalizerTest extends TestCase
         $this->assertSame('/u/a.png?w=300&h=200', $custom['src']);
     }
 
+    public function testARadiusComesPerViewportWhateverItsAge(): void
+    {
+        $older = ['top' => 8, 'right' => 8, 'bottom' => 8, 'left' => 8, 'linked' => true];
+
+        $this->assertSame(
+            ['desktop' => $older],
+            $this->normalize('image', ['src' => '/u/a.png', 'borderRadius' => $older])['borderRadius'],
+        );
+        $this->assertSame(
+            ['mobile' => ['top' => 0]],
+            $this->normalize('gallery', ['items' => [], 'borderRadius' => ['mobile' => ['top' => 0]]])['borderRadius'],
+        );
+    }
+
     public function testCollectionImagesAndPosterAreResolved(): void
     {
         $gallery = $this->normalize('gallery', ['items' => [['src' => '/g.png'], ['src' => '']]]);

@@ -8,7 +8,7 @@ use ContentBlocks\BlockType\AsContentBlock;
 use ContentBlocks\BlockType\BlockPreviewHint;
 use ContentBlocks\BlockType\BlockPreviewHintInterface;
 use ContentBlocks\BlockType\BlockPurposeInterface;
-use ContentBlocks\Form\Type\Styling\BoxSpacingType;
+use ContentBlocks\Form\Type\Styling\ResponsiveBoxSpacingType;
 use ContentBlocks\Kit\Form\Type\GalleryItemType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -73,11 +73,11 @@ class GalleryBlock extends AbstractKitBlock implements BlockPreviewHintInterface
                 'choices' => $this->choices('fit'),
                 'constraints' => [$this->choiceConstraint('fit')],
             ])
-            ->add('borderRadius', BoxSpacingType::class, [
+            ->add('borderRadius', ResponsiveBoxSpacingType::class, [
                 'label' => 'cb_kit.block.image.field.border_radius',
                 'translation_domain' => 'content_blocks_kit',
                 'required' => false,
-            ])
+            ] + self::radiusOptions())
             ->add('items', LiveCollectionType::class, [
                 'cb_open_entries' => 'none',
                 'label' => 'cb_kit.block.gallery.field.items',
@@ -97,6 +97,7 @@ class GalleryBlock extends AbstractKitBlock implements BlockPreviewHintInterface
                 ],
                 'constraints' => [new Assert\Count(min: 1, max: 60)],
             ]);
+        self::readOlderRadius($builder->get('borderRadius'));
     }
 
     protected function choiceFields(): array
@@ -127,7 +128,7 @@ class GalleryBlock extends AbstractKitBlock implements BlockPreviewHintInterface
             'layout' => 'grid',
             'columns' => 3,
             'fit' => 'cover',
-            'borderRadius' => ['linked' => true],
+            'borderRadius' => ['desktop' => ['linked' => true]],
             'items' => [
                 ['src' => '', 'alt' => '', 'caption' => '', 'url' => '', 'newTab' => false],
             ],

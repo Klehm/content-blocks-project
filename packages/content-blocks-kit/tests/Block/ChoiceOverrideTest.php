@@ -9,6 +9,7 @@ use ContentBlocks\Kit\Block\AlertBlock;
 use ContentBlocks\Kit\Block\ButtonBlock;
 use ContentBlocks\Kit\RichText\RichTextSanitizerFactory;
 use ContentBlocks\Kit\Twig\ChoiceTokenExtension;
+use ContentBlocks\Kit\Twig\RadiusExtension;
 use ContentBlocks\Kit\Twig\SafeContentExtension;
 use ContentBlocks\Twig\ColorToneExtension;
 use PHPUnit\Framework\TestCase;
@@ -226,6 +227,7 @@ final class ChoiceOverrideTest extends TestCase
 
         $env = new Environment($loader, ['strict_variables' => false]);
         $env->addExtension(new ChoiceTokenExtension());
+        $env->addExtension(new RadiusExtension());
         $env->addExtension(new \ContentBlocks\Twig\LanguageExtension());
         $env->addExtension(new SafeContentExtension(RichTextSanitizerFactory::create()));
         $env->addExtension(new ColorToneExtension());

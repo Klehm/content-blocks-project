@@ -49,7 +49,7 @@ Initial values for a new block. Override per host with `defaults:`.
 | `url` | `''` |
 | `newTab` | `false` |
 | `caption` | `''` |
-| `borderRadius` | `{"linked":true}` |
+| `borderRadius` | `{"desktop":{"linked":true}}` |
 
 #### Example
 

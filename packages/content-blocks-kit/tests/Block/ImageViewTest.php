@@ -9,6 +9,7 @@ use ContentBlocks\Image\PassthroughImageUrlResolver;
 use ContentBlocks\Image\ResolvedImage;
 use ContentBlocks\Kit\RichText\RichTextSanitizerFactory;
 use ContentBlocks\Kit\Twig\ChoiceTokenExtension;
+use ContentBlocks\Kit\Twig\RadiusExtension;
 use ContentBlocks\Kit\Twig\SafeContentExtension;
 use ContentBlocks\Twig\ColorToneExtension;
 use ContentBlocks\Twig\ImageExtension;
@@ -275,6 +276,36 @@ final class ImageViewTest extends TestCase
         $this->assertStringContainsString('alt="Shop front"', $html);
     }
 
+    public function testARadiusStoredBeforeViewportsRendersAsItDid(): void
+    {
+        $html = $this->render(['size' => 'full', 'borderRadius' => ['top' => 18, 'right' => 18, 'bottom' => 18, 'left' => 18]]);
+
+        $this->assertStringContainsString('style="border-radius:18px 18px 18px 18px;"', $html);
+        $this->assertStringNotContainsString('vp-radius', $html);
+    }
+
+    public function testADesktopOnlyRadiusStaysAPlainProperty(): void
+    {
+        $html = $this->render(['size' => 'full', 'borderRadius' => ['desktop' => ['top' => 18]]]);
+
+        $this->assertStringContainsString('style="border-radius:18px 0px 0px 0px;"', $html);
+    }
+
+    public function testARadiusPerViewportGoesThroughVariables(): void
+    {
+        $html = $this->render(['size' => 'full', 'borderRadius' => [
+            'desktop' => ['top' => 18, 'right' => 18, 'bottom' => 18, 'left' => 18],
+            'mobile' => ['top' => 0, 'right' => 0, 'bottom' => 0, 'left' => 0],
+        ]]);
+
+        $this->assertStringContainsString('cb-kit-image__img--vp-radius', $html);
+        $this->assertStringContainsString(
+            '--cb-kit-img-r:18px 18px 18px 18px;--cb-kit-img-r-m:0px 0px 0px 0px;',
+            $html,
+        );
+        $this->assertStringNotContainsString('border-radius:', $html);
+    }
+
     private function srcsetOnlyResolver(): ImageUrlResolverInterface
     {
         return new class () implements ImageUrlResolverInterface {
@@ -302,6 +333,7 @@ final class ImageViewTest extends TestCase
         // Kit views pass choice values through cb_kit_token() instead of
         // re-listing them inline; see ChoiceTokenExtension.
         $env->addExtension(new ChoiceTokenExtension());
+        $env->addExtension(new RadiusExtension());
         $env->addExtension(new \ContentBlocks\Twig\LanguageExtension());
         $env->addExtension(new SafeContentExtension(RichTextSanitizerFactory::create()));
         $env->addExtension(new ColorToneExtension());

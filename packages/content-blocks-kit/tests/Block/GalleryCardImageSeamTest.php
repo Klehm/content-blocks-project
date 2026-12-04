@@ -9,6 +9,7 @@ use ContentBlocks\Image\PassthroughImageUrlResolver;
 use ContentBlocks\Image\ResolvedImage;
 use ContentBlocks\Kit\RichText\RichTextSanitizerFactory;
 use ContentBlocks\Kit\Twig\ChoiceTokenExtension;
+use ContentBlocks\Kit\Twig\RadiusExtension;
 use ContentBlocks\Kit\Twig\SafeContentExtension;
 use ContentBlocks\Twig\ColorToneExtension;
 use ContentBlocks\Twig\ImageExtension;
@@ -41,6 +42,19 @@ final class GalleryCardImageSeamTest extends TestCase
         $this->assertStringContainsString('src="/a.jpg?cdn"', $html);
         $this->assertStringContainsString('srcset="/a.jpg 800w"', $html);
         $this->assertStringContainsString('sizes="60vw"', $html);
+    }
+
+    public function testTheGalleryRadiusIsAVariablePerViewport(): void
+    {
+        $html = $this->render('gallery', [
+            'items' => [['src' => '/a.jpg']],
+            'borderRadius' => ['desktop' => ['top' => 12, 'right' => 12, 'bottom' => 12, 'left' => 12], 'tablet' => ['top' => 4]],
+        ]);
+
+        $this->assertStringContainsString(
+            '--cb-kit-radius:12px 12px 12px 12px;--cb-kit-radius-t:4px 12px 12px 12px;',
+            $html,
+        );
     }
 
     public function testCardMediaGoesThroughTheResolver(): void
@@ -99,6 +113,7 @@ final class GalleryCardImageSeamTest extends TestCase
         // Kit views pass choice values through cb_kit_token() instead of
         // re-listing them inline; see ChoiceTokenExtension.
         $env->addExtension(new ChoiceTokenExtension());
+        $env->addExtension(new RadiusExtension());
         $env->addExtension(new \ContentBlocks\Twig\LanguageExtension());
         $env->addExtension(new \Symfony\Bridge\Twig\Extension\TranslationExtension(new class () implements \Symfony\Contracts\Translation\TranslatorInterface {
             use \Symfony\Contracts\Translation\TranslatorTrait;

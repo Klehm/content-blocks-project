@@ -10,10 +10,8 @@
        can arrive from an import that never met this block's validator. #}
     {% set columns = data.columns|default(3)|abs %}
     {% set fit = cb_kit_token(data.fit|default('cover'), 'cover') %}
-    {% set br = data.borderRadius|default({}) %}
-    {% set has_radius = (br.top ?? null) is not null or (br.right ?? null) is not null or (br.bottom ?? null) is not null or (br.left ?? null) is not null %}
     {% set vars = '--cb-kit-cols:' ~ columns ~ ';--cb-kit-fit:' ~ fit ~ ';'
-        ~ (has_radius ? '--cb-kit-radius:' ~ (br.top ?? 0) ~ 'px ' ~ (br.right ?? 0) ~ 'px ' ~ (br.bottom ?? 0) ~ 'px ' ~ (br.left ?? 0) ~ 'px;' : '') %}
+        ~ (cb_kit_radius(data.borderRadius ?? null)|map((v, k) => '--cb-kit-radius' ~ k ~ ':' ~ v ~ ';')|join) %}
 
     {% if layout == 'slider' %}
         <div class="cb-kit-gallery cb-kit-gallery--slider" style="{{ vars }}" data-controller="cb-gallery">

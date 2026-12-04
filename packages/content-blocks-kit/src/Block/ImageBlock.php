@@ -9,7 +9,7 @@ use ContentBlocks\BlockType\BlockPreviewHint;
 use ContentBlocks\BlockType\BlockPreviewHintInterface;
 use ContentBlocks\BlockType\BlockPurposeInterface;
 use ContentBlocks\Form\Type\ImageUploadType;
-use ContentBlocks\Form\Type\Styling\BoxSpacingType;
+use ContentBlocks\Form\Type\Styling\ResponsiveBoxSpacingType;
 use ContentBlocks\Kit\Security\SafeLinkConstraint;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -153,11 +153,12 @@ class ImageBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
                 'required' => false,
                 'constraints' => [new Assert\Length(max: 255)],
             ])
-            ->add('borderRadius', BoxSpacingType::class, [
+            ->add('borderRadius', ResponsiveBoxSpacingType::class, [
                 'label' => 'cb_kit.block.image.field.border_radius',
                 'translation_domain' => 'content_blocks_kit',
                 'required' => false,
-            ]);
+            ] + self::radiusOptions());
+        self::readOlderRadius($builder->get('borderRadius'));
     }
 
     protected function choiceFields(): array
@@ -203,7 +204,7 @@ class ImageBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
             'url' => '',
             'newTab' => false,
             'caption' => '',
-            'borderRadius' => ['linked' => true],
+            'borderRadius' => ['desktop' => ['linked' => true]],
         ];
     }
 
