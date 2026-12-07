@@ -1465,10 +1465,10 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks-kit",
-                "reference": "b19e947c2e28466668ff623fa45fb4c9d505d948"
+                "reference": "949ff5084e86bd496eb0f0b6d66f642352ab5835"
             },
             "require": {
-                "klehm/content-blocks": "^1.5",
+                "klehm/content-blocks": "^1.6",
                 "php": ">=8.2",
                 "symfony/console": "^6.4 || ^7.0 || ^8.0",
                 "symfony/form": "^6.4 || ^7.0 || ^8.0",

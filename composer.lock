@@ -1120,10 +1120,10 @@
             "dist": {
                 "type": "path",
                 "url": "packages/content-blocks-kit",
-                "reference": "b19e947c2e28466668ff623fa45fb4c9d505d948"
+                "reference": "949ff5084e86bd496eb0f0b6d66f642352ab5835"
             },
             "require": {
-                "klehm/content-blocks": "^1.5",
+                "klehm/content-blocks": "^1.6",
                 "php": ">=8.2",
                 "symfony/console": "^6.4 || ^7.0 || ^8.0",
                 "symfony/form": "^6.4 || ^7.0 || ^8.0",
@@ -1195,13 +1195,13 @@
             "dist": {
                 "type": "path",
                 "url": "packages/content-blocks-media",
-                "reference": "d277689cc1903c731eb1dd0de7a6783f272ce282"
+                "reference": "2b0581935c963e4c15029dc69ca4f66ff9310cc8"
             },
             "require": {
                 "doctrine/dbal": "^3.6 || ^4.0",
                 "doctrine/doctrine-bundle": "^2.10 || ^3.0",
                 "doctrine/orm": "^2.15 || ^3.0",
-                "klehm/content-blocks": "^1.5",
+                "klehm/content-blocks": "^1.6",
                 "php": ">=8.2",
                 "psr/log": "^2.0 || ^3.0",
                 "symfony/config": "^6.4 || ^7.0 || ^8.0",

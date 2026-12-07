@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7b5bdb0e14e3f7da7eec07e7d36ea513",
+    "content-hash": "8b5a71c11ce9b76073fa96dde6b2c591",
     "packages": [
         {
             "name": "doctrine/collections",
@@ -941,7 +941,7 @@
             "dist": {
                 "type": "path",
                 "url": "../content-blocks",
-                "reference": "a2de9504cdbf1e85248fd98168793221f96fc06a"
+                "reference": "5ffa00e9b4d17ae293068d076a00d2bce2246cb4"
             },
             "require": {
                 "doctrine/collections": "^1.8 || ^2.0 || ^3.0",
@@ -985,8 +985,8 @@
                     "bundle": "ContentBlocks\\ContentBlocksBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.5.x-dev",
-                    "dev-main": "1.5.x-dev"
+                    "dev-master": "1.6.x-dev",
+                    "dev-main": "1.6.x-dev"
                 }
             },
             "autoload": {
@@ -7816,5 +7816,5 @@
         "php": ">=8.2"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }

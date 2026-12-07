@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-07
+
+Rounded corners and image heights per viewport, links opening in a new tab,
+and the kit blocks in the headless render and the content schema. No
+migration.
+
+Requires `klehm/content-blocks` ^1.6: every block implements
+`BlockPurposeInterface`, new in the core.
+
 ### Added
 
 - **Rounded corners per viewport** on the image and the gallery: the field has

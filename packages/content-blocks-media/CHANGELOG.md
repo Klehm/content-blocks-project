@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-07
+
+First release, numbered with the other packages, which are tagged together.
+
+Requires `klehm/content-blocks` ^1.6 (`MediaLibraryInterface` is new in the
+core). **Needs a migration**: the tables `cb_media` and `cb_media_folder`
+(`Version20261020120000` in the sandbox), see the
+[guide](../../docs/guide/media-library.md#installing-the-library).
+
 ### Added
 
 - **The media library.** A `cb_media` row per stored file (path, kind, title,
@@ -50,6 +59,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   empty alt field.
 - `content_blocks_media.kinds` (`[image, video]` by default) picks the fields
   that offer *Browse library*.
-
-Requires `klehm/content-blocks` ^1.6 (`MediaLibraryInterface` is new in the
-core). Needs a migration: see the guide.
