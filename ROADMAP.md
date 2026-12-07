@@ -23,68 +23,19 @@ Not ranked yet:
 
 ---
 
-## Media library — pick a file already uploaded 🅿️
-
-**The problem.** `ImageUploadType` only knows "upload a new file" or "paste a path". Reusing a logo or a product photo means uploading it again, so the same bytes are stored once per use, and nothing helps an editor find what is already there.
-
-**What exists.** `AssetInventoryInterface::listAssets()` already enumerates stored files (the GC uses it). `AssetReferenceCollector` already knows which blocks reference a file. Both are a start, but a list of paths is not a library: a library needs metadata (alt text, title, dimensions, upload date), search, and probably folders or tags. That means a table.
-
-**Direction: a seam in the core, the library in a satellite package.**
-
-- **Core**: `MediaLibraryInterface` only signals that a library exists: no implementation, no *Browse library* button (the machine translation rule). The button dispatches a public `cb:media:browse` event (`kind`, `accept`, current value, a `pick({path, alt})` callback); `pick()` writes through the widget's single writer (`_setValue`), so the stored value stays a path and nothing downstream changes.
-- **`klehm/content-blocks-media`**: `cb_media` and `cb_media_folder` tables (folders from v1, search, kind filter), the picker as a shell fragment (no Stimulus controller to declare), metadata editing, and the usage of each file from `AssetReferenceCollector`.
-- **Hosts that already have a media system** (Sylius, Sonata Media, a DAM) implement the interface and ship their own fragment listening for `cb:media:browse`, instead of installing the package.
-- **The i18n workbench** renders the fragments too, and its media rows get the same *Library* button. Hence the rule: **the fragment is self-contained** (its own URLs, CSRF token and CSS with fallbacks; it reads nothing off `.cb-shell`).
-
-**Settled:**
-- **Alt text is copied at pick time**: `ImageUploadType`'s `cb_alt_field` option names the block's alt field, filled only when empty. From there it is a block field, translatable as today. No render-time lookup, and no per-locale alt in the library (a copy that would drift, for text the translator translates anyway).
-- **The GC** counts every library path as referenced, through an `AssetReferenceProviderInterface` (the section templates pattern).
-- **Removing from the library deletes the row, never the file**: the GC sweeps it once nothing references it, the rule every editor action already follows. A used file can be removed; the dialog warns and lists the pages.
-- **Existing files**: new uploads enter the library through a `FileStorageInterface` decorator; `content-blocks-media:import` takes in what `AssetInventoryInterface` lists.
-- **Rights**: browsing and uploading need `canEdit(area)`, like the upload endpoint; managing folders and removing go through a separate capability, like `SectionTemplateManagerInterface`.
-
----
-
 ## SEO audit: target keyword checks 💡
 
 **Shipped first:** the deterministic linter, as `klehm/content-blocks-seo` (heading outline, `alt` text, link text, paragraph length, on the draft page with the host's template; see its `CHANGELOG.md`).
 
 **What is left is the second layer**: highlight the target keyword's occurrences in the preview, check its presence in the `h1`, the first paragraph and the headings, and its density. A `ContentArea` has no title, slug, meta description or keyword: the host's entity holds those. So the host supplies them through a provider interface in the SEO package, and without a provider this layer stays hidden, as machine translation does without an engine.
 
-"Semantic verification and suggestions" belong to a third layer that needs a language model; see [AI content generation](#ai-content-generation--a-seam-no-engine-) below. Keep it out of the first two, so they stay offline and testable.
+"Semantic verification and suggestions" belong to a third layer that needs a language model, through the [AI provider](docs/guide/ai.md) the host registers. Keep it out of the first two, so they stay offline and testable.
 
 ---
 
-## AI content generation — a seam, no engine 💡
+## AI: review the rendered draft 💡
 
-**The problem.** Editors want a first draft of a section, a rewrite, a shorter version, or `alt` text for an image.
-
-**Same stance as machine translation, for the same reason.** Where a page's text is sent is the host's decision, not a transitive dependency of a page builder. `TranslationProviderInterface` set the precedent: a batch seam, no vendor SDK anywhere, no affordance in the UI without a registered provider, and a sandbox with one offline, deterministic example. Generation should follow the same rules.
-
-**The rule that makes it safe: model output is untrusted input.** It reaches `Block.data` the way a paste does, by replaying each block through its own form (`BlockDataReplayer`). An undeclared key is dropped and a refused value falls back to the type's default, so a hallucinated field can never reach storage. It is written to the draft, journalled (one undo step), and goes live only on Publish.
-
-**Scope, smallest first:**
-1. Field-level actions on a text field (rewrite, shorten, translate tone).
-2. `alt` text from an image.
-3. A whole section from a prompt. This needs the [content schema](#a-content-schema-for-ai--generation-from-the-block-types-) below, so the model knows which blocks exist and what each one accepts.
-
----
-
-## A content schema for AI — generation from the block types 💡
-
-**The problem.** To produce structured content, a model needs to know which block types exist, what fields each one has, which values they accept, and how sections and columns nest. Today that knowledge exists only as PHP code (forms, constraints, `choiceFields()`).
-
-**What exists.** The kit's `describe()` and the `content-blocks-kit:blocks` command already introspect the kit's blocks. The clipboard's paste path already turns an untrusted structured payload into a draft safely.
-
-**Direction**:
-- **Derive a JSON Schema from each block's form**, not from a hand-written description: field types, `Assert\Choice` sets, `Length` limits, collections. A schema derived from the form cannot drift from it, while a hand-written one would. A form field with no clean JSON equivalent falls back to a plain string with the field's help text.
-- **Add the structure**: the layouts allowed (`SectionLayoutRegistry`), and the area's structure mode (`sections: hidden` means "blocks only").
-- **Add the intent, not only the shape.** A form says what a block accepts, not what it is for, and composing a page that sells needs the second. Each block type gets a usage description (the hero, the offer, the CTA, the FAQ); the palette and the section style presets carry a role ("brand accent, CTAs only", "dark highlighted section"). The brand guidelines already live as data — palette, presets, layouts, title sizes — so following them means picking from those named sets, never writing CSS. These descriptions are hand-written, but they describe purpose, not structure, so they do not drift the way a hand-written field list would.
-- **The host's section templates as examples.** `cb_section_template` holds sections an editor already judged good; a few of them, serialized in the same shape as the output, say more about the house style than any description. No screenshots up front: they go stale with the CSS and teach little a good description does not. Vision belongs to a later review loop (render the draft with `cb_chrome=0`, capture, critique, correct), which judges the real rendering — that is the [AI content generation](#ai-content-generation--a-seam-no-engine-) entry's business.
-- **Export it** as a command (`content-blocks:schema`) and as an endpoint, so it fits a host's own pipeline, or an MCP server.
-- **The way back in is the paste path, not the importer.** The importer keeps block data verbatim (it trusts an export), while paste replays every block through its form. Generated content gets the paste treatment: `RestoredSectionBuilder` for structure, `BlockDataReplayer` for data, written to the draft. The schema guides the model; validation does not trust it.
-
-**This is the keystone of the three entries above:** AI generation needs it, the semantic SEO layer benefits from it, and it is useful on its own (documentation, fixtures, a headless client). It is also the cheapest of the four, so it should come first.
+AI actions and the content schema shipped in 1.6, both blind to the result: a model writes sections and never sees them. A review loop would render the draft with `cb_chrome=0`, capture it, have a model critique it and correct the sections through the same paste replay. Same stance as the rest: no engine ships, and where a page is sent is the host's decision.
 
 ---
 

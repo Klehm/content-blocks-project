@@ -1,6 +1,6 @@
 # Content schema
 
-Maintainer notes on `ContentBlocks\Schema`. The integrator guide is [docs/guide/content-schema.md](../guide/content-schema.md); the direction is in `ROADMAP.md`, "A content schema for AI".
+Maintainer notes on `ContentBlocks\Schema`. The integrator guide is [docs/guide/content-schema.md](../guide/content-schema.md).
 
 ## Derived from the form
 
