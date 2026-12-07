@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-07
+
+No change in the kit itself. The host can name the exported zip
+(`klehm/content-blocks`). The five packages are tagged together.
+
 ## [1.6.0] - 2026-12-07
 
 Rounded corners and image heights per viewport, links opening in a new tab,

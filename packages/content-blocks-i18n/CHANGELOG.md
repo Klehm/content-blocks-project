@@ -7,6 +7,11 @@ this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-07
+
+No change in the i18n package itself. The host can name the exported zip
+(`klehm/content-blocks`). The five packages are tagged together.
+
 ## [1.6.0] - 2026-12-07
 
 Sections shown as tabs are translated, the headless render too, and a

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-07
+
+No change in the media package itself. The host can name the exported zip
+(`klehm/content-blocks`). The five packages are tagged together.
+
 ## [1.6.0] - 2026-12-07
 
 First release, numbered with the other packages, which are tagged together.
