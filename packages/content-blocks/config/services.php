@@ -543,6 +543,11 @@ return static function (ContainerConfigurator $container): void {
     $services->set(ContentBlocks\Transfer\AssetPolicy::class);
     $services->set(ContentBlocks\Transfer\ImportStaging::class);
     $services->set(ContentBlocks\Transfer\ZipExportWriter::class);
+    $services->set(ContentBlocks\Transfer\DefaultExportFilenameProvider::class);
+    $services->alias(
+        ContentBlocks\Transfer\ExportFilenameProviderInterface::class,
+        ContentBlocks\Transfer\DefaultExportFilenameProvider::class,
+    );
 
     // ---------- Content translation (convention only) ----------
 

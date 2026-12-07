@@ -6,6 +6,20 @@ title: Host services
 
 ContentBlocks stays agnostic about your application's auth model, URL routing and storage. Two interfaces have no useful default and **must** be wired; the rest are optional refinements.
 
+::: tip YAML or attribute
+The examples below wire each service in `services.yaml`. Symfony's `#[AsAlias]` on your class does the same, with no YAML:
+
+```php
+use ContentBlocks\Security\AccessCheckerInterface;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
+
+#[AsAlias(AccessCheckerInterface::class)]
+final class PageAccessChecker implements AccessCheckerInterface
+```
+
+The class must be loaded as a service, which the default `App\: resource: '../src/'` does. Run `cache:clear` after adding the attribute. Implementing the interface without either leaves the package's default in place.
+:::
+
 ## Required host services
 
 ### `AccessCheckerInterface` — authorization
@@ -626,6 +640,37 @@ The first two options are **UI-only**: they hide the menu entry and its overlay.
 :::
 
 Turn both off and register no action of your own, and the Actions button is not rendered at all.
+
+### `ExportFilenameProviderInterface` — name of the exported zip
+
+An export downloads as `content-area-<id>-<date>-<time>.zip`. To name it after your own entity, implement the interface and alias it:
+
+```yaml
+# config/services.yaml
+ContentBlocks\Transfer\ExportFilenameProviderInterface:
+    class: App\ContentBlocks\PageExportFilenameProvider
+```
+
+```php
+use App\Entity\Page;
+use ContentBlocks\Entity\ContentArea;
+use ContentBlocks\Transfer\ExportFilenameProviderInterface;
+use Doctrine\ORM\EntityManagerInterface;
+
+final class PageExportFilenameProvider implements ExportFilenameProviderInterface
+{
+    public function __construct(private readonly EntityManagerInterface $em) {}
+
+    public function getFilename(ContentArea $area): string
+    {
+        $page = $this->em->getRepository(Page::class)->findOneBy(['contentArea' => $area]);
+
+        return $page ? $page->getTitle() . ' ' . date('Y-m-d') : '';
+    }
+}
+```
+
+Return any text: accents are kept, characters a file name cannot hold (`/`, `:`, `"`…) become dashes, the name is cut at 120 characters, and `.zip` is added when missing. A blank name falls back to the default one.
 
 ### Large imports
 

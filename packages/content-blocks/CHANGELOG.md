@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The exported zip can be named by the host.** Alias
+  `ExportFilenameProviderInterface` and return any text, such as the page
+  title: accents are kept, characters a file name cannot hold are replaced and
+  `.zip` is added. Without it the name stays `content-area-{id}-{date}.zip`.
+
 ## [1.6.0] - 2026-12-07
 
 This release carries, across the five packages: sections shown as tabs,

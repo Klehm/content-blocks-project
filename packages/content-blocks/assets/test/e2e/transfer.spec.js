@@ -20,10 +20,10 @@ const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 /** A PNG no page of the sandbox has: its bytes carry a unique suffix. */
 const freshPng = () => Buffer.concat([PNG, Buffer.from(`${Date.now()}${Math.random()}`)]);
 
-async function openFreshBuilder(page) {
+async function openFreshBuilder(page, title = null) {
     const slug = `e2e-transfer-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const response = await page.request.post('/page/create', {
-        form: { title: `E2E ${slug}`, slug },
+        form: { title: title ?? `E2E ${slug}`, slug },
         maxRedirects: 0,
     });
     await page.goto(response.headers()['location']);
@@ -117,6 +117,18 @@ test.describe('import / export as a zip', () => {
 
         await page.keyboard.press('Escape');
         await expect(dialog).toBeHidden();
+    });
+
+    test('the download is named by the host, after the page', async ({ page }) => {
+        await openFreshBuilder(page, 'Été : offres');
+        const dialog = await openTransfer(page);
+
+        const [download] = await Promise.all([
+            page.waitForEvent('download'),
+            dialog.locator('[data-cb-transfer="download"]').click(),
+        ]);
+
+        expect(download.suggestedFilename()).toBe('Été-offres.zip');
     });
 
     test('a copy on the same site sends no media and reuses the files', async ({ page }) => {
