@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-07
+
+This release carries, across the five packages: sections shown as tabs,
+styling per column, section anchors, headless rendering, a content schema and
+opt-in AI actions, a media library and an SEO audit (two new packages), and
+more server-side events. The core needs no migration.
+
 ### Fixed
 
 - **A long collection entry no longer overflows the block form.** A folded

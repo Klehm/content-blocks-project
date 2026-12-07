@@ -7,6 +7,15 @@ this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-07
+
+Sections shown as tabs are translated, the headless render too, and a
+localized image or video can come from the media library. Still requires
+`klehm/content-blocks` ^1.2; these three need 1.6.
+
+**Needs a migration**: the new table `cb_section_translation`
+(`Version20261203120000` in the sandbox).
+
 ### Added
 
 - **Sections shown as tabs are translated.** A tab's title and subtitle are

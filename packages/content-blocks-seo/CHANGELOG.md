@@ -7,6 +7,12 @@ this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-07
+
+First release, numbered with the other packages, which are tagged together.
+Requires `klehm/content-blocks` ^1.5; selecting a block from a finding needs
+1.6. No migration.
+
 ### Added
 
 - **First release: an SEO audit panel in the builder.** It checks the draft
