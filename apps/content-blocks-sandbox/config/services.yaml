@@ -48,6 +48,10 @@ services:
     ContentBlocks\Preview\ContentAreaUrlResolverInterface:
         class: App\Preview\PageContentAreaUrlResolver
 
+    # Names an exported zip after the page rather than the area's id.
+    ContentBlocks\Transfer\ExportFilenameProviderInterface:
+        class: App\ContentBlocks\Transfer\PageExportFilenameProvider
+
     # File storage moved to the main package and is now configured via the
     # content_blocks.upload semantic config (see config/packages/content_blocks.yaml)
 

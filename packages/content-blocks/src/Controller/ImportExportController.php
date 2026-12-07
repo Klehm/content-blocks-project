@@ -15,6 +15,9 @@ use ContentBlocks\Security\AccessCheckerInterface;
 use ContentBlocks\Security\ContentBlocksAccessDeniedException;
 use ContentBlocks\Transfer\ContentAreaExporterInterface;
 use ContentBlocks\Transfer\ContentAreaImporterInterface;
+use ContentBlocks\Transfer\DefaultExportFilenameProvider;
+use ContentBlocks\Transfer\ExportFilename;
+use ContentBlocks\Transfer\ExportFilenameProviderInterface;
 use ContentBlocks\Transfer\ImportRefusedException;
 use ContentBlocks\Transfer\ImportResult;
 use ContentBlocks\Transfer\ImportSizeLimit;
@@ -52,6 +55,7 @@ final class ImportExportController
         private readonly ZipExportWriter $zip,
         private readonly UnpublishedChanges $unpublishedChanges = new UnpublishedChanges(),
         private readonly ?EventDispatcherInterface $events = null,
+        private readonly ExportFilenameProviderInterface $filenames = new DefaultExportFilenameProvider(),
     ) {
     }
 
@@ -82,6 +86,9 @@ final class ImportExportController
             throw new ContentBlocksAccessDeniedException();
         }
 
+        $filename = ExportFilename::clean($this->filenames->getFilename($area))
+            ?? (new DefaultExportFilenameProvider())->getFilename($area) . '.zip';
+
         $output = fopen('php://output', 'wb');
         if ($output === false) {
             return new JsonResponse(['error' => 'Cannot open the output.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -95,11 +102,7 @@ final class ImportExportController
         return new StreamedResponse($send, Response::HTTP_OK, [
             'Content-Type' => 'application/zip',
             'Content-Length' => (string) $size,
-            'Content-Disposition' => sprintf(
-                'attachment; filename="content-area-%d-%s.zip"',
-                $id,
-                date('Ymd-His'),
-            ),
+            'Content-Disposition' => ExportFilename::disposition($filename),
             'Cache-Control' => 'no-store',
             // nginx would otherwise hold the whole file before relaying it.
             'X-Accel-Buffering' => 'no',

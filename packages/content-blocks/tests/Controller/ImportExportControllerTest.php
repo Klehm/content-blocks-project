@@ -14,6 +14,8 @@ use ContentBlocks\Security\ContentBlocksAccessDeniedException;
 use ContentBlocks\Transfer\ContentAreaExporter;
 use ContentBlocks\Transfer\ContentAreaImporter;
 use ContentBlocks\Transfer\ContentAreaImporterInterface;
+use ContentBlocks\Transfer\DefaultExportFilenameProvider;
+use ContentBlocks\Transfer\ExportFilenameProviderInterface;
 use ContentBlocks\Transfer\ImportSizeLimit;
 use ContentBlocks\Transfer\ZipExportWriter;
 use Doctrine\ORM\EntityManagerInterface;
@@ -64,6 +66,7 @@ final class ImportExportControllerTest extends ControllerTestCase
         int $importMaxSize = 50 * 1024 * 1024,
         ?ContentAreaImporterInterface $importer = null,
         ?EventDispatcher $events = null,
+        ?ExportFilenameProviderInterface $filenames = null,
     ): ImportExportController {
         if ($resolver === null) {
             $resolver = $this->createMock(AssetResolverInterface::class);
@@ -80,6 +83,7 @@ final class ImportExportControllerTest extends ControllerTestCase
             new ImportSizeLimit($importMaxSize),
             new ZipExportWriter($resolver),
             events: $events,
+            filenames: $filenames ?? new DefaultExportFilenameProvider(),
         );
     }
 
@@ -188,6 +192,29 @@ final class ImportExportControllerTest extends ControllerTestCase
             $payload['contentArea']['sections'][0]['columns'][0]['blocks'][0]['data']['content'],
         );
         $this->assertSame('/uploads/here.png', $payload['assets'][$hash]['path']);
+    }
+
+    private function dispositionFor(string $name): string
+    {
+        $area = $this->makeArea(1);
+        $filenames = $this->createMock(ExportFilenameProviderInterface::class);
+        $filenames->expects($this->once())->method('getFilename')->with($area)->willReturn($name);
+        $controller = $this->makeController($this->makeEm([$area]), filenames: $filenames);
+
+        return (string) $controller->export(1, new Request())->headers->get('Content-Disposition');
+    }
+
+    public function testTheHostNamesTheZip(): void
+    {
+        $this->assertSame('attachment; filename="Home page.zip"', $this->dispositionFor('Home page'));
+    }
+
+    public function testABlankHostNameFallsBackToTheDefault(): void
+    {
+        $this->assertMatchesRegularExpression(
+            '/^attachment; filename="content-area-1-\d{8}-\d{6}\.zip"$/',
+            $this->dispositionFor(' '),
+        );
     }
 
     public function testWithoutMediaTheZipHoldsOnlyTheContent(): void
