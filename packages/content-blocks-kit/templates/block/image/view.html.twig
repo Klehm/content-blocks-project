@@ -35,12 +35,17 @@
 
     {# Caps the <img>, not the <figure>, which stays a full-width flex
        column so `align-items` can place the image. #}
-    {% set img_style = (width ? 'width:' ~ width ~ 'px;' : '')
-        ~ (height and not height_vp ? 'height:' ~ height ~ 'px;object-fit:' ~ fit ~ ';' : '')
-        ~ (height_vp ? '--cb-kit-img-h:' ~ height ~ 'px;' ~ (height_t ? '--cb-kit-img-h-t:' ~ height_t ~ 'px;' : '')
-            ~ (height_m ? '--cb-kit-img-h-m:' ~ height_m ~ 'px;' : '') ~ 'object-fit:' ~ fit ~ ';' : '')
-        ~ (ratio_parts ? 'aspect-ratio:' ~ ratio_parts[0] ~ ' / ' ~ ratio_parts[1] ~ ';object-fit:' ~ fit ~ ';' : '')
-        ~ (radius_vp ? (radii|map((v, k) => '--cb-kit-img-r' ~ k ~ ':' ~ v ~ ';')|join) : (radii[''] is defined ? 'border-radius:' ~ radii[''] ~ ';' : '')) %}
+    {% set img_style = [
+        width ? 'width:' ~ width ~ 'px;',
+        (height and not height_vp) ? 'height:' ~ height ~ 'px;',
+        height_vp ? '--cb-kit-img-h:' ~ height ~ 'px;',
+        height_t ? '--cb-kit-img-h-t:' ~ height_t ~ 'px;',
+        height_m ? '--cb-kit-img-h-m:' ~ height_m ~ 'px;',
+        ratio_parts ? 'aspect-ratio:' ~ ratio_parts[0] ~ ' / ' ~ ratio_parts[1] ~ ';',
+        (height or ratio_parts) ? 'object-fit:' ~ fit ~ ';',
+        radius_vp ? radii|map((v, k) => '--cb-kit-img-r' ~ k ~ ':' ~ v ~ ';')|join,
+        (not radius_vp and radii[''] is defined) ? 'border-radius:' ~ radii[''] ~ ';',
+    ]|join %}
 
     {# With candidates but no `sizes`, one is derived from the display
        width: an unqualified srcset reads as 100vw and over-picks. #}
