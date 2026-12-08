@@ -8,6 +8,7 @@ use ContentBlocks\BlockType\BlockTypeRegistry;
 use ContentBlocks\Headless\BlockJsonNormalizerInterface;
 use ContentBlocks\Image\ImageUrlResolverInterface;
 use ContentBlocks\Kit\Block\AbstractKitBlock;
+use ContentBlocks\Kit\Icon\SvgIconRenderer;
 use ContentBlocks\Kit\Security\SafeLink;
 use ContentBlocks\Kit\Style\CornerRadius;
 use ContentBlocks\Kit\Twig\EmbedExtension;
@@ -34,6 +35,7 @@ final class KitJsonNormalizer implements BlockJsonNormalizerInterface
         private readonly ImageUrlResolverInterface $images,
         private readonly HtmlSanitizerInterface $richTextSanitizer,
         private readonly EmbedExtension $embeds = new EmbedExtension(),
+        private readonly ?SvgIconRenderer $customIcons = null,
     ) {
     }
 
@@ -66,8 +68,28 @@ final class KitJsonNormalizer implements BlockJsonNormalizerInterface
             'embed' => $data + ['embedUrl' => \is_string($data['url'] ?? null)
                 ? $this->embeds->buildEmbedUrl($data['url'])
                 : null],
+            'icon' => $this->icon($data),
             default => $data,
         };
+    }
+
+    /**
+     * The cleaned SVG of an uploaded icon, so that a client never inlines the
+     * raw file; null when it cannot be drawn.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private function icon(array $data): array
+    {
+        $path = $data['customIcon'] ?? null;
+        if (($data['name'] ?? null) !== 'custom' || !\is_string($path) || $path === '') {
+            return $data;
+        }
+        $size = is_numeric($data['size'] ?? null) ? abs((int) $data['size']) : 48;
+
+        return ['customIconSvg' => $this->customIcons?->renderStored($path, $size) ?: null] + $data;
     }
 
     /**

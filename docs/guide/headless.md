@@ -170,6 +170,7 @@ The kit registers one normalizer for its own blocks. It applies the same rules a
 | `button`, `button_group`, `image`, `card`, `gallery`, `breadcrumb` | Each `url` goes through the same check as `cb_kit_safe_url`. A `javascript:` or `data:` link becomes `''`. |
 | `video` | `captions`, the same check. |
 | `embed` | `embedUrl`, the player URL (`null` for an unsupported link). |
+| `icon` | With an uploaded SVG (`name: custom`), `customIconSvg` is the cleaned, one-colour SVG to inline (`null` if the file cannot be drawn). Never inline the file at `customIcon` yourself: it is stored as uploaded. |
 | `html_raw` | Sent as stored. The block trusts its editors, which is why it is [off by default](./security.md). |
 
 The kit normalizer only handles the kit's own block types. If you register your own `rich_text`, the kit leaves it alone.

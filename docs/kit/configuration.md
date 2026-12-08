@@ -132,6 +132,8 @@ final class BrandIcons implements IconProviderInterface
 
 The service is autoconfigured; declaring it is enough. Returning a name the kit already ships **replaces** that glyph, which is how you restyle one icon without touching a template. `choices` then works on top as usual, restricting what the registry produced.
 
+A provider's icons are drawn on a 24×24 grid. For SVG files of any other format, inject `ContentBlocks\Kit\Icon\SvgIconRenderer` and call `render($svg, $size, $class)` in your own templates or blocks. To let editors upload their own file, see the [`custom_svg`](./blocks/icon.md) option.
+
 **Behaviour does not follow a class.** The `gallery` slider carries a Stimulus controller, `list` renders `<ol>` only for `numbered`, `alert` glyphs come from the kit's icon set. An added value keeps its class — so it is still stylable — but takes the default branch; going further means overriding that view template.
 
 Views pass choice values through the `cb_kit_token()` Twig function, which checks the value's *shape* — a single `[A-Za-z0-9_-]` token — rather than its membership in a list. That is what lets an unknown-but-valid value through while a malformed one (a space, which would inject a second class) still falls back.

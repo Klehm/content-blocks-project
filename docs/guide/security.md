@@ -188,6 +188,8 @@ An **import** writes files too, and goes through the same checks: each file's MI
 
 `image/svg+xml` is **not** in the default list. An SVG can carry script, which runs when the file is opened directly from your domain — stored XSS on your own origin. Add it to `allowed_mime_types` only if your editors are fully trusted, and then serve the upload directory with `Content-Security-Policy: sandbox` (or `script-src 'none'`).
 
+The icon block's [`custom_svg`](../kit/blocks/icon.md) option needs that type. It inlines a rebuilt drawing, never the file itself, which protects the page. The uploaded file is still reachable by its URL, so the header above is still needed.
+
 A refused upload answers with a JSON body whose `error` is a sentence for the
 editor, in the request's language, naming the file and the limit it broke;
 `code` stays the same in every language, for a script to act on: `csrf`,

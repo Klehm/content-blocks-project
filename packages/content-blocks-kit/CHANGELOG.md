@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **An editor's own SVG in the icon block.** With `options: { custom_svg: true }`
+  (off by default) the icon field offers *Custom (SVG file)*: the uploaded file
+  is cleaned, inlined and drawn in the block's colour. Needs `image/svg+xml` in
+  `content_blocks.upload.allowed_mime_types`; read the security guide's *File
+  upload* section first. The headless JSON carries the cleaned drawing as
+  `customIconSvg`.
+- `SvgIconRenderer` draws any SVG of the host's the same way, whatever its
+  format (`render()`), and `cb_kit_custom_icon(path, size)` a stored one.
+
+### Changed
+
+- `custom` is now a reserved icon name. A host `IconProviderInterface` icon
+  called `custom` keeps drawing, but can no longer be picked once `custom_svg`
+  is on.
+- An icon block named `custom` with no such icon draws nothing instead of the
+  fallback star.
+
 ## [1.6.1] - 2026-12-07
 
 No change in the kit itself. The host can name the exported zip

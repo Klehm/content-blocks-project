@@ -127,6 +127,40 @@ runtime should read the registry.
 Providers return **inner** SVG markup only, drawn on a 24×24 viewBox. The
 wrapper `<svg>` — sizing, `currentColor`, stroke width — is the kit's.
 
+## An uploaded icon is a mask
+
+With `custom_svg`, `name: custom` stands for the file in `customIcon`.
+`SvgIconNormalizer` rebuilds it from a whitelist of shapes and attributes;
+nothing is copied verbatim, which is what makes `cb_kit_custom_icon()` safe to
+emit. `cb_kit_icon()` trusts its sources, so the two stay separate functions.
+
+**Why a mask.** Replacing every colour with `currentColor` would fill the white
+areas that serve as holes. The drawing becomes a luminance mask over a
+`currentColor` rectangle instead: dark ink is opaque, white is a hole. The scale
+starts at the darkest ink actually painted, so a white icon meant for a dark
+background still shows. A colour that cannot be read (a gradient, most named
+colours) counts as dark ink, since dropping it would lose the shape.
+
+**Why a random id.** A mask inside a `display: none` container does not work, and
+`url(#id)` resolves to the first element with that id. With a fixed id, one
+hidden copy of an icon (a mobile menu) blanks the visible ones. The id is drawn
+per render, after the cache. The cost: a page with an uploaded icon does not
+render the same bytes twice, so an `ETag` hashed from its body never matches.
+
+**What would be drawn wrong is refused, not dropped**: style sheets, `<use>`,
+`<text>`, `<image>`, nested `<svg>`. `clipPath` and `mask` are the exception:
+Figma adds one covering the whole frame to most exports, so they are ignored.
+
+**A missing file draws nothing** on the page, a notice in the preview. The `star`
+fallback of an unknown name would be an icon nobody chose.
+
+**`custom` is added after `choices('name')`**, not in `choiceFields()`, or a host
+restricting `choices.name` would lose it. A host provider may already supply an
+icon named `custom`: it keeps drawing as long as the block has no file.
+
+The cache is keyed by path (`LocalFileStorage` never reuses one) and by
+`SvgIconNormalizer::VERSION`: bump it whenever the output changes.
+
 ## Rich text: one payload, several editors
 
 `editor` is a **display-time choice**. The stored payload is the same HTML under

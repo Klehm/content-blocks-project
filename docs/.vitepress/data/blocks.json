@@ -348,7 +348,9 @@
         "type": "icon",
         "label": "Icon",
         "disabledByDefault": false,
-        "options": {},
+        "options": {
+            "custom_svg": false
+        },
         "choices": {
             "name": {
                 "values": [
