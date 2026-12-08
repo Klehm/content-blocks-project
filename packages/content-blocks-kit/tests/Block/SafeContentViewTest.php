@@ -158,6 +158,7 @@ final class SafeContentViewTest extends TestCase
         }));
         $env->addExtension(new ImageExtension(new PassthroughImageUrlResolver()));
         $env->addFunction(new TwigFunction('cb_kit_icon', static fn (): string => ''));
+        $env->addFunction(new TwigFunction('cb_kit_custom_icon', static fn (): string => ''));
 
         return $env->render(sprintf('@ContentBlocksKit/block/%s/view.html.twig', $type), [
             'data' => $data,

@@ -14,11 +14,14 @@ use ContentBlocks\Kit\Block\CardBlock;
 use ContentBlocks\Kit\Block\EmbedBlock;
 use ContentBlocks\Kit\Block\GalleryBlock;
 use ContentBlocks\Kit\Block\HtmlRawBlock;
+use ContentBlocks\Kit\Block\IconBlock;
 use ContentBlocks\Kit\Block\ImageBlock;
 use ContentBlocks\Kit\Block\RichTextBlock;
 use ContentBlocks\Kit\Block\VideoBlock;
 use ContentBlocks\Kit\Headless\KitJsonNormalizer;
+use ContentBlocks\Kit\Icon\SvgIconRenderer;
 use ContentBlocks\Kit\RichText\RichTextSanitizerFactory;
+use ContentBlocks\Kit\Tests\Icon\ArrayFileStorage;
 use ContentBlocks\Rendering\BlockView;
 use ContentBlocks\Rendering\RenderContext;
 use PHPUnit\Framework\TestCase;
@@ -144,12 +147,26 @@ final class KitJsonNormalizerTest extends TestCase
      *
      * @return array<string, mixed>
      */
+    // The raw file is never what a client should inline.
+    public function testAnUploadedIconComesWithItsCleanedSvg(): void
+    {
+        $data = $this->normalize('icon', ['name' => 'custom', 'customIcon' => '/u/a.svg', 'size' => 32]);
+
+        $this->assertSame('/u/a.svg', $data['customIcon']);
+        $this->assertStringContainsString('<svg width="32" height="32"', $data['customIconSvg']);
+        $this->assertStringNotContainsString('alert', $data['customIconSvg']);
+
+        $missing = $this->normalize('icon', ['name' => 'custom', 'customIcon' => '/elsewhere.svg']);
+        $this->assertNull($missing['customIconSvg']);
+        $this->assertArrayNotHasKey('customIconSvg', $this->normalize('icon', ['name' => 'star']));
+    }
+
     private function normalize(string $type, array $data): array
     {
         $registry = new BlockTypeRegistry();
         foreach ([
             new ButtonBlock(), new ButtonGroupBlock(), new CardBlock(), new EmbedBlock(),
-            new GalleryBlock(), new HtmlRawBlock(), new ImageBlock(), new RichTextBlock(),
+            new GalleryBlock(), new HtmlRawBlock(), new IconBlock(), new ImageBlock(), new RichTextBlock(),
             new VideoBlock(),
         ] as $block) {
             $registry->register($block);
@@ -169,6 +186,8 @@ final class KitJsonNormalizerTest extends TestCase
             }
         };
 
-        return new KitJsonNormalizer($registry, $images, RichTextSanitizerFactory::create());
+        return new KitJsonNormalizer($registry, $images, RichTextSanitizerFactory::create(), customIcons: new SvgIconRenderer(
+            new ArrayFileStorage(['/u/a.svg' => '<svg viewBox="0 0 9 9" onload="alert(1)"><path d="M0 0h9"/></svg>']),
+        ));
     }
 }

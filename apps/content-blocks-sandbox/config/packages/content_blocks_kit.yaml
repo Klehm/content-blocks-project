@@ -6,6 +6,10 @@ content_blocks_kit:
         html_raw:
             enabled: true
 
+        # An editor can upload their own SVG, drawn in the block's colour.
+        icon:
+            options: { custom_svg: true }
+
         # Extended by App\ContentBlocks\Block\DividerBlock, which keeps the
         # `divider` id and adds one field. The kit's service has to go — two
         # services cannot claim one type id — and everything below has to reach

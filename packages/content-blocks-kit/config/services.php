@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use ContentBlocks\Kit\Icon\IconRegistry;
+use ContentBlocks\Kit\Icon\SvgIconNormalizer;
+use ContentBlocks\Kit\Icon\SvgIconRenderer;
 use ContentBlocks\Kit\RichText\RichTextEditorRegistry;
 use ContentBlocks\Kit\RichText\RichTextSanitizerFactory;
 use ContentBlocks\Kit\Twig\SafeContentExtension;
@@ -58,6 +60,8 @@ return static function (ContainerConfigurator $container): void {
     // See docs/internals/kit.md#icons-are-added-not-filtered
     $services->set(IconRegistry::class)
         ->args([tagged_iterator('content_blocks_kit.icon_provider')]);
+    $services->set(SvgIconRenderer::class);
+    $services->set(SvgIconNormalizer::class);
 
     // The views' guards for the data render; the seam is core 1.6.
     // See docs/guide/headless.md#the-kit-blocks

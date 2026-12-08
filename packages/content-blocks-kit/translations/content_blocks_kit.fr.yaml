@@ -53,6 +53,18 @@ cb_kit:
                 name: "Icône"
                 color: "Couleur"
                 size: "Taille (px)"
+                custom_icon: "Fichier SVG"
+            custom: "Personnalisée (fichier SVG)"
+            no_custom_icon: "Aucun fichier SVG à afficher."
+            help:
+                custom_icon: "Dessinée en une seule couleur, celle choisie ci-dessous ; les zones blanches deviennent des trous."
+            error:
+                required: "Envoyez un fichier SVG."
+                invalid: "Ce fichier n'est pas un SVG utilisable."
+                too_large: "Ce SVG est trop lourd pour une icône (100 Ko maximum)."
+                stylesheet: "Ce SVG utilise une feuille de style. Exportez-le à nouveau avec des attributs de présentation."
+                unsupported: "Ce SVG contient du texte, une image ou un symbole lié. Convertissez tout en tracés puis exportez-le à nouveau."
+                empty: "Ce SVG ne contient aucun dessin."
         alert:
             label: "Alerte"
             field:

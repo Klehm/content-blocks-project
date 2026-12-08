@@ -83,6 +83,9 @@ content_blocks:
             - application/pdf
             - video/mp4
             - video/webm
+            # For the icon block's custom_svg option. Trusted editors only, see
+            # docs/guide/security.md#file-upload
+            - image/svg+xml
 
     # AI is off until enabled here; App\Ai\DemoAiProvider answers it.
     ai:

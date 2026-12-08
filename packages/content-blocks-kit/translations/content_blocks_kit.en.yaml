@@ -53,6 +53,18 @@ cb_kit:
                 name: "Icon"
                 color: "Color"
                 size: "Size (px)"
+                custom_icon: "SVG file"
+            custom: "Custom (SVG file)"
+            no_custom_icon: "No SVG file to show."
+            help:
+                custom_icon: "Drawn in one colour, the one chosen below; white areas become holes."
+            error:
+                required: "Upload an SVG file."
+                invalid: "This file is not a usable SVG."
+                too_large: "This SVG is too large for an icon (100 KB at most)."
+                stylesheet: "This SVG uses a style sheet. Export it again with presentation attributes."
+                unsupported: "This SVG holds text, an image or a linked symbol. Convert everything to paths and export it again."
+                empty: "This SVG has nothing to draw."
         alert:
             label: "Alert"
             field:

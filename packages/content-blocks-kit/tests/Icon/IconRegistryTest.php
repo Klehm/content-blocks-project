@@ -15,6 +15,7 @@ use ContentBlocks\Kit\Twig\RadiusExtension;
 use ContentBlocks\Kit\Twig\SafeContentExtension;
 use ContentBlocks\Twig\ColorToneExtension;
 use PHPUnit\Framework\TestCase;
+use Symfony\Bridge\Twig\Extension\TranslationExtension;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
@@ -149,6 +150,7 @@ final class IconRegistryTest extends TestCase
         $env->addExtension(new RadiusExtension());
         $env->addExtension(new SafeContentExtension(RichTextSanitizerFactory::create()));
         $env->addExtension(new ColorToneExtension());
+        $env->addExtension(new TranslationExtension());
 
         return $env->render('@ContentBlocksKit/block/icon/view.html.twig', ['data' => $data]);
     }
