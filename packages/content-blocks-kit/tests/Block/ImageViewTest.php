@@ -211,6 +211,20 @@ final class ImageViewTest extends TestCase
         $this->assertStringContainsString('height="500"', $html);
     }
 
+    public function testATabletHeightAloneKeepsTheFit(): void
+    {
+        $html = $this->render([
+            'size' => 'custom', 'customWidth' => 600, 'customHeightAuto' => false,
+            'customHeight' => 500, 'customHeightTablet' => 300, 'fit' => 'contain',
+        ]);
+
+        $this->assertStringContainsString('cb-kit-image__img--vp-height', $html);
+        $this->assertStringContainsString(
+            'style="width:600px;--cb-kit-img-h:500px;--cb-kit-img-h-t:300px;object-fit:contain;"',
+            $html,
+        );
+    }
+
     public function testHeightsPerViewportNeedAFixedHeightAbove(): void
     {
         $auto = $this->render([
