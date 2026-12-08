@@ -65,7 +65,25 @@ final class ContentAreaNormalizerTest extends TestCase
             'type' => 'text',
             'data' => ['title' => 'A'],
             'order' => ['tablet' => null, 'mobile' => null],
+            'hiddenOn' => [],
         ], $column['blocks'][0]);
+    }
+
+    /** The reserved key is said as `hiddenOn`, as `_order` is as `order`. */
+    public function testVisibilityAndColumnsPerRowAreInTheTree(): void
+    {
+        $area = $this->area();
+        $section = $area->getSections()->first();
+        $section->setPublishedSettings(['hiddenOn' => ['mobile'], 'columnsPerRow' => 3]);
+        $this->column($area, 20)->getBlocks()->first()
+            ->setPublishedData(['title' => 'A', '_hiddenOn' => ['desktop']]);
+
+        $node = $this->normalizer()->normalize($area, RenderContext::forPublic())['sections'][0];
+
+        $this->assertSame(['mobile'], $node['hiddenOn']);
+        $this->assertSame(['desktop' => 3], $node['columnsPerRow']);
+        $this->assertSame(['desktop'], $node['columns'][0]['blocks'][0]['hiddenOn']);
+        $this->assertSame(['title' => 'A'], $node['columns'][0]['blocks'][0]['data']);
     }
 
     /** The stored shape: a client with no stylesheet maps it itself. */
@@ -163,6 +181,7 @@ final class ContentAreaNormalizerTest extends TestCase
             'loop' => false,
             'perView' => ['desktop' => 1, 'tablet' => 1, 'mobile' => 1],
             'peek' => false,
+            'peekSize' => null,
         ], $section['slider']);
         $this->assertNull($section['anchor']);
         $this->assertSame(['tablet' => 1, 'mobile' => null], $section['order']);

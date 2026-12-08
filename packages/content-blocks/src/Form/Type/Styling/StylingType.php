@@ -43,13 +43,23 @@ final class StylingType extends AbstractType
         'maxWidth' => self::PANEL_LAYOUT,
         'verticalAlign' => self::PANEL_LAYOUT,
         'textAlign' => self::PANEL_LAYOUT,
+        'textAlignTablet' => self::PANEL_LAYOUT,
+        'textAlignMobile' => self::PANEL_LAYOUT,
         'alignSelf' => self::PANEL_LAYOUT,
+    ];
+
+    private const TEXT_ALIGN_LABELS = [
+        'textAlign' => 'cb.styling.text_align',
+        'textAlignTablet' => 'cb.styling.text_align_tablet',
+        'textAlignMobile' => 'cb.styling.text_align_mobile',
     ];
 
     /** Field => arguments of {@see IconChoiceTypeExtension::decorate()}. */
     private const ICONS = [
         'verticalAlign' => [self::ALIGN_ICONS],
         'textAlign' => [self::HALIGN_ICONS],
+        'textAlignTablet' => [self::HALIGN_ICONS],
+        'textAlignMobile' => [self::HALIGN_ICONS],
         'alignSelf' => [self::HALIGN_ICONS],
         'backgroundSize' => [['' => 'fit-cover', 'contain' => 'fit-contain'], 'row', null, true],
         'backgroundPosition' => [self::POSITION_ICONS, 'grid', 3],
@@ -158,18 +168,21 @@ final class StylingType extends AbstractType
         }
 
         if ($options['include_text_align']) {
-            $builder->add('textAlign', ChoiceType::class, [
-                'required' => false,
-                'placeholder' => 'cb.styling.align.default',
-                'expanded' => true,
-                'label' => 'cb.styling.text_align',
-                'choices' => [
-                    'cb.styling.text_align.start' => 'start',
-                    'cb.styling.text_align.center' => 'center',
-                    'cb.styling.text_align.end' => 'end',
-                    'cb.styling.text_align.justify' => 'justify',
-                ],
-            ]);
+            // One row with viewport tabs, see cb_text_align_row.
+            foreach (self::TEXT_ALIGN_LABELS as $name => $label) {
+                $builder->add($name, ChoiceType::class, [
+                    'required' => false,
+                    'placeholder' => $name === 'textAlign' ? 'cb.styling.align.default' : 'cb.styling.align.inherit',
+                    'expanded' => true,
+                    'label' => $label,
+                    'choices' => [
+                        'cb.styling.text_align.start' => 'start',
+                        'cb.styling.text_align.center' => 'center',
+                        'cb.styling.text_align.end' => 'end',
+                        'cb.styling.text_align.justify' => 'justify',
+                    ],
+                ] + ($name === 'textAlign' ? ['block_prefix' => 'cb_text_align'] : []));
+            }
         }
 
         if ($options['include_align_self']) {

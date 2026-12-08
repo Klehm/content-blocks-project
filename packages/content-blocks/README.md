@@ -709,11 +709,14 @@ The `StylingType` form holds the styling fields. Register a Symfony `FormTypeExt
 
 ```php
 use ContentBlocks\Form\Type\Styling\StylingType;
+use ContentBlocks\Styling\StylingDecoration;
+use ContentBlocks\Styling\StylingDecoratorInterface;
+use ContentBlocks\Styling\StylingTarget;
 use Symfony\Component\Form\AbstractTypeExtension;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\FormBuilderInterface;
 
-final class ZIndexExtension extends AbstractTypeExtension
+final class ZIndexExtension extends AbstractTypeExtension implements StylingDecoratorInterface
 {
     public static function getExtendedTypes(): iterable
     {
@@ -722,16 +725,73 @@ final class ZIndexExtension extends AbstractTypeExtension
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        // `include_gap` is only true for sections — use it to gate
-        // section-only fields.
-        if ($options['include_gap']) {
+        // Columns share this form but not the decorator below. Only sections
+        // set `include_gap`, only blocks `include_max_width`.
+        if ($options['include_gap'] || $options['include_max_width']) {
             $builder->add('zIndex', IntegerType::class, ['required' => false]);
         }
+    }
+
+    public function decorate(array $styling, StylingTarget $target): StylingDecoration
+    {
+        $zIndex = $styling['zIndex'] ?? null;
+
+        return new StylingDecoration(
+            inlineStyles: \is_int($zIndex) ? ['position' => 'relative', 'z-index' => (string) $zIndex] : [],
+        );
     }
 }
 ```
 
-Pair it with a `SectionDecoratorInterface` reading `$settings['styling']['zIndex']` to emit the style. (For curated background colors, prefer the built-in `palette` config above.)
+The class that adds the field can also render it. `StylingDecoratorInterface` is called for sections and blocks alike, with their `styling` values (never empty), after the built-in decorators: an inline style you return wins over theirs. Both roles are autoconfigured.
+
+`StylingTarget` has `Section` and `Block`. A later version may add cases, so give a `match` on it a `default`.
+
+(For curated background colors, prefer the built-in `palette` config above.)
+
+#### One class for a section setting
+
+A setting that only concerns sections goes on `SectionSettingsType`, and the same class can implement `SectionDecoratorInterface`, so its name and values stay private:
+
+```php
+use ContentBlocks\Entity\Section;
+use ContentBlocks\Form\Type\SectionSettingsType;
+use ContentBlocks\Section\SectionDecoration;
+use ContentBlocks\Section\SectionDecoratorInterface;
+use Symfony\Component\Form\AbstractTypeExtension;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\FormBuilderInterface;
+
+final class SectionToneExtension extends AbstractTypeExtension implements SectionDecoratorInterface
+{
+    private const NAME = 'tone';
+    private const VALUES = ['calm', 'loud'];
+
+    public static function getExtendedTypes(): iterable
+    {
+        return [SectionSettingsType::class];
+    }
+
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        $builder->add(self::NAME, ChoiceType::class, [
+            'required' => false,
+            'choices' => array_combine(self::VALUES, self::VALUES),
+            'cb_panel' => SectionSettingsType::PANEL_LAYOUT,
+        ]);
+    }
+
+    public function decorate(array $settings, Section $section): SectionDecoration
+    {
+        $value = $settings[self::NAME] ?? null;
+
+        // Stored values may predate this list: check them again.
+        return new SectionDecoration(\in_array($value, self::VALUES, true) ? ['tone--' . $value] : []);
+    }
+}
+```
+
+`cb_panel` is all it takes to place the field in a panel of the sidebar (see [Laying out sidebar fields](https://klehm.github.io/content-blocks-project/guide/sidebar-fields)).
 
 ### Adding a field to a block's edit form
 

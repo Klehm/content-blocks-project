@@ -358,6 +358,30 @@ final class ContentBlocksBundle extends AbstractBundle
                 ->integerNode('sliderAutoplay')->min(0)->max(Section\SectionDisplay::MAX_AUTOPLAY)->end()
                 ->booleanNode('sliderLoop')->end()
                 ->booleanNode('sliderPeek')->end()
+                ->integerNode('sliderPeekSize')
+                    ->min(Section\SectionDisplay::MIN_PEEK)
+                    ->max(Section\SectionDisplay::MAX_PEEK)
+                ->end()
+                ->arrayNode('columnsPerRow')
+                    // A plain number is the desktop value.
+                    ->beforeNormalization()
+                        ->ifTrue(static fn (mixed $v): bool => \is_int($v))
+                        ->then(static fn (int $v): array => ['desktop' => $v])
+                    ->end()
+                    ->children()
+                        ->integerNode('desktop')->min(1)->max(Section\SectionDisplay::MAX_PER_VIEW)->end()
+                        ->integerNode('tablet')->min(1)->max(Section\SectionDisplay::MAX_PER_VIEW)->end()
+                        ->integerNode('mobile')->min(1)->max(Section\SectionDisplay::MAX_PER_VIEW)->end()
+                    ->end()
+                ->end()
+                // Not a prototyped array: that one defaults to [].
+                ->variableNode('hiddenOn')
+                    ->validate()
+                        ->ifTrue(static fn (mixed $v): bool => !\is_array($v)
+                            || array_diff($v, Rendering\ViewportVisibility::VIEWPORTS) !== [])
+                        ->thenInvalid('Expected a list among desktop, tablet and mobile, got %s.')
+                    ->end()
+                ->end()
                 ->enumNode('widthMode')->values(['full', 'centered'])->end()
                 ->integerNode('maxWidth')->min(1)->end()
                 ->scalarNode('columnWidths')->end()
@@ -626,6 +650,8 @@ final class ContentBlocksBundle extends AbstractBundle
             ->addTag('content_blocks.section_settings_defaults');
         $container->registerForAutoconfiguration(BlockDecoratorInterface::class)
             ->addTag('content_blocks.block_decorator');
+        $container->registerForAutoconfiguration(Styling\StylingDecoratorInterface::class)
+            ->addTag('content_blocks.styling_decorator');
         $container->registerForAutoconfiguration(Versioning\EnvelopeUpgraderInterface::class)
             ->addTag('content_blocks.envelope_upgrader');
 

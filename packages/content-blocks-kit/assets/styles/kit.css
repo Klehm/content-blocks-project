@@ -91,6 +91,19 @@
 .cb-kit-icon--end { justify-content: flex-end; }
 .cb-kit-icon svg { display: block; }
 
+/* A block's text alignment on tablet / mobile moves these flex rows too. On
+   desktop their own alignment decides. Breakpoints of the core's styling.css. */
+@media (max-width: 991px) {
+    .cb-block--text-t-start > :is(.cb-kit-btn-group, .cb-kit-btn-wrap, .cb-kit-icon) { justify-content: flex-start; }
+    .cb-block--text-t-center > :is(.cb-kit-btn-group, .cb-kit-btn-wrap, .cb-kit-icon) { justify-content: center; }
+    .cb-block--text-t-end > :is(.cb-kit-btn-group, .cb-kit-btn-wrap, .cb-kit-icon) { justify-content: flex-end; }
+}
+@media (max-width: 575px) {
+    .cb-block--text-m-start > :is(.cb-kit-btn-group, .cb-kit-btn-wrap, .cb-kit-icon) { justify-content: flex-start; }
+    .cb-block--text-m-center > :is(.cb-kit-btn-group, .cb-kit-btn-wrap, .cb-kit-icon) { justify-content: center; }
+    .cb-block--text-m-end > :is(.cb-kit-btn-group, .cb-kit-btn-wrap, .cb-kit-icon) { justify-content: flex-end; }
+}
+
 /* ---------- Alert ---------- */
 .cb-kit-alert {
     display: flex;

@@ -127,6 +127,28 @@ final class SectionLayoutsConfigTest extends TestCase
         $this->build(['section' => ['gutter' => '1rem; color: red']]);
     }
 
+    public function testTheViewportSettingsCanBePreset(): void
+    {
+        $settings = [
+            'columnsPerRow' => 3,
+            'sliderPeekSize' => 20,
+            'hiddenOn' => ['mobile'],
+        ];
+
+        $this->assertSame(
+            ['columnsPerRow' => ['desktop' => 3]] + $settings,
+            $this->build(['section' => ['initial_settings' => $settings]])
+                ->getParameter('content_blocks.section.initial_settings'),
+        );
+    }
+
+    public function testAnUnknownViewportToHideOnIsRefused(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->build(['section' => ['initial_settings' => ['hiddenOn' => ['phone']]]]);
+    }
+
     /** Core keys stay typed: a wrong value still fails at cache:clear. */
     public function testACoreKeyIsStillValidated(): void
     {

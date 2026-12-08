@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 
 /*
  * Conditional fields from `data-cb-condition`: `|` is OR within a clause, `;`
- * ANDs clauses, `||` ORs whole groups. Hidden fields still submit.
+ * ANDs clauses, `||` ORs groups, `a.b` is a subfield. Hidden ones submit.
  */
 export default class extends Controller {
     connect() {
@@ -69,7 +69,8 @@ export default class extends Controller {
         return values.includes(value);
     }
 
-    _fieldValue(field) {
+    _fieldValue(path) {
+        const field = path.replaceAll('.', '][');
         const all = Array.from(this.element.querySelectorAll(
             `[name$="[${field}]"], [name="${field}"]`,
         ));

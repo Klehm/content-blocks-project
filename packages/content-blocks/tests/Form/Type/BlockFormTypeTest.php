@@ -199,7 +199,7 @@ final class BlockFormTypeTest extends TestCase
         $names = array_keys(iterator_to_array($form));
         // The styling tab is added by BlockFormType *after* the extensions run,
         // so it always stays last whatever an extension does.
-        $this->assertSame(['url', 'text', 'fullWidth', 'styling'], $names);
+        $this->assertSame(['url', 'text', 'fullWidth', '_hiddenOn', 'styling'], $names);
     }
 
     public function testReorderKeepsTheFieldTypeAndOptions(): void

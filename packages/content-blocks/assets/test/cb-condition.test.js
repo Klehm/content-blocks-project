@@ -225,6 +225,26 @@ describe('cb-condition', () => {
         expect(element.querySelector('#outer').hidden).toBe(false);
     });
 
+    it('reads a subfield by its dotted path', () => {
+        const { element } = setup(`
+            <input name="s[sliderPerView][desktop]" value="3">
+            <input name="s[columnsPerRow][desktop]" value="">
+            <div id="row" data-cb-condition="columnsPerRow.desktop:|1"></div>
+        `);
+        const row = element.querySelector('#row');
+        const input = element.querySelector('[name="s[columnsPerRow][desktop]"]');
+        const type = (value) => {
+            input.value = value;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+
+        expect(row.hidden).toBe(false);
+        type('2');
+        expect(row.hidden).toBe(true);
+        type('1');
+        expect(row.hidden).toBe(false);
+    });
+
     it('scopes lookups to the controller element', () => {
         // Two sibling scopes each holding a `palette` sub-field: the
         // controller attached to scope A must not read scope B's select.

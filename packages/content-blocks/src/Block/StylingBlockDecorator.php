@@ -59,9 +59,11 @@ final class StylingBlockDecorator implements BlockDecoratorInterface
         }
 
         // A class, not a variable: a nested block would inherit the variable.
-        $textAlign = $styling['textAlign'] ?? null;
-        if (\is_string($textAlign) && \in_array($textAlign, self::TEXT_ALIGNS, true)) {
-            $classes[] = 'cb-block--text-' . $textAlign;
+        foreach (['textAlign' => '', 'textAlignTablet' => 't-', 'textAlignMobile' => 'm-'] as $key => $viewport) {
+            $textAlign = $styling[$key] ?? null;
+            if (\is_string($textAlign) && \in_array($textAlign, self::TEXT_ALIGNS, true)) {
+                $classes[] = 'cb-block--text-' . $viewport . $textAlign;
+            }
         }
 
         $maxWidth = $styling['maxWidth'] ?? null;

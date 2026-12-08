@@ -148,6 +148,8 @@ To narrow the sections and columns too, see [Simplifying the builder](./builder-
 
 The sidebar's show/hide logic is a generic Stimulus controller you can reuse in your own block forms: attach `data-controller="cb-condition"` on a container (form type `attr`) and tag rows with `row_attr` → `data-cb-condition="field:value1|value2"` (checkboxes match `true`/`false`; `field` alone means "non-empty"). Combine conditions with **AND** by separating clauses with `;` (e.g. `size:custom;customHeightAuto:false`); each clause still **OR**s its values with `|`. Separate whole alternatives with `||`: `display:slider||displayMobile:slider` shows the row when either group matches. The field name matches the last bracket segment of the input's `name`.
 
+A dot reaches a subfield: `columnsPerRow.desktop:|1` matches the `desktop` input of `columnsPerRow` when it is empty or `1`.
+
 At render time, two decorators (`StylingSectionDecorator`, `StylingBlockDecorator`) translate the values into **CSS custom properties** on the outer element, and a stylesheet shipped at `/_content-blocks/public/styling` maps those vars to real properties with `@media` rules for tablet (`max-width: 991px`) and mobile (`max-width: 575px`) — so per-viewport overrides actually work (inline `style` can't carry media queries).
 
 The fallback chain inside each `@media` block is: mobile → tablet → desktop → 0. A viewport you leave blank inherits the next-wider one.
@@ -221,7 +223,12 @@ A block's **Style** tab has three layout fields besides spacing and colour:
 
 - **Text align** (left, centre, right, justify) adds `cb-block--text-start`,
   `-center`, `-end` or `-justify` to the block. A class rather than a variable,
-  so a block nested in another one does not inherit it.
+  so a block nested in another one does not inherit it. Its tablet and mobile
+  tabs (`textAlignTablet`, `textAlignMobile`) add `cb-block--text-t-*` and
+  `cb-block--text-m-*`, at the styling breakpoints (991 / 575px); left on
+  *Same as above*, a screen keeps the wider one's value. On those two, the
+  kit's buttons, button groups and icons follow as well; on desktop their own
+  alignment field decides.
 - **Max width** caps the block in pixels. It only ever shrinks the block, so a
   narrow screen still gets the full column, which side padding does not.
 - **Horizontal align** places a block narrower than its column. It appears
@@ -230,6 +237,26 @@ A block's **Style** tab has three layout fields besides spacing and colour:
 Together they give readable line lengths without spacer columns: a text block
 with `Max width: 720` and `Horizontal align: center` sits in the middle of a
 full-width section.
+
+## Hiding a section or a block on some screens
+
+**Hide on** takes any of desktop, tablet and mobile. It is in the *Advanced*
+panel of a section, and in the *Visibility* panel of a block (at the end of the
+Style tab, or of the first tab when block styling is off). The element gets
+`cb-hide-d`, `cb-hide-t` or `cb-hide-m`.
+
+- The breakpoints are those of the layout, 768 and 540px, so a section changes
+  its display and its visibility at the same width.
+- In the builder a hidden element is dimmed instead, so it can still be
+  selected.
+- The content stays in the HTML. Two versions of a section, one per device,
+  put their headings in the page twice, and the SEO audit reports it.
+- A column whose blocks are all hidden keeps its width.
+- A section shown as a [tab](./section-tabs.md) has no such field, and ignores
+  a value it stored before.
+
+A section stores `hiddenOn` in its settings, a block `_hiddenOn` in its data:
+the `_` prefix is reserved, so no block type of yours can clash with it.
 
 ## Dark and light backgrounds
 
@@ -265,11 +292,14 @@ The `StylingType` form holds the styling fields. Register a Symfony `FormTypeExt
 
 ```php
 use ContentBlocks\Form\Type\Styling\StylingType;
+use ContentBlocks\Styling\StylingDecoration;
+use ContentBlocks\Styling\StylingDecoratorInterface;
+use ContentBlocks\Styling\StylingTarget;
 use Symfony\Component\Form\AbstractTypeExtension;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\FormBuilderInterface;
 
-final class ZIndexExtension extends AbstractTypeExtension
+final class ZIndexExtension extends AbstractTypeExtension implements StylingDecoratorInterface
 {
     public static function getExtendedTypes(): iterable
     {
@@ -278,18 +308,75 @@ final class ZIndexExtension extends AbstractTypeExtension
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        // `include_gap` is only true for sections — use it to gate
-        // section-only fields.
-        if ($options['include_gap']) {
+        // Columns share this form but not the decorator below. Only sections
+        // set `include_gap`, only blocks `include_max_width`.
+        if ($options['include_gap'] || $options['include_max_width']) {
             $builder->add('zIndex', IntegerType::class, ['required' => false]);
         }
+    }
+
+    public function decorate(array $styling, StylingTarget $target): StylingDecoration
+    {
+        $zIndex = $styling['zIndex'] ?? null;
+
+        return new StylingDecoration(
+            inlineStyles: \is_int($zIndex) ? ['position' => 'relative', 'z-index' => (string) $zIndex] : [],
+        );
     }
 }
 ```
 
-Pair it with a `SectionDecoratorInterface` reading `$settings['styling']['zIndex']` to emit the style. (For curated background colors, prefer the built-in `palette` config above.)
+The class that adds the field can also render it. `StylingDecoratorInterface` is called for sections and blocks alike, with their `styling` values (never empty), after the built-in decorators: an inline style you return wins over theirs. Both roles are autoconfigured.
+
+`StylingTarget` has `Section` and `Block`. A later version may add cases, so give a `match` on it a `default`.
+
+(For curated background colors, prefer the built-in `palette` config above.)
 
 The styling fields are folded into collapsible panels (Spacing, Background, Size and alignment). Give your field `'cb_panel' => StylingType::PANEL_LAYOUT` to join one, or a label of your own to open another; see [Laying out sidebar fields](./sidebar-fields.md).
+
+### One class for a section setting
+
+A setting that only concerns sections goes on `SectionSettingsType`, and the same class can implement `SectionDecoratorInterface`, so its name and values stay private:
+
+```php
+use ContentBlocks\Entity\Section;
+use ContentBlocks\Form\Type\SectionSettingsType;
+use ContentBlocks\Section\SectionDecoration;
+use ContentBlocks\Section\SectionDecoratorInterface;
+use Symfony\Component\Form\AbstractTypeExtension;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\FormBuilderInterface;
+
+final class SectionToneExtension extends AbstractTypeExtension implements SectionDecoratorInterface
+{
+    private const NAME = 'tone';
+    private const VALUES = ['calm', 'loud'];
+
+    public static function getExtendedTypes(): iterable
+    {
+        return [SectionSettingsType::class];
+    }
+
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        $builder->add(self::NAME, ChoiceType::class, [
+            'required' => false,
+            'choices' => array_combine(self::VALUES, self::VALUES),
+            'cb_panel' => SectionSettingsType::PANEL_LAYOUT,
+        ]);
+    }
+
+    public function decorate(array $settings, Section $section): SectionDecoration
+    {
+        $value = $settings[self::NAME] ?? null;
+
+        // Stored values may predate this list: check them again.
+        return new SectionDecoration(\in_array($value, self::VALUES, true) ? ['tone--' . $value] : []);
+    }
+}
+```
+
+`cb_panel` is all it takes to place the field in a panel of the sidebar (see [Laying out sidebar fields](./sidebar-fields.md)).
 
 ## Adding your own block decorator
 

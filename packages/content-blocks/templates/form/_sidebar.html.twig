@@ -83,8 +83,9 @@
                 error: item.panel == error_panel,
             }) }}
                 {{ slots[item.panel].before ?? '' }}
+                {# A field may have been drawn in a sibling's row. #}
                 {% for child in buckets[item.panel] %}
-                    {{ form_row(child) }}
+                    {{ child.rendered ? '' : form_row(child) }}
                 {% endfor %}
                 {{ slots[item.panel].after ?? '' }}
             {{ self.panel_close() }}

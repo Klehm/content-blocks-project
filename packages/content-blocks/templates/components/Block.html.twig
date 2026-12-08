@@ -50,7 +50,7 @@
             {% set order = [] %}
             {% set buckets = {} %}
             {% for child in form %}
-                {% if child.vars.name != 'styling' %}
+                {% if child.vars.name not in ['styling', '_hiddenOn'] %}
                     {% set raw = child.vars.cb_group ?? child.vars.attr['data-cb-group'] ?? null %}
                     {% set label = raw is empty ? general_label : raw|trans({}, 'content_blocks') %}
                     {% if label not in order %}{% set order = order|merge([label]) %}{% endif %}
@@ -61,6 +61,10 @@
             {% if general_label in order %}
                 {% set order = [general_label]|merge(order|filter(l => l != general_label)) %}
             {% endif %}
+            {# Visibility: last panel of Style, or of General without it. #}
+            {% if form.styling is not defined and order is empty %}
+                {% set order = [general_label] %}
+            {% endif %}
             {# Absent when `content_blocks.styling.block` is off. #}
             {% if form.styling is defined %}
                 {% set order = order|merge([style_label]) %}
@@ -68,7 +72,7 @@
 
             {% set errors = order|map(label => label == style_label
                 ? not form.styling.vars.valid
-                : buckets[label]|filter(c => not c.vars.valid)|length > 0) %}
+                : (buckets[label] ?? [])|filter(c => not c.vars.valid)|length > 0) %}
 
             <div class="cb-sidebar-tabs"
                  data-controller="cb-tabs"
@@ -86,10 +90,20 @@
                         {% if label == style_label %}
                             {{ form_row(form.styling) }}
                         {% else %}
-                            {{ sidebar.panels(buckets[label], 'tab-' ~ loop.index0, {
+                            {{ sidebar.panels(buckets[label] ?? [], 'tab-' ~ loop.index0, {
                                 name: form.vars.id ~ '-tab-' ~ loop.index0,
                                 exclusive: form.vars.cb_panels_exclusive ?? true,
                             }) }}
+                        {% endif %}
+                        {% if form._hiddenOn is defined and label == (form.styling is defined ? style_label : order|first) %}
+                            {% set styled = label == style_label %}
+                            {{ sidebar.panel_open('cb.visibility.panel'|trans({}, 'content_blocks'), styled ? 'styling' : 'tab-0', {
+                                name: (form.vars.cb_panels_exclusive ?? true) ? (styled ? form.styling.vars.id ~ '-panels' : form.vars.id ~ '-tab-0') : null,
+                                open: not form._hiddenOn.vars.valid,
+                                error: not form._hiddenOn.vars.valid,
+                            }) }}
+                                {{ form_row(form._hiddenOn) }}
+                            {{ sidebar.panel_close() }}
                         {% endif %}
                     </section>
                 {% endfor %}

@@ -409,6 +409,13 @@ test('a table added and never edited is listed in the workbench', async ({ page 
 const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const png = (name) => ({ name, mimeType: 'image/png', buffer: Buffer.from(PNG_BASE64, 'base64') });
 
+// A file picked before the sidebar's controllers connect is never uploaded.
+async function liveReady(widget) {
+    await expect.poll(() => widget.evaluate(
+        (node) => Boolean(node.closest('[data-controller~="live"]')?.__component),
+    )).toBe(true);
+}
+
 /** A picture with words in it differs per language: the file is localized. */
 test('an image is replaced for one language and served in its locale', async ({ page, context }) => {
     const builderUrl = await createFreshPage(page);
@@ -424,6 +431,7 @@ test('an image is replaced for one language and served in its locale', async ({ 
 
     const form = page.locator('aside[data-cb-builder-target="sidebar"] .cb-block__edit-form');
     const widget = form.locator('.cb-image-upload').first();
+    await liveReady(widget);
     await widget.locator('.cb-image-upload__file').setInputFiles(png('fr.png'));
     await expect(widget.locator('input[type=hidden]')).toHaveValue(/^\/uploads\/.+\.png$/);
     const sourcePath = await widget.locator('input[type=hidden]').inputValue();
@@ -481,6 +489,7 @@ test('an image is picked from the media library for one language', async ({ page
     await expect.poll(() => frame.locator('[data-cb-block-id]').count()).toBe(1);
 
     const widget = page.locator('aside[data-cb-builder-target="sidebar"] .cb-image-upload').first();
+    await liveReady(widget);
     await widget.locator('.cb-image-upload__file').setInputFiles(png('fr.png'));
     await expect(widget.locator('input[type=hidden]')).toHaveValue(/^\/uploads\/.+\.png$/);
     const sourcePath = await widget.locator('input[type=hidden]').inputValue();
@@ -492,7 +501,7 @@ test('an image is picked from the media library for one language', async ({ page
 
     const dialog = workbench.locator('dialog.cb-media');
     await expect(dialog).toBeVisible();
-    const name = `en-library-${Date.now()}`;
+    const name = `en-library-${crypto.randomUUID()}`;
     await dialog.locator('[data-cb-media-file]').setInputFiles(png(`${name}.png`));
     await expect(dialog.locator('.cb-media__item', { hasText: name })).toHaveAttribute('aria-pressed', 'true');
 

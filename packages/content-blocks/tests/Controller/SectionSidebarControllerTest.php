@@ -445,6 +445,37 @@ final class SectionSidebarControllerTest extends ControllerTestCase
         $this->assertNull($section->getDraftSettings()['anchor'] ?? null);
     }
 
+    /** An older host stored a plain number: it opens as the desktop value. */
+    public function testColumnsPerRowReadsANumberAndSavesAMap(): void
+    {
+        $section = $this->makeSettingsSection(id: 5, settings: ['columnsPerRow' => 3]);
+        $section->addColumn(new \ContentBlocks\Entity\Column());
+        $section->addColumn(new \ContentBlocks\Entity\Column());
+        $controller = $this->makeController([$section]);
+
+        $controller->settings(5, Request::create('/_content-blocks/section/5/settings'));
+        $this->assertSame('3', $this->renderedFormView()['columnsPerRow']['desktop']->vars['value']);
+
+        $controller->settings(5, $this->makeFormRequest([
+            'columnsPerRow' => ['desktop' => '4', 'tablet' => '', 'mobile' => '2'],
+            'widthMode' => 'full',
+        ]));
+        $this->assertSame(['desktop' => 4, 'mobile' => 2], $section->getDraftSettings()['columnsPerRow'] ?? null);
+    }
+
+    /** Kept with the styling switch off, and absent once nothing is hidden. */
+    public function testVisibilityIsSavedOutsideTheStyling(): void
+    {
+        $section = $this->makeSettingsSection(id: 5, settings: ['hiddenOn' => 'garbage']);
+        $controller = $this->makeController([$section]);
+
+        $controller->settings(5, $this->makeFormRequest(['hiddenOn' => ['mobile'], 'widthMode' => 'full']));
+        $this->assertSame(['mobile'], $section->getDraftSettings()['hiddenOn'] ?? null);
+
+        $controller->settings(5, $this->makeFormRequest(['widthMode' => 'full']));
+        $this->assertArrayNotHasKey('hiddenOn', $section->getDraftSettings() ?? []);
+    }
+
     /** One column has nothing to reverse. */
     public function testReverseOnMobileIsOfferedFromTwoColumns(): void
     {

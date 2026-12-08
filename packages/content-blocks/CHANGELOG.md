@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No migration. A page nobody edits renders the same markup.
+
+### Added
+
+- **Hide a section or a block on some screens**: *Hide on* desktop, tablet or
+  mobile (768 / 540px). Dimmed in the builder, still in the HTML. Not offered
+  on a section shown as a tab.
+- **Columns per row** for a grid of two columns or more, per viewport: six
+  columns as two rows of three. A blank viewport keeps the column widths.
+- **Text alignment per viewport** on a block: centred on desktop, left on
+  mobile (991 / 575px).
+- **Glimpse size** of a slider, 5 to 45% of the row.
+- **`StylingDecoratorInterface`**: one class renders a field added to
+  `StylingType` on sections and blocks, where it took a decorator of each kind.
+  It can be the form type extension itself.
+- **`cb-condition` reads a subfield** by its dotted path
+  (`columnsPerRow.desktop:`).
+- The headless tree has `hiddenOn` on sections and blocks, `columnsPerRow` on
+  sections and `peekSize` on sliders.
+
+### Fixed
+
+- In debug mode, two uploads arriving at once could make one of them fail with
+  a 500 while the upload directory did not exist yet.
+
+### Upgrade note
+
+- If your own extension already adds `columnsPerRow`, `hiddenOn` or
+  `sliderPeekSize` to the section settings, the core now acts on those stored
+  values too. Remove your field and its decorator, or rename the key.
+
 ## [1.6.1] - 2026-12-07
 
 ### Added

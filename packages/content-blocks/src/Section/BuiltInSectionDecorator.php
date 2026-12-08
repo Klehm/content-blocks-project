@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ContentBlocks\Section;
 
 use ContentBlocks\Entity\Section;
+use ContentBlocks\Rendering\ViewportVisibility;
 
 /**
  * Maps the built-in section settings (`classes`, `anchor`, `display`, …) to a
@@ -47,7 +48,16 @@ final class BuiltInSectionDecorator implements SectionDecoratorInterface
             $classes[] = 'cb-section--t-' . $displays['tablet'];
             $classes[] = 'cb-section--m-' . $displays['mobile'];
         }
-        if ($displays['mobile'] === SectionDisplay::GRID && ($settings['reverseOnMobile'] ?? false) === true) {
+        $perRow = SectionDisplay::columnsPerRow($settings);
+        foreach ($perRow as $viewport => $count) {
+            $classes[] = 'cb-section--cols-' . $viewport[0];
+            $styles['--cb-cols-' . $viewport[0]] = (string) $count;
+        }
+        // Reversing is for stacked columns, not for rows of several.
+        if ($displays['mobile'] === SectionDisplay::GRID
+            && ($perRow['mobile'] ?? 1) === 1
+            && ($settings['reverseOnMobile'] ?? false) === true
+        ) {
             $classes[] = 'cb-section--reverse-mobile';
         }
         if (\in_array(SectionDisplay::SLIDER, $displays, true)) {
@@ -84,7 +94,12 @@ final class BuiltInSectionDecorator implements SectionDecoratorInterface
         $anchor = SectionAnchor::fromSettings($settings);
         if (\in_array(SectionDisplay::SLIDER, $displays, true) && ($settings[SectionDisplay::SLIDER_PEEK] ?? false) === true) {
             $classes[] = 'cb-section--slider-peek';
+            $peek = SectionDisplay::peekSize($settings);
+            if ($peek !== null) {
+                $styles['--cb-slide-peek-size'] = $peek . '%';
+            }
         }
+        $classes = [...$classes, ...ViewportVisibility::classes(ViewportVisibility::ofSection($settings))];
 
         return new SectionDecoration(
             classes: $classes,

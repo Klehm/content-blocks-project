@@ -19,6 +19,7 @@ use ContentBlocks\Form\Type\SectionSettingsType;
 use ContentBlocks\Form\Type\Styling\ColumnStylesType;
 use ContentBlocks\Form\Type\Styling\StylingType;
 use ContentBlocks\Palette\ColorPaletteRegistry;
+use ContentBlocks\Rendering\ViewportVisibility;
 use ContentBlocks\Section\ColumnSettings;
 use ContentBlocks\Section\SectionLayoutRegistry;
 use ContentBlocks\Section\SectionSettingsDefaults;
@@ -217,6 +218,10 @@ final class ContentSchemaBuilder
             if (isset($data['properties']['styling'])) {
                 $defs['blockStyling'] ??= $data['properties']['styling'];
                 $data['properties']['styling'] = ['$ref' => '#/$defs/blockStyling'];
+            }
+            if (isset($data['properties'][ViewportVisibility::BLOCK_KEY])) {
+                $defs['blockHiddenOn'] ??= $data['properties'][ViewportVisibility::BLOCK_KEY];
+                $data['properties'][ViewportVisibility::BLOCK_KEY] = ['$ref' => '#/$defs/blockHiddenOn'];
             }
 
             $defs['block.' . $type] = [

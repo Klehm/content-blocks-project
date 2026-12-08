@@ -11,8 +11,8 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Slides a slider shows at once, per viewport. An empty viewport inherits the
- * one above.
+ * One small number per viewport: the slides a slider shows at once, or the
+ * columns a grid puts in a row.
  *
  * @see docs/internals/rendering.md#the-slider
  */
@@ -27,7 +27,7 @@ final class SliderPerViewType extends AbstractType
                 'attr' => [
                     'min' => 1,
                     'max' => SectionDisplay::MAX_PER_VIEW,
-                    'placeholder' => $viewport === 'desktop' ? '1' : '',
+                    'placeholder' => $viewport === 'desktop' ? $options['desktop_placeholder'] : '',
                 ],
             ]);
         }
@@ -38,8 +38,10 @@ final class SliderPerViewType extends AbstractType
         $resolver->setDefaults([
             'data_class' => null,
             'required' => false,
+            'desktop_placeholder' => '1',
             'translation_domain' => 'content_blocks',
         ]);
+        $resolver->setAllowedTypes('desktop_placeholder', 'string');
     }
 
     public function getBlockPrefix(): string

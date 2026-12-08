@@ -144,6 +144,9 @@ import flow warns.
 `_` is reserved to ContentBlocks at every level of `Block.data`, collection
 entries included, and **a block type must not declare one**.
 
+One of them is carried by a paste: `_hiddenOn`, which has a form field to judge
+it. See [visibility per viewport](rendering.md#visibility-per-viewport).
+
 It exists because some stored values are written by machinery rather than by the
 block's form, and would otherwise be reported as unknown keys by both restore
 paths. Today that is `_id`. Reserving the *prefix* rather than a list of names

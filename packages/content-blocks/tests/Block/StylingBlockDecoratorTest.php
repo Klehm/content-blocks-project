@@ -211,4 +211,15 @@ final class StylingBlockDecoratorTest extends TestCase
 
         $this->assertSame([], $decoration->classes);
     }
+
+    public function testTextAlignmentPerViewport(): void
+    {
+        $decoration = (new StylingBlockDecorator())->decorate(['styling' => [
+            'textAlign' => 'center',
+            'textAlignTablet' => 'nope',
+            'textAlignMobile' => 'start',
+        ]], new Block());
+
+        $this->assertSame(['cb-block--text-center', 'cb-block--text-m-start'], $decoration->classes);
+    }
 }

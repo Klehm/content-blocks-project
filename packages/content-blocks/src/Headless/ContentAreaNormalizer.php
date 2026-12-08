@@ -17,6 +17,7 @@ use ContentBlocks\Rendering\RenderMode;
 use ContentBlocks\Rendering\RenderTree;
 use ContentBlocks\Rendering\SectionSettingsResolverCollection;
 use ContentBlocks\Rendering\ViewportOrder;
+use ContentBlocks\Rendering\ViewportVisibility;
 use ContentBlocks\Section\ColumnSettings;
 use ContentBlocks\Section\SectionAnchor;
 use ContentBlocks\Section\SectionDisplay;
@@ -248,9 +249,12 @@ final class ContentAreaNormalizer implements ContentAreaNormalizerInterface
                 ? SectionDisplay::sliderOptions($settings) + [
                     'perView' => SectionDisplay::perView($settings),
                     'peek' => ($settings[SectionDisplay::SLIDER_PEEK] ?? false) === true,
+                    'peekSize' => SectionDisplay::peekSize($settings),
                 ]
                 : null,
+            'columnsPerRow' => SectionDisplay::columnsPerRow($settings) ?: null,
             'order' => self::order($node['order']),
+            'hiddenOn' => ViewportVisibility::ofSection($settings),
             'tab' => self::tab($settings),
             // Set by normalize(), which sees the sections around it.
             'tabGroup' => null,
@@ -323,6 +327,7 @@ final class ContentAreaNormalizer implements ContentAreaNormalizerInterface
      *     type: string,
      *     data: array<string, mixed>,
      *     order: array{tablet: ?int, mobile: ?int},
+     *     hiddenOn: list<string>,
      * }
      */
     private function block(array $node, RenderContext $context): array
@@ -330,12 +335,15 @@ final class ContentAreaNormalizer implements ContentAreaNormalizerInterface
         $block = $node['block'];
         $view = new BlockView($block->getId(), $block->getType());
         $data = ViewportOrder::withoutRanks($this->blockDataResolvers->resolve($block, $context));
+        $hiddenOn = ViewportVisibility::ofBlock($data);
+        unset($data[ViewportVisibility::BLOCK_KEY]);
 
         return [
             'id' => $block->getId(),
             'type' => $block->getType(),
             'data' => $this->blockNormalizers->normalize($view, $data, $this->viewContext($context)),
             'order' => self::order($node['order']),
+            'hiddenOn' => $hiddenOn,
         ];
     }
 

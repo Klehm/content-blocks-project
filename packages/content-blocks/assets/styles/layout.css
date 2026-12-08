@@ -625,9 +625,10 @@
     }
 }
 
-/* Peek: the slides leave room for a sliver of the next one, and its gap. */
+/* Peek: the slides leave room for a sliver of the next one, and its gap.
+   The editor's size comes first, whatever the host set on the row. */
 .cb-section--slider-peek > .cb-row {
-    --cb-slide-peek-w: calc(var(--cb-slide-peek, 12%) + var(--cb-slide-gap));
+    --cb-slide-peek-w: calc(var(--cb-slide-peek-size, var(--cb-slide-peek, 12%)) + var(--cb-slide-gap));
 }
 
 .cb-section--display-slider:not(.cb-section--responsive) > .cb-row {
@@ -760,6 +761,42 @@
 .cb-slider__dot:focus-visible {
     outline: 2px solid var(--cb-slider-accent, currentColor);
     outline-offset: 2px;
+}
+
+/* Columns per row of a grid, in disjoint ranges: an unset viewport keeps its
+   preset widths. A lone column fills the row. See rendering.md */
+@media (width > 768px) {
+    .cb-section--cols-d > .cb-row > .cb-col:not(:only-child) {
+        flex: 0 0 calc((100% - (var(--cb-cols-d) - 1) * var(--cb-slide-gap)) / var(--cb-cols-d));
+    }
+}
+@media (540px < width <= 768px) {
+    .cb-section--cols-t > .cb-row > .cb-col:not(:only-child) {
+        flex: 0 0 calc((100% - (var(--cb-cols-t) - 1) * var(--cb-slide-gap)) / var(--cb-cols-t));
+    }
+}
+@media (width <= 540px) {
+    .cb-section--cols-m > .cb-row > .cb-col:not(:only-child) {
+        flex: 0 0 calc((100% - (var(--cb-cols-m) - 1) * var(--cb-slide-gap)) / var(--cb-cols-m));
+    }
+}
+
+/* Visibility per viewport. Not in the builder, the only render to carry
+   data-cb-sections: a hidden element is dimmed there (builder.css). */
+@media (width > 768px) {
+    .cb-content-area:not([data-cb-sections]) .cb-hide-d {
+        display: none !important;
+    }
+}
+@media (540px < width <= 768px) {
+    .cb-content-area:not([data-cb-sections]) .cb-hide-t {
+        display: none !important;
+    }
+}
+@media (width <= 540px) {
+    .cb-content-area:not([data-cb-sections]) .cb-hide-m {
+        display: none !important;
+    }
 }
 
 /* Order per viewport: ranks become --cb-order-t/m on every sibling of a

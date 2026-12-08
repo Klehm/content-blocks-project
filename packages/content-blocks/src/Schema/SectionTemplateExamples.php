@@ -7,6 +7,7 @@ namespace ContentBlocks\Schema;
 use ContentBlocks\Block\BlockDataKeys;
 use ContentBlocks\BlockType\BlockTypeRegistry;
 use ContentBlocks\Entity\SectionTemplate;
+use ContentBlocks\Rendering\ViewportVisibility;
 use ContentBlocks\SectionTemplate\SectionTemplateSerializerInterface;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -83,8 +84,8 @@ final class SectionTemplateExamples
     }
 
     /**
-     * Without the reserved keys (`_id`, `_order`…): the schema does not offer
-     * them, so an example carrying them would contradict it.
+     * Without the reserved keys (`_id`, `_order`…) the schema does not offer;
+     * it does offer the block visibility.
      *
      * @param array<array-key, mixed> $value
      *
@@ -94,7 +95,9 @@ final class SectionTemplateExamples
     {
         $out = [];
         foreach ($value as $key => $item) {
-            if (\is_string($key) && str_starts_with($key, BlockDataKeys::RESERVED_PREFIX)) {
+            if (\is_string($key) && str_starts_with($key, BlockDataKeys::RESERVED_PREFIX)
+                && $key !== ViewportVisibility::BLOCK_KEY
+            ) {
                 continue;
             }
             $out[$key] = \is_array($item) ? self::clean($item) : $item;
