@@ -242,5 +242,24 @@
             {% endfor %}
         </div>
         {{ form_errors(form) }}
+        {{ form_help(form) }}
+    </div>
+{% endblock %}
+
+{# Text alignment: the tablet and mobile fields share the desktop's row, so
+   their own rows, already rendered, come out empty. #}
+{% block cb_text_align_row %}
+    {% set fields = { desktop: form, tablet: form.parent.textAlignTablet ?? null, mobile: form.parent.textAlignMobile ?? null } %}
+    <div class="cb-form-row"{% for attrName, attrValue in row_attr %} {{ attrName }}="{{ attrValue }}"{% endfor %}>
+        <div class="cb-form-row__header">
+            <span class="cb-form-label">{{ form.vars.label|trans({}, 'content_blocks') }}</span>
+            {{ include('@ContentBlocks/form/_viewport_tabs.html.twig') }}
+        </div>
+        {% for vp, field in fields|filter(f => f is not null) %}
+            <div data-viewport="{{ vp }}"{% if vp != 'desktop' %} hidden{% endif %}>
+                {{ form_widget(field) }}
+                {{ form_errors(field) }}
+            </div>
+        {% endfor %}
     </div>
 {% endblock %}

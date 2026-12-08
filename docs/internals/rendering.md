@@ -612,6 +612,45 @@ the row: the sliver plus one gap. Every slide-width rule subtracts it with a
 and nothing in the script changes: its stops are the slides' offsets, clamped to
 the scroll end.
 
+The editor's size is `--cb-slide-peek-size`, not `--cb-slide-peek`. A host may
+set the latter on the row, and a declaration there beats a value inherited from
+the section's `style`. The row rule reads the editor's variable first.
+
+## Columns per row
+
+`SectionDisplay::columnsPerRow()` lists the viewports that have a value **and**
+show a plain grid. Nothing is inherited: the presets already fold a wide grid
+on a narrow screen, so a blank viewport keeps that. It stops at the first
+viewport with tabs or an accordion: a tab of a section group stacks them on a
+phone as a grid, with a full-width title before each column.
+
+The CSS uses disjoint ranges, like the slider, and its `--cb-slide-gap`, which
+already holds the gap of each viewport. `:not(:only-child)` lets a lone column
+fill its row: the field is only offered from two columns up, so an editor who
+removed the others could not clear the value. The builder keeps columns pending
+deletion in the DOM, hence the matching rule in `builder.css`.
+
+## Visibility per viewport
+
+`ViewportVisibility` is the one definition. Both values live outside `styling`:
+a section drops that subtree when *Customize the style* is off, and
+`content_blocks.styling: false` hides its fields.
+
+A block's key is `_hiddenOn`. A plain `hiddenOn` could be a host block's own
+field. It is the only reserved key with a form field, hence three exceptions:
+the paste replay carries it, the content schema offers it (`blockHiddenOn`),
+and what is sent to a language model keeps it. Otherwise an AI revision would
+show a block its editor had hidden. `BlockFormType` drops an empty list, so a
+block visible everywhere stores what it did before the field.
+
+The hiding rules skip an area with `data-cb-sections`, the attribute only the
+builder chrome writes. `data-cb-preview` would be wrong: it is also there with
+`cb_chrome=0`, where the workbench must show what visitors see. The classes are
+in the markup in every mode, so a hot-swapped fragment needs nothing more.
+
+A section shown as a tab ignores the setting: hiding the panel would leave its
+tab, and the open tab could be the hidden one.
+
 ## Section anchors
 
 The anchor is a setting, not a column: it is part of the draft/published pair

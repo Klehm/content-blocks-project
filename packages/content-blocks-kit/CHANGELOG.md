@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `customIconSvg`.
 - `SvgIconRenderer` draws any SVG of the host's the same way, whatever its
   format (`render()`), and `cb_kit_custom_icon(path, size)` a stored one.
+- **Buttons, button groups and icons follow the block's tablet and mobile text
+  alignment**, new in the core. On desktop their own alignment field decides,
+  as before.
 
 ### Changed
 

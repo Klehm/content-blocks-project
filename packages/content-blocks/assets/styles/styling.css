@@ -118,6 +118,10 @@
 .cb-block--text-justify { text-align: justify; }
 
 @media (max-width: 991px) {
+    .cb-block--text-t-start { text-align: start; }
+    .cb-block--text-t-center { text-align: center; }
+    .cb-block--text-t-end { text-align: end; }
+    .cb-block--text-t-justify { text-align: justify; }
     .cb-block--styled {
         padding-top: var(--cb-b-pad-t-t, var(--cb-b-pad-d-t, 0));
         padding-right: var(--cb-b-pad-t-r, var(--cb-b-pad-d-r, 0));
@@ -131,6 +135,10 @@
 }
 
 @media (max-width: 575px) {
+    .cb-block--text-m-start { text-align: start; }
+    .cb-block--text-m-center { text-align: center; }
+    .cb-block--text-m-end { text-align: end; }
+    .cb-block--text-m-justify { text-align: justify; }
     .cb-block--styled {
         padding-top:    var(--cb-b-pad-m-t, var(--cb-b-pad-t-t, var(--cb-b-pad-d-t, 0)));
         padding-right:  var(--cb-b-pad-m-r, var(--cb-b-pad-t-r, var(--cb-b-pad-d-r, 0)));

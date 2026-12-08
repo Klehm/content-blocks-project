@@ -34,9 +34,16 @@ final class SectionDisplay
     public const SLIDER_LOOP = 'sliderLoop';
     /** Shows a sliver of the next slide. */
     public const SLIDER_PEEK = 'sliderPeek';
+    /** How much of it, in percent of the row; absent: the CSS default. */
+    public const SLIDER_PEEK_SIZE = 'sliderPeekSize';
+    public const MIN_PEEK = 5;
+    public const MAX_PEEK = 45;
     public const CONTROLS = ['both', 'arrows', 'dots', 'none'];
     public const MAX_PER_VIEW = 6;
     public const MAX_AUTOPLAY = 60;
+
+    /** Grid setting: how many columns a row holds, per viewport. */
+    public const COLUMNS_PER_ROW = 'columnsPerRow';
 
     public const VIEWPORTS = ['desktop', 'tablet', 'mobile'];
 
@@ -170,15 +177,67 @@ final class SectionDisplay
         $out = [];
         $previous = 1;
         foreach (self::VIEWPORTS as $viewport) {
-            $value = $raw[$viewport] ?? null;
-            if (\is_string($value) && ctype_digit($value)) {
-                $value = (int) $value;
-            }
-            $previous = \is_int($value) && $value >= 1 ? min($value, self::MAX_PER_VIEW) : $previous;
+            $previous = self::count($raw[$viewport] ?? null) ?? $previous;
             $out[$viewport] = $previous;
         }
 
         return $out;
+    }
+
+    /**
+     * Columns per row, where one is set and the columns are a plain grid. An
+     * absent viewport keeps the width of its presets, it inherits nothing.
+     *
+     * @see docs/internals/rendering.md#columns-per-row
+     *
+     * @param array<string, mixed> $settings
+     *
+     * @return array<string, int> viewport => count
+     */
+    public static function columnsPerRow(array $settings): array
+    {
+        $raw = self::columnsPerRowValue($settings[self::COLUMNS_PER_ROW] ?? null);
+        if ($raw === []) {
+            return [];
+        }
+        $out = [];
+        foreach (self::resolve($settings) as $viewport => $display) {
+            // Tabs stacked on a phone keep a title above each column.
+            if (self::showsTitles($display)) {
+                break;
+            }
+            $count = self::count($raw[$viewport] ?? null);
+            if ($display === self::GRID && $count !== null) {
+                $out[$viewport] = $count;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The stored value as a map: a plain number is the desktop one.
+     *
+     * @return array<string, mixed>
+     */
+    public static function columnsPerRowValue(mixed $value): array
+    {
+        return \is_array($value) ? $value : array_filter(['desktop' => self::count($value)]);
+    }
+
+    /**
+     * The peek size in percent, or null for the CSS default.
+     *
+     * @param array<string, mixed> $settings
+     */
+    public static function peekSize(array $settings): ?int
+    {
+        $value = $settings[self::SLIDER_PEEK_SIZE] ?? null;
+        if (\is_string($value) && ctype_digit($value)) {
+            $value = (int) $value;
+        }
+
+        return \is_int($value) ? max(self::MIN_PEEK, min($value, self::MAX_PEEK)) : null;
     }
 
     /**
@@ -199,6 +258,15 @@ final class SectionDisplay
             'autoplay' => \is_int($autoplay) ? max(0, min($autoplay, self::MAX_AUTOPLAY)) : 0,
             'loop' => ($settings[self::SLIDER_LOOP] ?? false) === true,
         ];
+    }
+
+    private static function count(mixed $value): ?int
+    {
+        if (\is_string($value) && ctype_digit($value)) {
+            $value = (int) $value;
+        }
+
+        return \is_int($value) && $value >= 1 ? min($value, self::MAX_PER_VIEW) : null;
     }
 
     /** Stacked columns when the viewport above has panels of its own. */

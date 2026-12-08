@@ -412,6 +412,16 @@ mobile** in its sidebar (`reverseOnMobile` setting, class
 to first, which keeps the image above the text across alternating rows. It
 applies only where mobile shows a grid, and a style preset may set it.
 
+**Columns per row** (`columnsPerRow`, from two columns up) breaks a grid into
+rows: six columns at 3 per row make two rows of three. It is set per viewport,
+1 to 6, at the layout breakpoints. A viewport left blank keeps the column
+widths described above; it does **not** inherit the wider one. All the columns
+get the same width, so the column widths field is hidden while a desktop value
+is set, and an incomplete last row stays on the left. With two columns or more
+per row on mobile, the order is not reversed. The markup is
+`cb-section--cols-d|t|m` with `--cb-cols-d|t|m`. A preset may set it, and a
+plain number is read as the desktop value.
+
 ### Columns and tabs
 
 A layout only chooses a section's **starting** columns. The section sidebar has
@@ -524,6 +534,8 @@ sidebar sets:
 - **Show a glimpse of the next slide** (`sliderPeek`): the slides narrow so
   the start of the next one shows at the edge, a hint that the row scrolls.
   The sliver is `--cb-slide-peek` (default `12%` of the row) plus a gap.
+- **Glimpse size** (`sliderPeekSize`), 5 to 45% of the row, with the glimpse
+  on. It wins over your `--cb-slide-peek`; left blank, yours applies.
 
 The arrows, dots and ARIA roles come from a small script the page loads only
 when a section needs it (`content_blocks_asset_slider`, a public route like the

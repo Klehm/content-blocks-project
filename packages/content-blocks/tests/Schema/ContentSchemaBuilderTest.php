@@ -105,6 +105,18 @@ final class ContentSchemaBuilderTest extends TestCase
         $this->assertSame(['$ref' => '#/$defs/blockStyling'], $defs['block.note']['properties']['data']['properties']['styling']);
     }
 
+    /** A revised block must be able to keep the screens it is hidden on. */
+    public function testBlockVisibilityIsDescribedOnceAndReferenced(): void
+    {
+        $defs = $this->builder(blockStyling: false)->build()->schema['$defs'];
+
+        $this->assertSame(['desktop', 'tablet', 'mobile'], $defs['blockHiddenOn']['items']['enum']);
+        $this->assertSame(
+            ['$ref' => '#/$defs/blockHiddenOn'],
+            $defs['block.hero']['properties']['data']['properties']['_hiddenOn'],
+        );
+    }
+
     public function testNoBlockStylingWhenTheHostHidesIt(): void
     {
         $defs = $this->builder(blockStyling: false)->build()->schema['$defs'];

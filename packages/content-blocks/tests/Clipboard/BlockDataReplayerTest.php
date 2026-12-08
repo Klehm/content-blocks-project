@@ -96,6 +96,23 @@ final class BlockDataReplayerTest extends TestCase
         $this->assertArrayNotHasKey('_smuggled', $result->data);
     }
 
+    /** The one reserved key with a field of its own. */
+    public function testTheVisibilityIsCarriedAndJudgedByItsField(): void
+    {
+        $kept = $this->replayer()->replay('fixture', ['title' => 'Hi', '_hiddenOn' => ['mobile', 'desktop']]);
+        $this->assertSame(['desktop', 'mobile'], $kept->data['_hiddenOn']);
+
+        $forged = $this->replayer()->replay('fixture', ['title' => 'Hi', '_hiddenOn' => ['"><script>']]);
+        $this->assertArrayNotHasKey('_hiddenOn', $forged->data);
+        $this->assertSame('Hi', $forged->data['title']);
+
+        $scalar = $this->replayer()->replay('fixture', ['title' => 'Hi', '_hiddenOn' => 'mobile']);
+        $this->assertArrayNotHasKey('_hiddenOn', $scalar->data);
+
+        $none = $this->replayer()->replay('fixture', ['title' => 'Hi']);
+        $this->assertArrayNotHasKey('_hiddenOn', $none->data, 'visible everywhere stores nothing');
+    }
+
     public function testCollectionEntriesComeOutWithFreshIds(): void
     {
         $result = $this->replayer()->replay('fixture', [

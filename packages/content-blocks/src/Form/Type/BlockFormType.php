@@ -7,8 +7,11 @@ namespace ContentBlocks\Form\Type;
 use ContentBlocks\BlockType\BlockTypeInterface;
 use ContentBlocks\Form\Extension\BlockFormExtensionCollection;
 use ContentBlocks\Form\Type\Styling\StylingType;
+use ContentBlocks\Rendering\ViewportVisibility;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -35,6 +38,10 @@ final class BlockFormType extends AbstractType
         // them; before the styling tab, which stays last.
         $this->extensions->applyTo($builder, $options['block_data'], $blockType->getType());
 
+        // Outside `styling`, which `content_blocks.styling: false` hides.
+        $builder->add(ViewportVisibility::BLOCK_KEY, ViewportVisibilityType::class);
+        $builder->addEventListener(FormEvents::SUBMIT, self::dropEmptyVisibility(...));
+
         // Off, the stored `styling` is left as is: an unmapped key survives.
         if (!$options['include_styling']) {
             return;
@@ -47,6 +54,16 @@ final class BlockFormType extends AbstractType
             'include_align_self' => true,
             'include_text_align' => true,
         ]);
+    }
+
+    /** A block visible everywhere stores no key, as before the field. */
+    private static function dropEmptyVisibility(FormEvent $event): void
+    {
+        $data = $event->getData();
+        if (\is_array($data) && ($data[ViewportVisibility::BLOCK_KEY] ?? []) === []) {
+            unset($data[ViewportVisibility::BLOCK_KEY]);
+            $event->setData($data);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void

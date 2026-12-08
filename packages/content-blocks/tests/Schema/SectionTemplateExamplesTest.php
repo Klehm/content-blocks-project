@@ -59,15 +59,16 @@ final class SectionTemplateExamplesTest extends TestCase
         $examples = $this->examples([$this->template('Hero', data: [
             'text' => 'Hi',
             '_order' => ['t' => 1],
+            '_hiddenOn' => ['mobile'],
             'items' => [['_id' => 'abc', 'label' => 'A']],
         ])]);
 
         $section = $examples->latest(1)[0]['section'];
 
         $this->assertSame(
-            ['text' => 'Hi', 'items' => [['label' => 'A']]],
+            ['text' => 'Hi', '_hiddenOn' => ['mobile'], 'items' => [['label' => 'A']]],
             $section['columns'][0]['blocks'][0]['data'],
-            'the schema offers no `_` key, so an example must not show one',
+            'the only `_` key the schema offers is the visibility',
         );
     }
 

@@ -46,6 +46,29 @@ final class BlockSidebarRenderTest extends TestCase
         $this->assertNotEmpty($this->texts('//*[starts-with(@name, "content_block[styling]")]'));
     }
 
+    public function testTextAlignmentIsOneRowWithViewportTabs(): void
+    {
+        $this->render(includeStyling: true);
+
+        foreach (['desktop' => 'textAlign', 'tablet' => 'textAlignTablet', 'mobile' => 'textAlignMobile'] as $viewport => $name) {
+            $this->assertCount(5, $this->texts(
+                '//div[@data-viewport="' . $viewport . '"]//input[@name="content_block[styling][' . $name . ']"]',
+            ), $name);
+        }
+    }
+
+    /** Whether a block shows does not depend on the styling being offered. */
+    public function testVisibilityIsAPanelWithOrWithoutTheStyleTab(): void
+    {
+        foreach ([true, false] as $styling) {
+            $this->render(includeStyling: $styling);
+            $panel = '//section[@data-cb-tab="' . (int) $styling . '"]//details[@data-cb-panel="cb.visibility.panel"]';
+
+            $this->assertCount(3, $this->texts($panel . '//input[@name="content_block[_hiddenOn][]"]'));
+            $this->assertCount(0, $this->texts($panel . '[@open]'));
+        }
+    }
+
     // `content_blocks.styling.block: false`
     public function testWithoutStylingTheBlockFieldsStandAlone(): void
     {

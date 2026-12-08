@@ -7,6 +7,7 @@ namespace ContentBlocks\Form\Type;
 use ContentBlocks\Form\Extension\IconChoiceTypeExtension;
 use ContentBlocks\Form\Type\Styling\ColumnStylesType;
 use ContentBlocks\Form\Type\Styling\StylingType;
+use ContentBlocks\Rendering\ViewportVisibility;
 use ContentBlocks\Section\SectionAnchor;
 use ContentBlocks\Section\SectionDisplay;
 use ContentBlocks\Section\SectionStyleRegistry;
@@ -39,12 +40,17 @@ final class SectionSettingsType extends AbstractType
 {
     /** `||` separates alternatives in cb-condition, `;` joins clauses. */
     private const ANY_SLIDER = 'display:slider||displayTablet:slider||displayMobile:slider';
+    private const PEEKING = 'display:slider;sliderPeek:true'
+        . '||displayTablet:slider;sliderPeek:true'
+        . '||displayMobile:slider;sliderPeek:true';
+    private const ANY_GRID = 'display:grid||displayTablet:grid||displayMobile:grid';
     private const ACCORDION_OWN = 'display:accordion'
         . '||display:grid|slider;displayTablet:accordion'
         . '||display:grid|slider;displayMobile:accordion';
-    private const MOBILE_GRID = 'displayMobile:grid'
-        . '||displayMobile:inherit;displayTablet:grid'
-        . '||displayMobile:inherit;displayTablet:inherit;display:grid';
+    /** Stacked on a phone: a grid, with one column per row. */
+    private const MOBILE_STACK = 'columnsPerRow.mobile:|1;displayMobile:grid'
+        . '||columnsPerRow.mobile:|1;displayMobile:inherit;displayTablet:grid'
+        . '||columnsPerRow.mobile:|1;displayMobile:inherit;displayTablet:inherit;display:grid';
 
     public const TAB_STRUCTURE = 'cb.section.settings.tab.structure';
     public const TAB_STYLING = 'cb.section.settings.tab.styling';
@@ -78,6 +84,8 @@ final class SectionSettingsType extends AbstractType
         SectionDisplay::SLIDER_AUTOPLAY => self::PANEL_LAYOUT,
         SectionDisplay::SLIDER_LOOP => self::PANEL_LAYOUT,
         SectionDisplay::SLIDER_PEEK => self::PANEL_LAYOUT,
+        SectionDisplay::SLIDER_PEEK_SIZE => self::PANEL_LAYOUT,
+        SectionDisplay::COLUMNS_PER_ROW => self::PANEL_LAYOUT,
         'reverseOnMobile' => self::PANEL_LAYOUT,
         'columnWidths' => self::PANEL_LAYOUT,
         SectionTabs::SETTING => self::PANEL_TAB,
@@ -90,6 +98,7 @@ final class SectionSettingsType extends AbstractType
         'maxWidth' => self::PANEL_WIDTH,
         SectionAnchor::SETTING => self::PANEL_ADVANCED,
         'classes' => self::PANEL_ADVANCED,
+        ViewportVisibility::SETTING => self::PANEL_ADVANCED,
     ];
 
     private const WIDTH_ICONS = ['full' => 'width-full', 'centered' => 'width-centered'];
@@ -192,6 +201,16 @@ final class SectionSettingsType extends AbstractType
                 'help' => 'cb.section.settings.slider_peek_help',
                 'row_attr' => ['data-cb-condition' => self::ANY_SLIDER],
             ])
+            ->add(SectionDisplay::SLIDER_PEEK_SIZE, IntegerType::class, [
+                'required' => false,
+                'label' => 'cb.section.settings.slider_peek_size',
+                'attr' => [
+                    'min' => SectionDisplay::MIN_PEEK,
+                    'max' => SectionDisplay::MAX_PEEK,
+                    'placeholder' => '12',
+                ],
+                'row_attr' => ['data-cb-condition' => self::PEEKING],
+            ])
             ->add(SectionTabs::SETTING, CheckboxType::class, [
                 'required' => false,
                 'label' => 'cb.section.settings.tab',
@@ -271,6 +290,9 @@ final class SectionSettingsType extends AbstractType
                 'required' => false,
                 'label' => 'cb.section.settings.classes',
                 'help' => 'cb.section.settings.classes_help',
+            ])
+            ->add(ViewportVisibility::SETTING, ViewportVisibilityType::class, [
+                'row_attr' => ['data-cb-condition' => 'tab:false'],
             ]);
 
         // A listener, not a constraint: a bare form factory has no validator.
@@ -282,11 +304,21 @@ final class SectionSettingsType extends AbstractType
         $anchor->addEventListener(FormEvents::POST_SUBMIT, $this->validateAnchor(...));
 
         if ($options['column_count'] >= 2) {
+            $builder->add(SectionDisplay::COLUMNS_PER_ROW, SliderPerViewType::class, [
+                'label' => 'cb.section.settings.columns_per_row',
+                'help' => 'cb.section.settings.columns_per_row_help',
+                'desktop_placeholder' => '',
+                'row_attr' => ['data-cb-condition' => self::ANY_GRID],
+            ]);
+            $builder->get(SectionDisplay::COLUMNS_PER_ROW)->addModelTransformer(new CallbackTransformer(
+                SectionDisplay::columnsPerRowValue(...),
+                static fn (mixed $value): mixed => $value,
+            ));
             $builder->add('reverseOnMobile', CheckboxType::class, [
                 'required' => false,
                 'label' => 'cb.section.settings.reverse_on_mobile',
                 'help' => 'cb.section.settings.reverse_on_mobile_help',
-                'row_attr' => ['data-cb-condition' => self::MOBILE_GRID],
+                'row_attr' => ['data-cb-condition' => self::MOBILE_STACK],
             ]);
         }
 

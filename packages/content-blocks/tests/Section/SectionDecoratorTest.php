@@ -397,4 +397,61 @@ final class SectionDecoratorTest extends TestCase
         $data = $form->getData();
         $this->assertSame('#fafafa', $data['backgroundColor']);
     }
+
+    /** A viewport that is unset, or not a grid, keeps its own widths. */
+    public function testColumnsPerRow(): void
+    {
+        $decorate = static fn (array $settings): SectionDecoration
+            => (new BuiltInSectionDecorator(new SectionStyleRegistry()))->decorate($settings, new Section());
+
+        $this->assertSame('', $decorate(['columnsPerRow' => 'x'])->classString());
+
+        $deco = $decorate(['columnsPerRow' => ['desktop' => 3, 'mobile' => 40]]);
+        $this->assertSame('cb-section--cols-d cb-section--cols-m', $deco->classString());
+        $this->assertSame('--cb-cols-d:3;--cb-cols-m:6;', $deco->styleString());
+
+        $this->assertSame('--cb-cols-d:4;', $decorate(['columnsPerRow' => 4])->styleString());
+
+        $slider = $decorate(['displayMobile' => 'slider', 'columnsPerRow' => ['desktop' => 3, 'mobile' => 2]]);
+        $this->assertStringNotContainsString('--cb-cols-m', $slider->styleString());
+
+        // Tabs of a section group stack on a phone, each under its title.
+        $stacked = $decorate(['tab' => true, 'display' => 'tabs', 'columnsPerRow' => ['mobile' => 2]]);
+        $this->assertStringNotContainsString('cols-m', $stacked->classString());
+    }
+
+    public function testReverseOnMobileIsForStackedColumns(): void
+    {
+        $decorator = new BuiltInSectionDecorator(new SectionStyleRegistry());
+        $classes = static fn (int $mobile): string => $decorator->decorate(
+            ['reverseOnMobile' => true, 'columnsPerRow' => ['mobile' => $mobile]],
+            new Section(),
+        )->classString();
+
+        $this->assertStringContainsString('cb-section--reverse-mobile', $classes(1));
+        $this->assertStringNotContainsString('cb-section--reverse-mobile', $classes(2));
+    }
+
+    public function testThePeekSizeIsClampedAndNeedsThePeek(): void
+    {
+        $decorator = new BuiltInSectionDecorator(new SectionStyleRegistry());
+        $style = static fn (array $settings): string => $decorator
+            ->decorate(['display' => 'slider'] + $settings, new Section())->styleString();
+
+        $this->assertStringContainsString('--cb-slide-peek-size:20%;', $style(['sliderPeek' => true, 'sliderPeekSize' => 20]));
+        $this->assertStringContainsString('--cb-slide-peek-size:45%;', $style(['sliderPeek' => true, 'sliderPeekSize' => 90]));
+        $this->assertStringNotContainsString('peek', $style(['sliderPeek' => true]));
+        $this->assertStringNotContainsString('peek', $style(['sliderPeekSize' => 20]));
+    }
+
+    public function testAHiddenSection(): void
+    {
+        $decorator = new BuiltInSectionDecorator(new SectionStyleRegistry());
+        $classes = static fn (array $settings): string => $decorator
+            ->decorate($settings, new Section())->classString();
+
+        $this->assertSame('cb-hide-d cb-hide-m', $classes(['hiddenOn' => ['mobile', 'desktop', 'x"']]));
+        $this->assertSame('', $classes(['hiddenOn' => 'mobile']));
+        $this->assertSame('', $classes(['hiddenOn' => ['mobile'], 'tab' => true]), 'its tab would stay');
+    }
 }

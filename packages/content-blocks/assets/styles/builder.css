@@ -319,6 +319,46 @@ body.cb-dragging--block [data-cb-section-id] {
   display: none !important;
 }
 
+/* A column pending deletion does not count: the last live one fills its
+   row, as it will once published. */
+[class*="cb-section--cols-"] > .cb-row
+  > .cb-col:nth-child(1 of .cb-col:not(.cb-col--deleted)):nth-last-child(1 of .cb-col:not(.cb-col--deleted)) {
+  flex: 1 1 100%;
+}
+
+/* Hidden on this viewport: dimmed, so it can still be selected. The ranges
+   are those of layout.css. */
+@media (width > 768px) {
+  .cb-block.cb-hide-d {
+    outline: 1px dashed var(--cb-line-strong);
+    outline-offset: -1px;
+  }
+  .cb-block.cb-hide-d,
+  .cb-section.cb-hide-d > :not(.cb-section-handle) {
+    opacity: 0.35;
+  }
+}
+@media (540px < width <= 768px) {
+  .cb-block.cb-hide-t {
+    outline: 1px dashed var(--cb-line-strong);
+    outline-offset: -1px;
+  }
+  .cb-block.cb-hide-t,
+  .cb-section.cb-hide-t > :not(.cb-section-handle) {
+    opacity: 0.35;
+  }
+}
+@media (width <= 540px) {
+  .cb-block.cb-hide-m {
+    outline: 1px dashed var(--cb-line-strong);
+    outline-offset: -1px;
+  }
+  .cb-block.cb-hide-m,
+  .cb-section.cb-hide-m > :not(.cb-section-handle) {
+    opacity: 0.35;
+  }
+}
+
 /* While the viewport switcher resizes, the body can briefly be wider than
    the iframe and flash a scrollbar. Vertical scroll is untouched. */
 html,

@@ -423,6 +423,9 @@ return static function (ContainerConfigurator $container): void {
     // Reads the `styling` sub-form from settings and emits CSS vars +
     // classes consumed by styling.css.
     $services->set(ContentBlocks\Section\StylingSectionDecorator::class);
+    // After the two above, so a host's inline style wins.
+    $services->set(ContentBlocks\Section\StylingDecoratorBridge::class)
+        ->args([tagged_iterator('content_blocks.styling_decorator')]);
     // A column's own styling: not a pluggable chain, see rendering.md.
     $services->set(ContentBlocks\Section\StylingColumnDecorator::class);
 
@@ -447,6 +450,9 @@ return static function (ContainerConfigurator $container): void {
     // Auto-configured: any class implementing BlockDecoratorInterface
     // is tagged `content_blocks.block_decorator` (see ContentBlocksBundle).
     $services->set(ContentBlocks\Block\StylingBlockDecorator::class);
+    $services->set(ContentBlocks\Block\VisibilityBlockDecorator::class);
+    $services->set(ContentBlocks\Block\StylingDecoratorBridge::class)
+        ->args([tagged_iterator('content_blocks.styling_decorator')]);
 
     $services->set(ContentBlocks\Block\BlockDecoratorCollection::class)
         ->args([tagged_iterator('content_blocks.block_decorator')])

@@ -10,6 +10,7 @@ use ContentBlocks\Block\CollectionItemIds;
 use ContentBlocks\BlockType\BlockTypeInterface;
 use ContentBlocks\BlockType\BlockTypeRegistry;
 use ContentBlocks\Form\Type\BlockFormType;
+use ContentBlocks\Rendering\ViewportVisibility;
 use Symfony\Component\Form\Exception\ExceptionInterface as FormExceptionInterface;
 use Symfony\Component\Form\Extension\Core\DataMapper\DataMapper;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -312,7 +313,8 @@ final class BlockDataReplayer
 
     /**
      * Payload entries whose key is in $allowed, in payload order.
-     * Reserved-prefix keys never pass; they are re-minted rather than carried.
+     * Reserved-prefix keys are re-minted rather than carried, except the
+     * visibility, which has a field to judge it.
      *
      * @param array<string, mixed> $data
      * @param array<int, string>   $allowed
@@ -324,7 +326,7 @@ final class BlockDataReplayer
         $out = [];
         foreach ($data as $key => $value) {
             $key = (string) $key;
-            if (str_starts_with($key, BlockDataKeys::RESERVED_PREFIX)) {
+            if (str_starts_with($key, BlockDataKeys::RESERVED_PREFIX) && $key !== ViewportVisibility::BLOCK_KEY) {
                 continue;
             }
             if (\in_array($key, $allowed, true)) {

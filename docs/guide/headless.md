@@ -72,6 +72,8 @@ With `klehm/content-blocks-i18n` installed, the locale works exactly as on the H
       "display": { "desktop": "grid", "tablet": "grid", "mobile": "accordion" },
       "accordion": { "single": false, "collapsed": false },
       "slider": null,
+      "columnsPerRow": null,
+      "hiddenOn": [],
       "order": { "tablet": null, "mobile": null },
       "tab": null,
       "tabGroup": null,
@@ -89,6 +91,7 @@ With `klehm/content-blocks-i18n` installed, the locale works exactly as on the H
               "id": 133,
               "type": "title",
               "data": { "tag": "h2", "size": "h1", "text": "Hello", "color": "" },
+              "hiddenOn": [],
               "order": { "tablet": null, "mobile": 0 }
             }
           ]
@@ -109,7 +112,9 @@ With `klehm/content-blocks-i18n` installed, the locale works exactly as on the H
 | `sections[].display` | The display per viewport, already resolved (`grid`, `tabs`, `accordion`, `slider`): tablet and mobile inherit from above and can only get more compact, except a [tab](./section-tabs.md) on a phone, which stacks its own tabs or accordion as a `grid`. |
 | `sections[].tab` | `{title, subtitle, icon, style}` when the section is shown as a [tab](./section-tabs.md), else `null`. `icon` is the stored path; `style` is set on a group's first tab only, `null` meaning the first style offered. |
 | `sections[].tabGroup` | The id of the group's first section, the same for every tab of a group, computed by the rule the HTML render groups them with; `null` for a section that is not a tab, and always `null` from `normalizeSection()`, which cannot see the sections around it. |
-| `sections[].accordion` / `slider` | The options of that display, `null` when no viewport uses it. `slider.perView` is the slides shown at once per viewport, `slider.peek` whether the next slide shows at the edge. |
+| `sections[].accordion` / `slider` | The options of that display, `null` when no viewport uses it. `slider.perView` is the slides shown at once per viewport, `slider.peek` whether the next slide shows at the edge, `slider.peekSize` how much of it in percent, `null` for the default. |
+| `sections[].columnsPerRow` | The [columns per row](./host-services.md) of a grid, by viewport. A viewport left out uses the column widths; `null` when none is set. |
+| `hiddenOn` | On a section or a block: the screens it is [hidden on](./styling.md#hiding-a-section-or-a-block-on-some-screens), among `desktop`, `tablet`, `mobile`. The content is in the tree either way; hiding it is up to the client. |
 | `sections[].settings` | The settings the HTML render reads: the style preset merged underneath, values equal to their default left out. |
 | `columns[].span` | The width on the 12-unit grid, from `preset`. `width` is the custom weight from the *Column widths* field, `null` for equal widths. |
 | `columns[].label` | The column's title, shown by the tabs and accordion displays. |
