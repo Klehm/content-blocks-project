@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-08
+
+No change in the media package itself. Settings per viewport
+(`klehm/content-blocks`) and custom SVG icons (`klehm/content-blocks-kit`). The
+five packages are tagged together.
+
 ## [1.6.1] - 2026-12-07
 
 No change in the media package itself. The host can name the exported zip
