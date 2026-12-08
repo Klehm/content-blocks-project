@@ -164,4 +164,30 @@ final class LocalFileStorageTest extends TestCase
         $this->assertSame(5, $assets[0]->size);
         $this->assertLessThanOrEqual(2, abs($assets[0]->lastModifiedAt->getTimestamp() - time()));
     }
+
+    /**
+     * Losing the race to create the directory raises a mkdir() warning. A
+     * handler that throws on warnings, like Symfony's in debug, must not see it.
+     */
+    public function testAFailedMkdirDoesNotReachAThrowingErrorHandler(): void
+    {
+        mkdir($this->dir);
+        file_put_contents($this->dir . '/blocks', 'a file where the directory goes');
+
+        set_error_handler(static function (int $level, string $message): bool {
+            if ((error_reporting() & $level) !== 0) {
+                throw new \ErrorException($message, 0, $level);
+            }
+
+            return true;
+        });
+
+        try {
+            $this->expectException(\RuntimeException::class);
+            $this->expectExceptionMessage('Failed to create directory');
+            $this->makeStorage()->uploadFromString('x', 'png', 'blocks');
+        } finally {
+            restore_error_handler();
+        }
+    }
 }

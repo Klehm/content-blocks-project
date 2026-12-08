@@ -111,7 +111,9 @@ final class LocalFileStorage implements FileStorageInterface, AssetInventoryInte
         if ($directory !== '') {
             $targetDir .= '/' . trim($directory, '/');
         }
-        if (!is_dir($targetDir) && !mkdir($targetDir, 0o755, true) && !is_dir($targetDir)) {
+        // Silenced: a concurrent upload may create it first, and Symfony's
+        // debug error handler would throw on the warning.
+        if (!is_dir($targetDir) && !@mkdir($targetDir, 0o755, true) && !is_dir($targetDir)) {
             throw new \RuntimeException(sprintf('Failed to create directory %s', $targetDir));
         }
 
