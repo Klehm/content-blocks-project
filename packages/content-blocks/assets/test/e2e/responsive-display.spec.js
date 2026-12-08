@@ -140,6 +140,8 @@ test('tabs on desktop turn into an accordion on mobile', async ({ page, context 
     await addSection(frame, 'tabs');
     const section = frame.locator('[data-cb-section-id]').first();
     await addBlockTo(frame, section.locator('[data-cb-column-id]').first());
+    // Until the block's form is in, the sidebar still shows the old section's.
+    await expect(page.locator('.cb-shell__sidebar .cb-block__edit-form')).toBeVisible();
     await section.locator(':scope > .cb-section-handle').click({ force: true });
 
     const row = await reveal(page.locator('.cb-shell__sidebar .cb-display-row'));

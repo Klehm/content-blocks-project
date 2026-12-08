@@ -84,8 +84,12 @@ test('a total follows its counters without reloading the preview', async ({ page
     const publish = page.locator('.cb-shell__publish');
     await publish.click();
     await expect(publish).toBeDisabled({ timeout: 10000 });
-    await clickInPreview(page, '[data-cb-block-id]', 1);
-    await expect(sidebar).toHaveAttribute('data-cb-sidebar-block-id', counterId);
+    // Publish reloads the preview: a click landing before that is lost.
+    await page.waitForTimeout(400);
+    await expect(async () => {
+        await clickInPreview(page, '[data-cb-block-id]', 1);
+        await expect(sidebar).toHaveAttribute('data-cb-sidebar-block-id', counterId, { timeout: 1000 });
+    }).toPass({ timeout: 10000 });
     await expect(value).toBeVisible();
     await page.waitForTimeout(300);
     await value.fill('7');
