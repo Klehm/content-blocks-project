@@ -117,6 +117,54 @@ describe('cb-builder history: the round trip', () => {
         expect(controller.reload).toHaveBeenCalled();
     });
 
+    it('swaps the markup a value step ships instead of reloading', async () => {
+        answer(controller, {
+            status: 'ok',
+            hasUnpublishedChanges: true,
+            preview: {
+                blocks: [{ id: 7, html: '<b>7</b>' }],
+                sections: [{ id: 3, html: '<s>3</s>' }],
+                dependents: [{ id: 9, html: '<i>9</i>' }],
+            },
+        });
+        controller._swapBlock = vi.fn();
+        controller._patchSection = vi.fn();
+
+        await controller.undoLastAction();
+
+        expect(controller.reload).not.toHaveBeenCalled();
+        expect(controller._patchSection).toHaveBeenCalledWith(3, '<s>3</s>');
+        expect(controller._swapBlock).toHaveBeenCalledWith(7, '<b>7</b>');
+        expect(controller._swapBlock).toHaveBeenCalledWith(9, '<i>9</i>', { dependent: true });
+    });
+
+    it('reloads when a dependent could not be rendered', async () => {
+        answer(controller, {
+            status: 'ok',
+            hasUnpublishedChanges: true,
+            preview: { blocks: [{ id: 7, html: '<b>7</b>' }], sections: [], dependentsReload: true },
+        });
+        controller._swapBlock = vi.fn();
+
+        await controller.undoLastAction();
+
+        expect(controller.reload).toHaveBeenCalled();
+    });
+
+    it('reloads on a preview it cannot read', async () => {
+        answer(controller, {
+            status: 'ok',
+            hasUnpublishedChanges: true,
+            preview: { blocks: [{ id: '7', html: null }], sections: [] },
+        });
+        controller._swapBlock = vi.fn();
+
+        await controller.undoLastAction();
+
+        expect(controller._swapBlock).not.toHaveBeenCalled();
+        expect(controller.reload).toHaveBeenCalled();
+    });
+
     // A stale form would autosave the values the undo just took back.
     it('drops the open sidebar when the server says its row is gone', async () => {
         answer(controller, { status: 'ok', sidebar: 'close', hasUnpublishedChanges: true });

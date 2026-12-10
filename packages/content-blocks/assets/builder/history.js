@@ -69,7 +69,27 @@ export default class History {
         await this._settleSidebar(result.sidebar, open);
         this._hideUndo();
         this._applyDraftState(result.hasUnpublishedChanges, history);
-        this.reload();
+        this._showHistoryStep(result.preview);
+    }
+
+    /**
+     * A step that only changed values comes with their markup, swapped in
+     * place; anything else, or nothing, reloads the preview.
+     *
+     * @see docs/internals/history.md#a-value-step-is-swapped-not-reloaded
+     */
+    _showHistoryStep(preview) {
+        const valid = (list) => Array.isArray(list)
+            && list.every((n) => Number.isInteger(n?.id) && typeof n.html === 'string');
+        if (!preview || !valid(preview.blocks) || !valid(preview.sections)) {
+            this.reload();
+
+            return;
+        }
+        clearTimeout(this._reloadTimer);
+        for (const { id, html } of preview.sections) this._patchSection(id, html);
+        for (const { id, html } of preview.blocks) this._swapBlock(id, html);
+        this._swapDependents(preview);
     }
 
     /** What the sidebar has open, in the shape the endpoint reads. */

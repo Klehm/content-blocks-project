@@ -257,3 +257,24 @@ is the other — `previewPosition` moving is not worth a repaint, while a column
 
 An answer carrying no verdict closes, so an older server degrades to the old
 behaviour rather than to a stale form.
+
+### A value step is swapped, not reloaded
+
+Every undo used to reload the preview iframe, which on a long page costs the
+scroll position, the open tab or panel, and a few hundred milliseconds of
+blank frame — for a step that often changed one title.
+
+The answer now carries `preview` when every applied op is a value: a block's
+`data`, a section's or a column's `settings`. `HistoryPreview` renders what
+those ops name, the same markup the saves ship (`renderBlock` for a block,
+`renderSection` for a section, the parent section for a column) plus the
+blocks that read an edited one (`PreviewDependents`). The builder swaps the
+blocks and patches the sections in place, exactly as after a save.
+
+Anything else answers `preview: null` and the builder reloads: a structure op
+(`deleted`, `previewPosition`, `layout`, `preset`, a block's column), an
+`order` op (viewport ranks), an op on a row that is gone or under a deleted
+ancestor, a type that opts out of hot reload, or a render that throws. So does
+an older server, which sends no `preview` at all. Structure is left to the
+reload on purpose: a swap would have to reorder and resurrect nodes, which the
+overlay only does for the actions it was built for.
