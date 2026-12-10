@@ -150,6 +150,36 @@ final class ContentAreaPublisherTest extends TestCase
         $this->assertSame(1, $this->flushCount);
     }
 
+    public function testEachPublishStampsTheAreaForHostCaches(): void
+    {
+        $area = new ContentArea();
+        $this->assertNull($area->getPublishedAt());
+        $this->assertSame(0, $area->getPublishedRevision());
+
+        $before = new \DateTimeImmutable('-1 second');
+        (new ContentAreaPublisher($this->em))->publish($area);
+        $first = $area->getPublishedAt();
+        (new ContentAreaPublisher($this->em))->publish($area, PublishContext::withLocales('en'));
+
+        $this->assertNotNull($first);
+        $this->assertGreaterThanOrEqual($before, $first);
+        $this->assertSame(2, $area->getPublishedRevision());
+    }
+
+    // A discard puts the draft back on the published state: the page is as
+    // it was, and a cache keyed on the revision stays valid.
+    public function testDiscardLeavesTheStampAlone(): void
+    {
+        $area = new ContentArea();
+        (new ContentAreaPublisher($this->em))->publish($area);
+        $at = $area->getPublishedAt();
+
+        (new ContentAreaPublisher($this->em))->discardDraft($area);
+
+        $this->assertSame($at, $area->getPublishedAt());
+        $this->assertSame(1, $area->getPublishedRevision());
+    }
+
     // ---------- discardDraft() ----------
 
     public function testDiscardRevertsDraftDataOnPublishedBlock(): void

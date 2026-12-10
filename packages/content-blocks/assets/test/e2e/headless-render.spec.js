@@ -57,3 +57,43 @@ test('the JSON render follows publish, and the preview shows the draft', async (
     // Empty maps are objects, as a typed client expects.
     expect(await (await page.request.get(apiUrl)).text()).toContain('"settings":{}');
 });
+
+// The sandbox keys the JSON's ETag on the area's published revision: what a
+// draft edit leaves alone and a Publish moves.
+test('the published revision is an ETag only Publish moves', async ({ page }) => {
+    const builderUrl = await createFreshPage(page);
+    const apiUrl = builderUrl.replace('/admin/page/', '/api/page/');
+    const get = (etag) => page.request.get(apiUrl, etag ? { headers: { 'If-None-Match': etag } } : {});
+
+    await page.goto(builderUrl);
+    await launchBuilder(page);
+    const frame = page.frameLocator('.cb-shell__iframe');
+    const publish = page.locator('.cb-shell__publish');
+
+    // Never published: nothing to key a cache on yet.
+    expect((await get()).headers().etag).toBeUndefined();
+
+    await frame.locator('.cb-add-section-tray__btn[data-cb-add-section="full"]').click();
+    await expect(frame.locator('[data-cb-section-id]')).toHaveCount(1);
+    await publish.click();
+    await expect(publish).toBeDisabled({ timeout: 10000 });
+
+    const first = await get();
+    const etag = first.headers().etag;
+    expect(etag).toMatch(/-r1-/);
+    expect(first.headers()['last-modified']).toBeTruthy();
+    expect((await get(etag)).status()).toBe(304);
+
+    // A draft edit: the public JSON has not changed, the cache stays valid.
+    await frame.locator('.cb-add-block-inline').first().click({ position: { x: 8, y: 3 } });
+    await frame.locator('.cb-overlay-popover button', { hasText: /^(Titre|Title)$/ }).click();
+    await expect(frame.locator('[data-cb-block-id]')).toHaveCount(1);
+    await expect(publish).toBeEnabled();
+    expect((await get(etag)).status()).toBe(304);
+
+    await publish.click();
+    await expect(publish).toBeDisabled({ timeout: 10000 });
+    const second = await get(etag);
+    expect(second.status()).toBe(200);
+    expect(second.headers().etag).toMatch(/-r2-/);
+});

@@ -91,6 +91,7 @@ export default defineConfig({
             { text: 'SEO audit', link: '/guide/seo' },
             { text: 'Asset lifecycle', link: '/guide/asset-lifecycle' },
             { text: 'Media library', link: '/guide/media-library' },
+            { text: 'Caching', link: '/guide/caching' },
             { text: 'Worker mode (FrankenPHP)', link: '/guide/worker-mode' },
           ],
         },

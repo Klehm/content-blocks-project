@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`ContentArea::getPublishedAt()` and `getPublishedRevision()`**: when the
+  public render last changed, and how many times. Set by Publish (one language
+  of the translation workbench included), never by a draft edit or a Discard,
+  so a host can key its HTTP cache on them. Guide: *Caching*.
+  **Needs a migration**: `Version20261211120000` (in the sandbox) adds the two
+  columns and backfills an area already live.
+
 ### Changed
 
 - **An area's tree is read in one query.** Rendering a page, its headless

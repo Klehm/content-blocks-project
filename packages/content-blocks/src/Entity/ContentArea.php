@@ -35,6 +35,18 @@ class ContentArea
     #[ORM\Column(name: 'content_version', type: 'integer', nullable: true)]
     private ?int $contentVersion = null;
 
+    /**
+     * When the public render last changed, and how many times: what a host
+     * keys its HTTP cache on. Drafts never move them.
+     *
+     * @see docs/guide/caching.md
+     */
+    #[ORM\Column(name: 'published_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $publishedAt = null;
+
+    #[ORM\Column(name: 'published_revision', type: 'integer', options: ['default' => 0])]
+    private int $publishedRevision = 0;
+
     /** @var Collection<int, Section> */
     #[ORM\OneToMany(mappedBy: 'contentArea', targetEntity: Section::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
     #[ORM\OrderBy(['position' => 'ASC'])]
@@ -61,6 +73,25 @@ class ContentArea
         $this->updatedAt = $updatedAt;
 
         return $this;
+    }
+
+    /** Null until the first Publish. */
+    public function getPublishedAt(): ?\DateTimeImmutable
+    {
+        return $this->publishedAt;
+    }
+
+    /** 0 until the first Publish, then one more on each. */
+    public function getPublishedRevision(): int
+    {
+        return $this->publishedRevision;
+    }
+
+    /** @internal Called by the publisher, and only there. */
+    public function markPublished(\DateTimeImmutable $at): void
+    {
+        $this->publishedAt = $at;
+        ++$this->publishedRevision;
     }
 
     public function getContentVersion(): ?int
