@@ -201,12 +201,56 @@ test.describe('action history — undoing without leaving the field', () => {
 
         // Focus stays in the field: this is the whole point of the fix.
         await styleSelect(page).focus();
+        const iframe = page.locator('.cb-shell__iframe');
+        await iframe.evaluate((el) => { el.contentWindow.cbNoReload = true; });
         await undo(page);
 
         await expect.poll(() => styleSelect(page).inputValue(), { timeout: 5000 }).toBe('');
+        // A settings step patches the section; the preview stays loaded.
+        expect(await iframe.evaluate((el) => el.contentWindow.cbNoReload === true)).toBe(true);
         // And the editor is still on the section they were editing.
         await expect(page.locator('.cb-shell__sidebar'))
             .toHaveAttribute('data-cb-sidebar-section-id', sectionId);
+    });
+
+    /**
+     * A step that only changed a value comes back with its markup: the block
+     * is swapped in place, the iframe is not reloaded.
+     */
+    test('undoes and redoes a block edit without reloading the preview', async ({ page }) => {
+        const frame = await openBuilder(page, await createFreshPage(page));
+        await addFullSection(page, frame);
+        await addBlock(page, frame);
+        const block = frame.locator('[data-cb-block-id]').first();
+        const id = await block.getAttribute('data-cb-block-id');
+        const box = await block.boundingBox();
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await expect(page.locator('.cb-shell__sidebar'))
+            .toHaveAttribute('data-cb-sidebar-block-id', id);
+        await expect(textInput(page)).toBeVisible();
+        // Let the mount settle, so the fill lands in the form that stays.
+        await page.waitForTimeout(500);
+
+        await textInput(page).fill('Swapped, not reloaded');
+        await textInput(page).blur();
+        await expect(block).toContainText('Swapped, not reloaded', { timeout: 5000 });
+        await page.waitForTimeout(1000);
+
+        // A full reload would drop this flag with the iframe's window.
+        const iframe = page.locator('.cb-shell__iframe');
+        await iframe.evaluate((el) => { el.contentWindow.cbNoReload = true; });
+        const stillLoaded = () => iframe.evaluate((el) => el.contentWindow.cbNoReload === true);
+        const undoButton = page.locator('.cb-shell__history-btn--undo');
+        const redoButton = page.locator('.cb-shell__history-btn--redo');
+
+        await undoButton.click();
+        await expect(block).not.toContainText('Swapped, not reloaded', { timeout: 5000 });
+        expect(await stillLoaded()).toBe(true);
+
+        await redoButton.click();
+        await expect(block).toContainText('Swapped, not reloaded', { timeout: 5000 });
+        expect(await stillLoaded()).toBe(true);
+        await expect(textInput(page)).toHaveValue('Swapped, not reloaded');
     });
 
     /** The other half of the rule: a text field keeps its own undo stack. */

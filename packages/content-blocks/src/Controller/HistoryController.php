@@ -6,6 +6,7 @@ namespace ContentBlocks\Controller;
 
 use ContentBlocks\Entity\ContentArea;
 use ContentBlocks\History\ActionJournal;
+use ContentBlocks\History\HistoryPreview;
 use ContentBlocks\History\HistoryResult;
 use ContentBlocks\History\SidebarOutcome;
 use ContentBlocks\Publishing\UnpublishedChanges;
@@ -37,6 +38,7 @@ final class HistoryController
         private readonly SidebarOutcome $sidebarOutcome,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
         private readonly UnpublishedChanges $unpublishedChanges = new UnpublishedChanges(),
+        private readonly ?HistoryPreview $preview = null,
     ) {
     }
 
@@ -81,6 +83,10 @@ final class HistoryController
         return new JsonResponse($result->toArray() + [
             'hasUnpublishedChanges' => $this->unpublishedChanges->of($area),
             'sidebar' => $this->sidebarOutcome->decide($result->appliedOps, $type, $openId),
+            // Null: the step moved the page around, the builder reloads it.
+            'preview' => $result->status === HistoryResult::STATUS_OK
+                ? $this->preview?->of($result->appliedOps)
+                : null,
         ]);
     }
 

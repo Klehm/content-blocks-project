@@ -261,6 +261,7 @@ return static function (ContainerConfigurator $container): void {
     $services->alias(ActionLogStoreInterface::class, DoctrineActionLogStore::class);
     $services->set(ActionJournal::class);
     $services->set(SidebarOutcome::class);
+    $services->set(ContentBlocks\History\HistoryPreview::class);
 
     // Decorates the concrete publisher, so a host decoration of the interface
     // (what content-blocks-i18n does) still wraps this one.

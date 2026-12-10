@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Undo and redo no longer reload the preview** when the step only changed
+  values: a block's content, a section's or a column's settings. The block is
+  swapped and the section patched in place, as after a save, so the page keeps
+  its scroll and its open tabs. A step that moved, added or deleted anything
+  still reloads. The endpoints' answer gains `preview`.
+
 ## [1.6.2] - 2026-12-08
 
 No migration. A page nobody edits renders the same markup.

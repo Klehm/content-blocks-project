@@ -8,10 +8,12 @@ use ContentBlocks\Controller\HistoryController;
 use ContentBlocks\Entity\ContentArea;
 use ContentBlocks\History\ActionJournal;
 use ContentBlocks\History\BuilderSession;
+use ContentBlocks\History\HistoryPreview;
 use ContentBlocks\History\HistoryResult;
 use ContentBlocks\History\JournalScope;
 use ContentBlocks\History\SidebarOutcome;
 use ContentBlocks\History\StateApplier;
+use ContentBlocks\Rendering\BlockRendererInterface;
 use ContentBlocks\Security\AccessCheckerInterface;
 use ContentBlocks\Security\ContentBlocksAccessDeniedException;
 use ContentBlocks\Security\DenyAllAccessChecker;
@@ -32,6 +34,7 @@ final class HistoryControllerTest extends ControllerTestCase
         ContentArea $area,
         bool $csrfValid = true,
         ?AccessCheckerInterface $accessChecker = null,
+        ?HistoryPreview $preview = null,
     ): HistoryController {
         $this->store = new InMemoryActionLogStore();
 
@@ -41,6 +44,7 @@ final class HistoryControllerTest extends ControllerTestCase
             $this->makeSessionJournal($em, $area),
             new SidebarOutcome($em),
             $this->makeCsrfManager($csrfValid),
+            preview: $preview,
         );
     }
 
@@ -82,6 +86,44 @@ final class HistoryControllerTest extends ControllerTestCase
         $this->assertFalse($payload['canUndo']);
         $this->assertTrue($payload['canRedo']);
         $this->assertFalse($section->isDeleted());
+    }
+
+    public function testAValueStepCarriesItsPreviewMarkup(): void
+    {
+        $area = $this->makeArea(1);
+        $section = $this->makeSection($area, 2);
+        $em = $this->makeEm([$area, $section]);
+        $renderer = $this->createMock(BlockRendererInterface::class);
+        $renderer->method('renderSection')->willReturn('<section>2</section>');
+        $preview = new HistoryPreview($em, $renderer, $this->makeRegistry());
+        $controller = $this->makeController($em, $area, preview: $preview);
+
+        $this->journal->record(
+            $area,
+            'section.settings',
+            JournalScope::sectionSettings($section),
+            fn () => $section->setDraftSettings(['anchor' => 'top']),
+        );
+
+        $payload = json_decode((string) $controller->undo(1, $this->makeJsonRequest())->getContent(), true);
+        $this->assertSame(
+            ['blocks' => [], 'sections' => [['id' => 2, 'html' => '<section>2</section>']]],
+            $payload['preview'],
+        );
+    }
+
+    public function testAStructureStepLeavesThePreviewToAReload(): void
+    {
+        $area = $this->makeArea(1);
+        $section = $this->makeSection($area, 2);
+        $em = $this->makeEm([$area, $section]);
+        $preview = new HistoryPreview($em, $this->createMock(BlockRendererInterface::class), $this->makeRegistry());
+        $controller = $this->makeController($em, $area, preview: $preview);
+
+        $this->journal->record($area, 'section.delete', JournalScope::structure(), fn () => $section->setDeleted(true));
+
+        $payload = json_decode((string) $controller->undo(1, $this->makeJsonRequest())->getContent(), true);
+        $this->assertNull($payload['preview']);
     }
 
     /**
