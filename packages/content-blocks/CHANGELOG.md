@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **An area's tree is read in one query.** Rendering a page, its headless
+  JSON, the navigator or a block that reads others walked the sections,
+  columns and blocks one lazy collection at a time: 207 queries for a page of
+  92 sections, 7 now whatever its size. The markup is unchanged.
 - **The first section's images load first.** Its blocks carry
   `block.aboveFold` (`BlockView::$aboveFold`), and a background image of the
   first section is announced with `<link rel="preload" as="image">` before the

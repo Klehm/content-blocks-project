@@ -6,6 +6,7 @@ namespace ContentBlocks\Rendering;
 
 use ContentBlocks\BlockType\BlockTypeRegistry;
 use ContentBlocks\BlockType\PreviewDependentInterface;
+use ContentBlocks\Doctrine\ContentAreaTreeLoader;
 use ContentBlocks\Entity\Block;
 
 /**
@@ -22,6 +23,7 @@ final class PreviewDependents
         private readonly BlockTypeRegistry $blockTypes,
         private readonly BlockRendererInterface $renderer,
         private readonly AreaBlocksInterface $areaBlocks = new AreaBlocks(),
+        private readonly ?ContentAreaTreeLoader $treeLoader = null,
     ) {
     }
 
@@ -54,6 +56,7 @@ final class PreviewDependents
             return [];
         }
 
+        $this->treeLoader?->load($area);
         $context = ($context ?? RenderContext::forPreview())->withMode(RenderMode::PREVIEW);
         $dependents = [];
         foreach ($this->areaBlocks->blocks($area, RenderMode::PREVIEW) as $block) {

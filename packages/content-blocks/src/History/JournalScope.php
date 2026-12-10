@@ -28,6 +28,12 @@ final class JournalScope
     }
 
     /** Every section and block rank of the area, and nothing else. */
+    /** Whether a capture reads every section, column and block of the area. */
+    public function walksArea(): bool
+    {
+        return $this->target === null;
+    }
+
     public static function viewportOrder(): self
     {
         return new self(null, true);
