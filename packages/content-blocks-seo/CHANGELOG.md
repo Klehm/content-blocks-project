@@ -7,6 +7,12 @@ this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-10
+
+No change in the SEO package itself. Render cache and published revision
+(`klehm/content-blocks`), first-section images (`klehm/content-blocks-kit`).
+The five packages are tagged together.
+
 ## [1.6.2] - 2026-12-08
 
 No change in the SEO package itself. Settings per viewport
