@@ -7,6 +7,7 @@ namespace ContentBlocks\Builder;
 use ContentBlocks\BlockType\BlockPreviewHint;
 use ContentBlocks\BlockType\BlockPreviewHintInterface;
 use ContentBlocks\BlockType\BlockTypeRegistry;
+use ContentBlocks\Doctrine\ContentAreaTreeLoader;
 use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\Column;
 use ContentBlocks\Entity\ContentArea;
@@ -29,6 +30,7 @@ final class AreaTreeBuilder
         private readonly BlockTypeRegistry $blockTypeRegistry,
         private readonly TranslatorInterface $translator,
         private readonly SectionLayoutRegistry $sectionLayouts = new SectionLayoutRegistry(),
+        private readonly ?ContentAreaTreeLoader $treeLoader = null,
     ) {
     }
 
@@ -53,6 +55,7 @@ final class AreaTreeBuilder
      */
     public function build(ContentArea $area): array
     {
+        $this->treeLoader?->load($area);
         $sections = [];
         foreach ($this->ordered($area->getSections()->toArray()) as $index => $section) {
             $sections[] = $this->buildSection($section, $index);

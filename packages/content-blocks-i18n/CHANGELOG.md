@@ -7,6 +7,13 @@ this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- A translated page no longer loads every section, column and block to learn
+  which have no translation: their ids come from one query. With the core's
+  one-query tree, a translated page of 92 sections runs 11 queries, down
+  from 210.
+
 ## [1.6.2] - 2026-12-08
 
 No change in the i18n package itself. Settings per viewport

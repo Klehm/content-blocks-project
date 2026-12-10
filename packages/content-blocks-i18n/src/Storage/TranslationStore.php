@@ -97,28 +97,15 @@ final class TranslationStore implements ResetInterface
             return;
         }
 
-        foreach ($area->getSections() as $section) {
-            $sectionId = $section->getId();
-
-            if ($sectionId !== null && !\array_key_exists($sectionId . '|' . $locale, $this->sectionRows)) {
-                $this->sectionRows[$sectionId . '|' . $locale] = null;
-            }
-
-            foreach ($section->getColumns() as $column) {
-                $columnId = $column->getId();
-
-                if ($columnId !== null && !\array_key_exists($columnId . '|' . $locale, $this->columnRows)) {
-                    $this->columnRows[$columnId . '|' . $locale] = null;
-                }
-
-                foreach ($column->getBlocks() as $block) {
-                    $blockId = $block->getId();
-
-                    if ($blockId !== null && !\array_key_exists($blockId . '|' . $locale, $this->rows)) {
-                        $this->rows[$blockId . '|' . $locale] = null;
-                    }
-                }
-            }
+        $ids = $this->repository->nodeIds($area);
+        foreach ($ids['sections'] ?? [] as $id) {
+            $this->sectionRows[$id . '|' . $locale] ??= null;
+        }
+        foreach ($ids['columns'] ?? [] as $id) {
+            $this->columnRows[$id . '|' . $locale] ??= null;
+        }
+        foreach ($ids['blocks'] ?? [] as $id) {
+            $this->rows[$id . '|' . $locale] ??= null;
         }
     }
 

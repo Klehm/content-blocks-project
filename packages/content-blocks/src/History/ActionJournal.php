@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ContentBlocks\History;
 
+use ContentBlocks\Doctrine\ContentAreaTreeLoader;
 use ContentBlocks\Entity\ActionLogEntry;
 use ContentBlocks\Entity\ContentArea;
 
@@ -30,6 +31,7 @@ final class ActionJournal
         private readonly ActionLogStoreInterface $store,
         private readonly StateApplier $applier,
         private readonly BuilderSession $session,
+        private readonly ?ContentAreaTreeLoader $treeLoader = null,
     ) {
     }
 
@@ -57,6 +59,9 @@ final class ActionJournal
             return $mutation();
         }
 
+        if ($scope->walksArea()) {
+            $this->treeLoader?->load($area);
+        }
         $before = $scope->capture($area);
         $result = $mutation();
         $delta = $before->diff($scope->capture($area));
