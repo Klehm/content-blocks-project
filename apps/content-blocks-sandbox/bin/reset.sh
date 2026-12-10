@@ -18,6 +18,10 @@ console=(php bin/console --no-interaction)
 "${console[@]}" doctrine:database:create -q
 "${console[@]}" doctrine:schema:create -q
 
+# Ids and published revisions start over: a cached render would be served
+# for another page.
+"${console[@]}" cache:pool:clear cache.content_blocks -q
+
 rm -rf "public/uploads/content-blocks${suffix}"
 # LiipImagine mirrors the source path under each filter set's directory.
 rm -rf public/media/cache/*/"uploads/content-blocks${suffix}"

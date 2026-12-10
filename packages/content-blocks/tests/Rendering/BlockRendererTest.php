@@ -7,6 +7,7 @@ namespace ContentBlocks\Tests\Rendering;
 use ContentBlocks\BlockType\AbstractBlockType;
 use ContentBlocks\BlockType\BlockCategoryRegistry;
 use ContentBlocks\BlockType\BlockTypeRegistry;
+use ContentBlocks\BlockType\UncachedBlockInterface;
 use ContentBlocks\Builder\BuilderStructure;
 use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\Column;
@@ -15,6 +16,8 @@ use ContentBlocks\Entity\Section;
 use ContentBlocks\Rendering\BlockDataResolverCollection;
 use ContentBlocks\Rendering\BlockDataResolverInterface;
 use ContentBlocks\Rendering\BlockRenderer;
+use ContentBlocks\Rendering\Cache\CachingBlockRenderer;
+use ContentBlocks\Rendering\Cache\RenderCacheKeyPartInterface;
 use ContentBlocks\Rendering\CoreBlockDataResolver;
 use ContentBlocks\Rendering\RenderContext;
 use ContentBlocks\Rendering\RenderMode;
@@ -1178,6 +1181,264 @@ final class BlockRendererTest extends TestCase
 
         // The view also gets the block id, for anchors and ARIA ids.
         $this->assertStringContainsString('<p class="cb-custom" id="b77">Custom: Hello</p>', $html);
+    }
+
+    // ---------- The render cache ----------
+
+    /**
+     * A page of a cached block and an uncached one whose view prints a value
+     * the test moves between requests.
+     *
+     * @param list<RenderCacheKeyPartInterface> $keyParts
+     *
+     * @return array{
+     *     ContentArea,
+     *     BlockRenderer,
+     *     CachingBlockRenderer,
+     *     \stdClass,
+     *     \Symfony\Component\Cache\Adapter\TagAwareAdapter,
+     * }
+     */
+    private function renderCacheFixture(bool $markers = true, array $keyParts = [], bool $blockGone = false): array
+    {
+        $area = $this->makeArea(5);
+        $section = $this->makeSection($area, Section::LAYOUT_FULL, 0, 0);
+        $column = $this->makeColumn($section, 0, 0);
+        $this->makeBlock($column, 'still', ['title' => 'Kept'], position: 0, previewPosition: 0, id: 51);
+        $live = $this->makeBlock($column, 'live', ['title' => 'Hi'], position: 1, previewPosition: 1, id: 52);
+        $area->markPublished(new \DateTimeImmutable());
+
+        $visit = new \stdClass();
+        $visit->n = 1;
+        $registry = new BlockTypeRegistry();
+        foreach (['still' => false, 'live' => true] as $type => $uncached) {
+            $registry->register($uncached
+                ? new class ($type) extends AbstractBlockType implements UncachedBlockInterface {
+                    public function __construct(private string $t)
+                    {
+                    }
+                    public function getType(): string
+                    {
+                        return $this->t;
+                    }
+                    public function getLabel(): string
+                    {
+                        return $this->t;
+                    }
+                    public function buildForm(FormBuilderInterface $builder, array $data): void
+                    {
+                    }
+                    public function getDefaultData(): array
+                    {
+                        return [];
+                    }
+                    public function getViewTemplate(): ?string
+                    {
+                        return '@TestRender/' . $this->t . '.html.twig';
+                    }
+                }
+                : new class ($type) extends AbstractBlockType {
+                    public function __construct(private string $t)
+                    {
+                    }
+                    public function getType(): string
+                    {
+                        return $this->t;
+                    }
+                    public function getLabel(): string
+                    {
+                        return $this->t;
+                    }
+                    public function buildForm(FormBuilderInterface $builder, array $data): void
+                    {
+                    }
+                    public function getDefaultData(): array
+                    {
+                        return [];
+                    }
+                    public function getViewTemplate(): ?string
+                    {
+                        return '@TestRender/' . $this->t . '.html.twig';
+                    }
+                });
+        }
+
+        $twig = $this->makeTwig([
+            'still.html.twig' => '<p>{{ data.title }} {{ visit() }}</p>',
+            // The section is the lead one: a redrawn hole keeps it.
+            'live.html.twig' => '<p>{{ data.title }}, visitor {{ visit() }}'
+                . '{{ block.aboveFold ? " (lead)" }}</p>',
+        ]);
+        $twig->addFunction(new \Twig\TwigFunction('visit', static fn (): int => $visit->n));
+        $renderer = new BlockRenderer(
+            $twig,
+            new RequestStack(),
+            new AllowAllAccessChecker(),
+            $registry,
+            new \ContentBlocks\Section\SectionDecoratorCollection([]),
+            new \ContentBlocks\Section\SectionSettingsDefaults([]),
+            new \ContentBlocks\Section\SectionStyleRegistry([]),
+            $this->makeTranslator(),
+            new \ContentBlocks\Block\BlockDecoratorCollection([]),
+            new \ContentBlocks\Block\BlockDataDefaults(),
+            new BlockDataResolverCollection([new CoreBlockDataResolver()]),
+        );
+
+        $inner = $markers ? $renderer : new class ($renderer) implements \ContentBlocks\Rendering\BlockRendererInterface {
+            public function __construct(private BlockRenderer $r)
+            {
+            }
+            public function render(ContentArea $area, ?RenderContext $context = null): string
+            {
+                // A host renderer: it knows nothing of the markers.
+                return $this->r->render($area, new RenderContext($context?->mode, $context?->locale));
+            }
+            public function resolveMode(ContentArea $area): RenderMode
+            {
+                return RenderMode::PUBLIC;
+            }
+            public function renderBlock(Block $block, ?RenderContext $context = null): string
+            {
+                return '';
+            }
+            public function renderSection(Section $section, ?RenderContext $context = null): string
+            {
+                return '';
+            }
+        };
+
+        $em = $this->createMock(\Doctrine\ORM\EntityManagerInterface::class);
+
+        $pool = new \Symfony\Component\Cache\Adapter\TagAwareAdapter(new \Symfony\Component\Cache\Adapter\ArrayAdapter());
+        $caching = new CachingBlockRenderer(
+            $inner,
+            $renderer,
+            $pool,
+            $em,
+            $registry,
+            new RequestStack(),
+            $keyParts,
+            loadBlocks: static fn (array $ids): array => $blockGone ? [] : [$live],
+        );
+
+        return [$area, $renderer, $caching, $visit, $pool];
+    }
+
+    // The point of the cache: what it serves is what a render would give.
+    public function testACachedPageIsTheRenderByteForByteWithItsUncachedBlockRedone(): void
+    {
+        [$area, $renderer, $caching, $visit] = $this->renderCacheFixture();
+        $public = new RenderContext(RenderMode::PUBLIC);
+
+        $first = $caching->render($area, $public);
+        $this->assertSame($renderer->render($area, $public), $first);
+        $this->assertStringNotContainsString('cb-uncached', $first);
+
+        $visit->n = 2;
+        $second = $caching->render($area, $public);
+
+        $this->assertStringContainsString('Kept 1', $second);
+        $this->assertStringContainsString('Hi, visitor 2 (lead)', $second);
+        $this->assertSame(
+            str_replace('Kept 2', 'Kept 1', $renderer->render($area, $public)),
+            $second,
+        );
+    }
+
+    public function testAPublishRendersAgain(): void
+    {
+        [$area, , $caching, $visit] = $this->renderCacheFixture();
+        $public = new RenderContext(RenderMode::PUBLIC);
+
+        $caching->render($area, $public);
+        $visit->n = 2;
+        $this->assertStringContainsString('Kept 1', $caching->render($area, $public));
+
+        $area->markPublished(new \DateTimeImmutable());
+        $this->assertStringContainsString('Kept 2', $caching->render($area, $public));
+    }
+
+    public function testEachLanguageIsCachedApart(): void
+    {
+        [$area, , $caching, $visit] = $this->renderCacheFixture();
+
+        $caching->render($area, new RenderContext(RenderMode::PUBLIC, 'fr'));
+        $visit->n = 2;
+
+        $this->assertStringContainsString('Kept 1', $caching->render($area, new RenderContext(RenderMode::PUBLIC, 'fr')));
+        $this->assertStringContainsString('Kept 2', $caching->render($area, new RenderContext(RenderMode::PUBLIC, 'en')));
+    }
+
+    public function testThePreviewIsNeverCached(): void
+    {
+        [$area, , $caching, $visit] = $this->renderCacheFixture();
+        $preview = new RenderContext(RenderMode::PREVIEW);
+
+        $caching->render($area, $preview);
+        $visit->n = 2;
+
+        $this->assertStringContainsString('Kept 2', $caching->render($area, $preview));
+    }
+
+    // A renderer that draws no markers would freeze the uncached block.
+    public function testNothingIsStoredWhenTheMarkersAreMissing(): void
+    {
+        [$area, , $caching, $visit] = $this->renderCacheFixture(markers: false);
+        $public = new RenderContext(RenderMode::PUBLIC);
+
+        $caching->render($area, $public);
+        $visit->n = 2;
+
+        $this->assertStringContainsString('Kept 2', $caching->render($area, $public));
+    }
+
+    // Only a write outside Publish removes a block: render the page whole.
+    public function testAMissingUncachedBlockFallsBackToAFullRender(): void
+    {
+        [$area, , $caching, $visit] = $this->renderCacheFixture(blockGone: true);
+        $public = new RenderContext(RenderMode::PUBLIC);
+
+        $caching->render($area, $public);
+        $visit->n = 2;
+
+        $this->assertStringContainsString('Kept 2', $caching->render($area, $public));
+    }
+
+    public function testAHostKeyPartSplitsTheCache(): void
+    {
+        $currency = new class () implements RenderCacheKeyPartInterface {
+            public string $value = 'EUR';
+            public function keyPart(ContentArea $area, RenderContext $context): string
+            {
+                return $this->value;
+            }
+        };
+        [$area, , $caching, $visit] = $this->renderCacheFixture(keyParts: [$currency]);
+        $public = new RenderContext(RenderMode::PUBLIC);
+
+        $caching->render($area, $public);
+        $visit->n = 2;
+        $this->assertStringContainsString('Kept 1', $caching->render($area, $public));
+
+        $currency->value = 'USD';
+        $this->assertStringContainsString('Kept 2', $caching->render($area, $public));
+    }
+
+    public function testPublishingFreesTheAreasOldRenders(): void
+    {
+        [$area, , $caching, , $pool] = $this->renderCacheFixture();
+        $caching->render($area, new RenderContext(RenderMode::PUBLIC));
+        // No request, no locale, no build token: three empty parts.
+        $key = 'cb_area.5.r1.' . hash('xxh128', "\0\0");
+        $this->assertTrue($pool->hasItem($key));
+
+        $invalidator = new \ContentBlocks\Rendering\Cache\RenderCacheInvalidator($pool);
+        $invalidator(new \ContentBlocks\Event\AfterContentAreaPublishEvent(
+            $area,
+            \ContentBlocks\Publishing\PublishContext::everything(),
+        ));
+
+        $this->assertFalse($pool->hasItem($key));
     }
 
     // ---------- CSS and JS a block declares ----------

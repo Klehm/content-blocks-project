@@ -8,6 +8,7 @@ use ContentBlocks\BlockType\BlockAssets;
 use ContentBlocks\BlockType\BlockAssetsInterface;
 use ContentBlocks\BlockType\BlockCategoryRegistry;
 use ContentBlocks\BlockType\BlockTypeRegistry;
+use ContentBlocks\BlockType\UncachedBlockInterface;
 use ContentBlocks\Builder\BuilderStructureResolverInterface;
 use ContentBlocks\Builder\ConfiguredBuilderStructureResolver;
 use ContentBlocks\Doctrine\ContentAreaTreeLoader;
@@ -273,6 +274,32 @@ final class BlockRenderer implements BlockRendererInterface
         return $this->twig->render(self::BLOCK_TEMPLATE, [
             'block' => $viewModel,
             'isPreview' => $context->mode === RenderMode::PREVIEW,
+        ]);
+    }
+
+    /**
+     * What a block's view prints inside its wrapper, alone: the render cache
+     * refills an uncached block with it.
+     *
+     * @see docs/internals/rendering.md#the-render-cache
+     *
+     * @internal
+     */
+    public function renderBlockView(Block $block, RenderContext $context): string
+    {
+        $context = $this->materialize($context, fn () => RenderMode::PUBLIC);
+        $section = $block->getColumn()?->getSection();
+        $lead = $section !== null && $this->isLeadSection($section, $context);
+        $viewModel = $this->buildBlockViewModel($block, $context, false, $lead);
+        if ($viewModel['viewTemplate'] === null) {
+            return '';
+        }
+
+        return $this->twig->render($viewModel['viewTemplate'], [
+            'data' => $viewModel['data'],
+            'block_id' => $viewModel['id'],
+            'block' => $viewModel['view'],
+            'context' => $viewModel['context'],
         ]);
     }
 
@@ -583,6 +610,7 @@ final class BlockRenderer implements BlockRendererInterface
      *     context: RenderContext,
      *     assets: ?BlockAssets,
      *     assetUrls: ?array<string, list<string>>,
+     *     uncached: bool,
      * }
      */
     private function buildBlockViewModel(Block $block, RenderContext $context, bool $parentDeleted, bool $lead = false): array
@@ -616,6 +644,8 @@ final class BlockRenderer implements BlockRendererInterface
             'assets' => $assets,
             // Set on fragments only: see withFragmentAssets().
             'assetUrls' => null,
+            'uncached' => $context->markUncached && $context->mode === RenderMode::PUBLIC
+                && $blockType instanceof UncachedBlockInterface,
         ];
     }
 

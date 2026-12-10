@@ -17,3 +17,10 @@ framework:
         # Namespaced pools use the above "app" backend by default
         #pools:
             #my.dedicated.cache: null
+
+        # content_blocks.render_cache, emptied by bin/reset.sh: a fresh
+        # database starts its ids and revisions over.
+        pools:
+            cache.content_blocks:
+                adapter: cache.app
+                tags: true

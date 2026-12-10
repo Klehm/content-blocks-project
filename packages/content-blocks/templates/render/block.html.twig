@@ -1,5 +1,7 @@
 {# @var block \ContentBlocks\Entity\Block #}
 {# @var isPreview bool #}
+{# cb-uncached markers: the render cache stores the page without what lies
+   between, and renders it again on every request. #}
 <div class="cb-block cb-block--{{ block.type }}{% if block.deleted %} cb-block--deleted{% endif %}{% if block.extraClasses %} {{ block.extraClasses }}{% endif %}"
     {% if isPreview %}data-cb-block-id="{{ block.id }}" data-cb-block-type="{{ block.type }}"{% endif %}
     {% if block.deleted %}data-cb-deleted="1"{% endif %}
@@ -7,6 +9,6 @@
     {% if block.inlineStyle %}style="{{ block.inlineStyle }}"{% endif %}
     {% for k, v in block.extraAttributes %} {{ k }}="{{ v }}"{% endfor %}>
     {% if block.viewTemplate %}
-        {{ include(block.viewTemplate, { data: block.data, block_id: block.id, block: block.view, context: block.context }, with_context = false) }}
+        {% if block.uncached ?? false %}<!--cb-uncached:{{ block.id }}-->{% endif %}{{ include(block.viewTemplate, { data: block.data, block_id: block.id, block: block.view, context: block.context }, with_context = false) }}{% if block.uncached ?? false %}<!--/cb-uncached-->{% endif %}
     {% endif %}
 </div>

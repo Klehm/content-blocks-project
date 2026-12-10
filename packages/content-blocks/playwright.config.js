@@ -20,9 +20,9 @@ export default defineConfig({
         headless: true,
     },
     webServer: {
-        // Emptied `_e2e` instance, then supervised (`php -S` has segfaulted
-        // mid-suite on CI). See docs/internals/testing.md
-        command: `export SANDBOX_SUFFIX=${SUFFIX}`
+        // Emptied `_e2e` instance with the render cache on, then supervised
+        // (`php -S` has segfaulted on CI). See docs/internals/testing.md
+        command: `export SANDBOX_SUFFIX=${SUFFIX} CB_RENDER_CACHE=1`
             + ' && ../../apps/content-blocks-sandbox/bin/reset.sh && '
             + fixtureServer(PORT, 'content-blocks-sandbox'),
         url: ORIGIN,

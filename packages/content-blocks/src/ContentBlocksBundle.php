@@ -20,6 +20,10 @@ use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
+
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
 final class ContentBlocksBundle extends AbstractBundle
@@ -314,6 +318,36 @@ final class ContentBlocksBundle extends AbstractBundle
                         ->end()
                     ->end()
                 ->end()
+                ->arrayNode('render_cache')
+                    ->info('Caches the public render of an area, keyed on its published revision. Off by default; a block type implementing UncachedBlockInterface is rendered on every request.')
+                    ->addDefaultsIfNotSet()
+                    // Not canBeEnabled(): from Symfony 8.2 it resolves an env
+                    // var at compile time, and a stale container keeps it.
+                    ->treatFalseLike(['enabled' => false])
+                    ->treatTrueLike(['enabled' => true])
+                    ->treatNullLike(['enabled' => true])
+                    ->beforeNormalization()
+                        ->ifArray()
+                        ->then(static function (array $v): array {
+                            $v['enabled'] ??= true;
+
+                            return $v;
+                        })
+                    ->end()
+                    ->children()
+                        ->booleanNode('enabled')->defaultFalse()->end()
+                        ->scalarNode('pool')
+                            ->info('Cache pool service id. A tag-aware pool also frees an area\'s old renders on Publish.')
+                            ->defaultValue('cache.app')
+                            ->cannotBeEmpty()
+                        ->end()
+                        ->integerNode('ttl')
+                            ->info('Seconds a render is kept.')
+                            ->min(1)
+                            ->defaultValue(86400)
+                        ->end()
+                    ->end()
+                ->end()
                 ->arrayNode('import')
                     ->addDefaultsIfNotSet()
                     ->children()
@@ -539,6 +573,11 @@ final class ContentBlocksBundle extends AbstractBundle
             ->set('content_blocks.upload.allowed_mime_types', $config['upload']['allowed_mime_types'])
             ->set('content_blocks.import.max_size', $config['import']['max_size']);
 
+        // An env placeholder is a string: registered, decided per request.
+        if ($config['render_cache']['enabled'] !== false) {
+            $this->registerRenderCache($container, $config['render_cache']);
+        }
+
         // Opting into an upload dir switches the storage alias from the
         // default NullFileStorage to a LocalFileStorage rooted there.
         if ($config['upload']['directory'] !== null) {
@@ -548,6 +587,36 @@ final class ContentBlocksBundle extends AbstractBundle
             $container->services()
                 ->alias(Storage\FileStorageInterface::class, Storage\LocalFileStorage::class);
         }
+    }
+
+    /**
+     * Outermost around the renderer, so a hit skips every decorator, the
+     * i18n prefetch included.
+     *
+     * @param array{enabled: bool|string, pool: string, ttl: int} $config
+     */
+    private function registerRenderCache(ContainerConfigurator $container, array $config): void
+    {
+        $services = $container->services();
+        $services->set(Rendering\Cache\CachingBlockRenderer::class)
+            ->decorate(Rendering\BlockRendererInterface::class, null, -1024)
+            ->args([
+                service('.inner'),
+                service(Rendering\BlockRenderer::class),
+                service($config['pool']),
+                service('doctrine.orm.entity_manager'),
+                service(BlockType\BlockTypeRegistry::class),
+                service('request_stack'),
+                tagged_iterator('content_blocks.render_cache_key_part'),
+                // A new container (a deploy, a config change): new keys.
+                bin2hex(random_bytes(8)),
+                $config['ttl'],
+                null,
+                $config['enabled'],
+            ]);
+        $services->set(Rendering\Cache\RenderCacheInvalidator::class)
+            ->args([service($config['pool'])])
+            ->tag('kernel.event_listener');
     }
 
     public function prependExtension(ContainerConfigurator $container, ContainerBuilder $builder): void
@@ -634,6 +703,8 @@ final class ContentBlocksBundle extends AbstractBundle
         // See docs/internals/bundle-boot.md#autoconfiguration
         $container->registerForAutoconfiguration(SectionStyleProviderInterface::class)
             ->addTag('content_blocks.section_style_provider');
+        $container->registerForAutoconfiguration(Rendering\Cache\RenderCacheKeyPartInterface::class)
+            ->addTag('content_blocks.render_cache_key_part');
         $container->registerForAutoconfiguration(Section\TabStyleProviderInterface::class)
             ->addTag('content_blocks.tab_style_provider');
         $container->registerForAutoconfiguration(ColorPaletteProviderInterface::class)

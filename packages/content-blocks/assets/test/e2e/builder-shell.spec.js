@@ -487,9 +487,9 @@ test.describe('builder shell — blocks', () => {
         await expect(popover).toBeVisible();
 
         // The list reflects the registered block types: the kit, html_raw
-        // off, plus the sandbox's own counter and counter total blocks.
+        // off, plus the sandbox's counter, counter total and visitor blocks.
         const items = popover.locator('button');
-        await expect(items).toHaveCount(21);
+        await expect(items).toHaveCount(22);
 
         await items.first().click();
         await expect.poll(() => frame.locator('[data-cb-block-id]').count()).toBe(1);

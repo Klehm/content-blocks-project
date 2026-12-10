@@ -70,6 +70,12 @@ content_blocks:
                   padding: { desktop: { top: 96, bottom: 96 }, mobile: { top: 48, bottom: 48 } }
 
     # Enables the upload endpoint with a LocalFileStorage.
+    # See docs/guide/caching.md. The pool is tag-aware (cache.yaml), so a
+    # Publish also frees the area's old renders.
+    render_cache:
+        enabled: '%env(bool:CB_RENDER_CACHE)%'
+        pool: cache.content_blocks
+
     upload:
         directory: '%kernel.project_dir%/public/uploads/content-blocks%env(SANDBOX_SUFFIX)%'
         public_prefix: '/uploads/content-blocks%env(SANDBOX_SUFFIX)%'
