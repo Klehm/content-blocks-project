@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The first section's images load first.** Its blocks carry
+  `block.aboveFold` (`BlockView::$aboveFold`), and a background image of the
+  first section is announced with `<link rel="preload" as="image">` before the
+  area: it hides in a CSS variable the browser's preload scanner cannot see.
+
+### Added
+
+- `ResolvedImage` takes the file's own `width` and `height` (optional, `null`
+  by default), for views to reserve the box of a fluid image.
+
 ## [1.6.2] - 2026-12-08
 
 No migration. A page nobody edits renders the same markup.

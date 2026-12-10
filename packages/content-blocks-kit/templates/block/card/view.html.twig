@@ -14,7 +14,7 @@
                        gets the source alone and owns `sizes`. #}
                     {% set img = cb_image(item.src) %}
                     <div class="cb-kit-card__media"><img src="{{ img.src }}" alt="{{ item.title|default('') }}"{{ cb_lang(item, 'title') }}
-                        {%- if img.srcset %} srcset="{{ img.srcset }}"{% endif %}{% if img.sizes %} sizes="{{ img.sizes }}"{% endif %} loading="lazy" decoding="async"></div>
+                        {%- if img.srcset %} srcset="{{ img.srcset }}"{% endif %}{% if img.sizes %} sizes="{{ img.sizes }}"{% endif %} loading="{{ (block.aboveFold ?? false) and loop.index <= columns ? 'eager' : 'lazy' }}" decoding="async"></div>
                 {% endif %}
                 <div class="cb-kit-card__body">
                     {% if item.title|default('')|trim is not empty %}<h3 class="cb-kit-card__title"{{ cb_lang(item, 'title') }}>{{ item.title }}</h3>{% endif %}

@@ -35,6 +35,46 @@ showing it there. The method returns `[]` when no block in the area carries one,
 which is the overwhelmingly common case; callers then read each column's own
 collection, exactly as they did before the column could move.
 
+## The first section loads its images first
+
+Every image the kit renders was `loading="lazy"`. Below the fold that is right;
+in the first section it is the opposite of what the page wants: the browser
+holds a lazy image until layout has decided it is visible, so the largest
+picture of the viewport (the LCP element, more often than not) starts
+downloading last. Lighthouse flags it as `lcp-lazy-loaded`.
+
+The renderer cannot know the fold, but it knows which section comes first, and
+a first section is above the fold on any screen. `BlockRenderer` marks it: the
+first section the mode renders (a draft-deleted one is skipped in PREVIEW, which
+still lists it), and every block inside it gets `BlockView::$aboveFold = true`.
+The kit's views read it:
+
+- `image`: `loading="eager"` and `fetchpriority="high"`;
+- `gallery`: the first row of the grid (`columns` items), or the first slide;
+- `card`: the first row.
+
+Only the first section, never the first N blocks: a hero section with a tall
+text column and an image beside it puts the image above the fold whatever its
+rank. Over-marking costs little (an eager image is still downloaded once), but
+`fetchpriority="high"` loses its meaning if everything carries it, so it stays
+on the image block.
+
+**A background image is invisible to the preload scanner.** The section's
+background is written into `--cb-s-bg-img`, a CSS custom property: the browser
+learns about the file only once the stylesheet has applied it to a laid-out
+element. For the first section, the view-model carries `leadImage` (the URL
+read back from the decorator's variable) and `content_area.html.twig` prints a
+`<link rel="preload" as="image" fetchpriority="high">` before the area. A link
+inside `<body>` is valid and honoured; the host's `<head>` is not ours to write.
+
+**Intrinsic size.** `ResolvedImage` has optional `width`/`height`: the file's
+size, when the resolver knows it. The image view then writes `width`/`height`
+on a fluid image too (`full`, no ratio, no pinned height), so the browser
+reserves the box before the bytes arrive (CLS). With a preset width, the height
+is scaled from the ratio. A resolver that knows nothing leaves both `null` and
+the markup is unchanged. The media library fills them from `cb_media`
+([media.md](media.md#a-library-image-knows-its-size)).
+
 ## Why chrome is a separate flag from mode
 
 `cb_chrome=0` renders draft content **without the editing chrome** — no

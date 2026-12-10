@@ -84,6 +84,13 @@ test('an uploaded image is served as WebP variants on the public page', async ({
     // The view knows its width, so it derives the sizes the resolver left out.
     expect(sizes).toBe('(max-width: 800px) 100vw, 800px');
 
+    // The only section is the first one: its image does not wait.
+    await expect(img).toHaveAttribute('loading', 'eager');
+    await expect(img).toHaveAttribute('fetchpriority', 'high');
+    // The media library knows the file is 120×80: an 800px box is 533 high.
+    await expect(img).toHaveAttribute('width', '800');
+    await expect(img).toHaveAttribute('height', '533');
+
     // The variant is really generated, really WebP, and really decodable — a
     // 404 or a broken file would leave naturalWidth at 0.
     const firstCandidate = srcset.split(',')[0].trim().split(' ')[0];

@@ -51,6 +51,14 @@
        width: an unqualified srcset reads as 100vw and over-picks. #}
     {% set img = cb_image(src, width, height) %}
     {% set sizes = img.sizes ?? (img.srcset and width ? '(max-width: ' ~ width ~ 'px) 100vw, ' ~ width ~ 'px' : null) %}
+    {# The file's own size, when the resolver knows it, reserves the box
+       before the image arrives. A fixed height or a ratio does already. #}
+    {% set iw = img.width ?? null %}
+    {% set ih = img.height ?? null %}
+    {% set intrinsic = iw and ih and not height and not ratio_parts %}
+    {% set attr_w = width ?: (intrinsic ? iw : null) %}
+    {% set attr_h = height ?: (intrinsic ? (width ? (width * ih / iw)|round : ih) : null) %}
+    {% set lead = block.aboveFold ?? false %}
 
     {# Also a class, or a config-added size would be entirely inert: fluid,
        with nothing in the markup naming it. #}
@@ -61,8 +69,8 @@
         {% if link is not empty %}<a href="{{ link }}"{% if data.newTab|default(false) %} target="_blank" rel="noopener noreferrer"{% endif %}{% if name %} aria-label="{{ name }}"{% endif %}>{% endif %}
         <img class="cb-kit-image__img{% if height_vp %} cb-kit-image__img--vp-height{% endif %}{% if radius_vp %} cb-kit-image__img--vp-radius{% endif %}" src="{{ img.src }}" alt="{{ data.alt|default('') }}"{{ cb_lang(data, 'alt') }}
              {%- if img.srcset %} srcset="{{ img.srcset }}"{% endif %}{% if sizes %} sizes="{{ sizes }}"{% endif %}
-             {%- if width %} width="{{ width }}"{% endif %}{% if height %} height="{{ height }}"{% endif %}
-             {%- if img_style %} style="{{ img_style }}"{% endif %} loading="lazy" decoding="async">
+             {%- if attr_w %} width="{{ attr_w }}"{% endif %}{% if attr_h %} height="{{ attr_h }}"{% endif %}
+             {%- if img_style %} style="{{ img_style }}"{% endif %}{% if lead %} fetchpriority="high"{% endif %} loading="{{ lead ? 'eager' : 'lazy' }}" decoding="async">
         {% if link is not empty %}</a>{% endif %}
         {% if data.caption|default('')|trim is not empty %}
             <figcaption class="cb-kit-image__caption"{{ cb_lang(data, 'caption') }}>{{ data.caption }}</figcaption>

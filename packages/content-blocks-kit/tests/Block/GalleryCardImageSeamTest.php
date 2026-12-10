@@ -11,6 +11,7 @@ use ContentBlocks\Kit\RichText\RichTextSanitizerFactory;
 use ContentBlocks\Kit\Twig\ChoiceTokenExtension;
 use ContentBlocks\Kit\Twig\RadiusExtension;
 use ContentBlocks\Kit\Twig\SafeContentExtension;
+use ContentBlocks\Rendering\BlockView;
 use ContentBlocks\Twig\ColorToneExtension;
 use ContentBlocks\Twig\ImageExtension;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -104,7 +105,29 @@ final class GalleryCardImageSeamTest extends TestCase
     }
 
     /** @param array<string, mixed> $data */
-    private function render(string $block, array $data, ?ImageUrlResolverInterface $resolver = null): string
+    public function testAtopThePageOnlyTheFirstRowLoadsAtOnce(): void
+    {
+        $items = array_map(static fn (int $i): array => ['src' => "/{$i}.jpg", 'title' => "T{$i}"], range(1, 5));
+
+        foreach (['gallery', 'card'] as $block) {
+            $html = $this->render($block, ['items' => $items, 'columns' => 2], null, true);
+            $this->assertSame(2, substr_count($html, 'loading="eager"'), $block);
+            $this->assertSame(3, substr_count($html, 'loading="lazy"'), $block);
+
+            $html = $this->render($block, ['items' => $items, 'columns' => 2]);
+            $this->assertSame(5, substr_count($html, 'loading="lazy"'), $block);
+        }
+    }
+
+    public function testATopSliderLoadsItsFirstSlideAtOnce(): void
+    {
+        $items = [['src' => '/1.jpg'], ['src' => '/2.jpg'], ['src' => '/3.jpg']];
+        $html = $this->render('gallery', ['items' => $items, 'layout' => 'slider'], null, true);
+
+        $this->assertSame(1, substr_count($html, 'loading="eager"'));
+    }
+
+    private function render(string $block, array $data, ?ImageUrlResolverInterface $resolver = null, bool $lead = false): string
     {
         $loader = new FilesystemLoader();
         $loader->addPath(\dirname(__DIR__, 2) . '/templates', 'ContentBlocksKit');
@@ -125,7 +148,10 @@ final class GalleryCardImageSeamTest extends TestCase
         // layout under test does not, but the function must still exist.
         $env->addFunction(new \Twig\TwigFunction('cb_kit_icon', static fn (string $name, int $size = 24): string => ''));
 
-        return $env->render("@ContentBlocksKit/block/{$block}/view.html.twig", ['data' => $data]);
+        return $env->render(
+            "@ContentBlocksKit/block/{$block}/view.html.twig",
+            ['data' => $data, 'block' => new BlockView(1, $block, $lead)],
+        );
     }
 }
 

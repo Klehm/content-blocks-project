@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **No lazy loading in the first section.** The image block loads eagerly with
+  `fetchpriority="high"` there; a gallery its first row or first slide, a card
+  block its first row. Everywhere else stays `loading="lazy"`.
+- **A full-width image gets `width`/`height`** when the image resolver knows
+  the file's size (the media library does), so the page does not jump when it
+  arrives. A preset width gets the height scaled from it.
+
 ## [1.6.2] - 2026-12-08
 
 ### Added

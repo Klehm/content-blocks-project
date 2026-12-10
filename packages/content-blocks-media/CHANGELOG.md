@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Library images give their size to the page.** The host's image resolver is
+  decorated to add each library file's width and height, so the kit writes
+  `width`/`height` on fluid images. One indexed lookup per image and request;
+  needs a core whose `ResolvedImage` carries sizes, skipped before.
+
 ## [1.6.2] - 2026-12-08
 
 No change in the media package itself. Settings per viewport

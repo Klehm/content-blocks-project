@@ -31,6 +31,23 @@ final class MediaRows
         ) !== false;
     }
 
+    /**
+     * A stored image's own width and height, null when unknown.
+     *
+     * @return array{int, int}|null
+     */
+    public function dimensions(string $path): ?array
+    {
+        $row = $this->connection->fetchAssociative(
+            'SELECT width, height FROM ' . self::TABLE . ' WHERE path = ?',
+            [$path],
+        );
+        $width = (int) ($row['width'] ?? 0);
+        $height = (int) ($row['height'] ?? 0);
+
+        return $width > 0 && $height > 0 ? [$width, $height] : null;
+    }
+
     /** False when the path already has a row: a file is in the library once. */
     public function add(MediaRecord $record): bool
     {

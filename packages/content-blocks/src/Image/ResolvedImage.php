@@ -19,6 +19,9 @@ final class ResolvedImage
         public readonly ?string $srcset = null,
         /** Hints for `sizes`, e.g. `(max-width: 800px) 100vw, 800px`. */
         public readonly ?string $sizes = null,
+        /** Intrinsic size of the file, when known, for `width`/`height`. */
+        public readonly ?int $width = null,
+        public readonly ?int $height = null,
     ) {
     }
 
