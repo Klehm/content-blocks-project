@@ -56,6 +56,7 @@ final class ContentAreaPublisher implements ContentAreaPublisherInterface
                 }
             }
         }
+        $area->markPublished(new \DateTimeImmutable());
 
         $this->em->flush();
     }

@@ -8,6 +8,7 @@ use App\Entity\Page;
 use ContentBlocks\Headless\ContentAreaNormalizerInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -16,7 +17,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * The route is the host's, not the package's: only the host knows whether a
  * page may be read at all (here every page is public). `?cb_preview=1` gives
  * an editor the draft, by the same rule as the HTML page; `{_locale}` the
- * translation, by routing alone.
+ * translation, by routing alone. The public JSON carries an ETag from the
+ * area's published revision: the recipe of docs/guide/caching.md.
  */
 final class HeadlessController
 {
@@ -32,7 +34,7 @@ final class HeadlessController
         name: 'app_page_api_localized',
         requirements: ['id' => '\d+', '_locale' => 'en|de|es'],
     )]
-    public function page(int $id): JsonResponse
+    public function page(int $id, Request $request): JsonResponse
     {
         $area = $this->em->find(Page::class, $id)?->getContentArea();
 
@@ -40,6 +42,21 @@ final class HeadlessController
             return new JsonResponse(['error' => 'not_found'], 404);
         }
 
-        return JsonResponse::fromJsonString($this->normalizer->toJson($area));
+        $response = new JsonResponse();
+        // The draft an editor previews changes without a Publish: never cached.
+        if (!$request->query->has('cb_preview') && $area->getPublishedAt() !== null) {
+            $response->setEtag(sprintf(
+                'area-%d-r%d-%s',
+                $area->getId(),
+                $area->getPublishedRevision(),
+                $request->getLocale(),
+            ));
+            $response->setLastModified($area->getPublishedAt());
+            if ($response->isNotModified($request)) {
+                return $response;
+            }
+        }
+
+        return $response->setJson($this->normalizer->toJson($area));
     }
 }

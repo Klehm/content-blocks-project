@@ -156,6 +156,14 @@ as a tab are translated too, in a new table `cb_section_translation`. Create
 it with the sandbox migration. Without it, the workbench and any translated
 page fail as soon as they query the table.
 
+### 1f-quinquies. The area's published revision — `Version20261211120000`
+
+`cb_content_area` gains `published_at` and `published_revision`, set by each
+Publish, so a host can key its HTTP cache on them ([Caching](./caching.md)).
+Copy the sandbox migration: it adds both columns and backfills an area that is
+already live at revision 1. Without it, any page fails as soon as Doctrine
+loads an area.
+
 ### 1g. Join columns no longer follow your naming strategy
 
 Join columns used to take their name from the host's Doctrine naming strategy.

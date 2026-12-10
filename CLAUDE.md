@@ -148,7 +148,7 @@ ContentArea → Section → Column → Block
 
 | Entité        | Table              | Champs clés                              |
 |---------------|--------------------|------------------------------------------|
-| `ContentArea` | `cb_content_area`  | id                                       |
+| `ContentArea` | `cb_content_area`  | id, published_at, published_revision (set by Publish only: the host's cache key, [docs/guide/caching.md](docs/guide/caching.md)) |
 | `Section`     | `cb_section`       | id, content_area_id, layout, position    |
 | `Column`      | `cb_column`        | id, section_id, preset, position         |
 | `Block`       | `cb_block`         | id, column_id, type, data, position      |
