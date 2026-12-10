@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **An area's tree is read in one query.** Rendering a page, its headless
+  JSON, the navigator or a block that reads others walked the sections,
+  columns and blocks one lazy collection at a time: 207 queries for a page of
+  92 sections, 7 now whatever its size. The markup is unchanged.
+
 ## [1.6.2] - 2026-12-08
 
 No migration. A page nobody edits renders the same markup.

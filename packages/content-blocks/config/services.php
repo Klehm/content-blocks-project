@@ -374,6 +374,8 @@ return static function (ContainerConfigurator $container): void {
     $services->set(ContentAreaTouchListener::class)
         ->args(['%content_blocks.content_version%'])
         ->tag('doctrine.event_listener', ['event' => 'onFlush']);
+    // One query for an area's tree, read before any full walk of it.
+    $services->set(ContentBlocks\Doctrine\ContentAreaTreeLoader::class);
 
     // ---------- Section settings extension hooks ----------
 

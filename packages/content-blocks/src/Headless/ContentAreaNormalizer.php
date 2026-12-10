@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ContentBlocks\Headless;
 
+use ContentBlocks\Doctrine\ContentAreaTreeLoader;
 use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\Column;
 use ContentBlocks\Entity\ContentArea;
@@ -49,6 +50,7 @@ final class ContentAreaNormalizer implements ContentAreaNormalizerInterface
         SectionSettingsDefaults $settingsDefaults = new SectionSettingsDefaults([]),
         private readonly RequestStack $requestStack = new RequestStack(),
         private readonly SectionSettingsResolverCollection $sectionSettingsResolvers = new SectionSettingsResolverCollection(),
+        private readonly ?ContentAreaTreeLoader $treeLoader = null,
     ) {
         $this->tree = new RenderTree($styleRegistry, $settingsDefaults);
     }
@@ -150,6 +152,7 @@ final class ContentAreaNormalizer implements ContentAreaNormalizerInterface
     {
         $mode = $context->mode ?? RenderMode::PUBLIC;
         $preview = $mode === RenderMode::PREVIEW;
+        $this->treeLoader?->load($area);
         $buckets = $preview ? [] : $this->tree->publishedColumnBuckets($area);
 
         $sections = array_values(array_filter(

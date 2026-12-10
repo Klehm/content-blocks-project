@@ -35,6 +35,28 @@ showing it there. The method returns `[]` when no block in the area carries one,
 which is the overwhelmingly common case; callers then read each column's own
 collection, exactly as they did before the column could move.
 
+## The tree is loaded in one query
+
+Sections, columns and blocks are lazy collections, so walking an area cost one
+query per section and one per column: 207 for a page of 92 sections, as many
+again for the headless JSON, the navigator, or the re-render of one block that
+others read. `ContentAreaTreeLoader` fetch-joins the three levels in a single
+query before each full walk: the area render (and a section render in PUBLIC,
+which needs the published buckets), the data render, the navigator, the
+dependents, the unpublished-changes check, the structure captures of the
+history, Publish and Discard.
+
+It never overwrites what is in memory. Doctrine fills a fetch-joined collection
+only while it is uninitialized, and an entity it already manages keeps its
+fields, so the loader can run after a controller changed the draft and before
+the flush. It does nothing for an area not yet persisted, or once every
+collection is loaded, so a second call costs one walk over arrays.
+
+Nothing is kept between requests: the collections live on the entities, which
+the EntityManager clears. `render-query-count.spec.js` pins it, through the
+sandbox's `X-E2e-Query-Count` header: a page of eight sections costs what a
+page of two does.
+
 ## Why chrome is a separate flag from mode
 
 `cb_chrome=0` renders draft content **without the editing chrome** — no

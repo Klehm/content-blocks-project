@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ContentBlocks\Publishing;
 
+use ContentBlocks\Doctrine\ContentAreaTreeLoader;
 use ContentBlocks\Entity\ContentArea;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -26,6 +27,7 @@ final class ContentAreaPublisher implements ContentAreaPublisherInterface
      */
     public function publish(ContentArea $area, ?PublishContext $context = null): void
     {
+        (new ContentAreaTreeLoader($this->em))->load($area);
         // Snapshot the collections to plain arrays — em->remove() during the
         // walk would otherwise mutate the underlying iteration.
         foreach ($area->getSections()->toArray() as $section) {
@@ -61,6 +63,7 @@ final class ContentAreaPublisher implements ContentAreaPublisherInterface
     /** Accepts the context for the same reason {@see self::publish()} does. */
     public function discardDraft(ContentArea $area, ?PublishContext $context = null): void
     {
+        (new ContentAreaTreeLoader($this->em))->load($area);
         // Before anything is removed: the column a block was dragged into may
         // be one the loop below deletes, cascading the block away with it.
         $this->restoreMovedBlocks($area);
