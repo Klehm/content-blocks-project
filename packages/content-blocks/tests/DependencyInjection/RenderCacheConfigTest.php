@@ -14,6 +14,7 @@ use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\Config\Definition\Loader\DefinitionFileLoader;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\Config\FileLocator;
+use Symfony\Component\DependencyInjection\Compiler\MergeExtensionConfigurationPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
@@ -55,15 +56,27 @@ final class RenderCacheConfigTest extends TestCase
         $this->assertSame(60, $definition->getArgument(8));
     }
 
-    // The sandbox turns it on for its browser suite only.
+    // The sandbox turns it on for its browser suite only. Through the real
+    // merge: from Symfony 8.2 a canBeEnabled() node resolves the env var
+    // there, at compile time, and a container compiled without it is off.
     public function testAnEnvVariableDecidesAtRuntime(): void
     {
-        // What the kernel hands over for `%env(bool:CB_RENDER_CACHE)%`.
-        $placeholder = 'env_bool_CB_RENDER_CACHE_0123456789abcdef';
-        $container = $this->build(['render_cache' => true], ['enabled' => $placeholder]);
+        $container = new ContainerBuilder();
+        $container->setParameter('kernel.project_dir', \dirname(__DIR__, 2));
+        $container->setParameter('kernel.environment', 'test');
+        $container->setParameter('kernel.debug', false);
+        $container->setParameter('kernel.build_dir', sys_get_temp_dir());
+        $container->setParameter('env(CB_RENDER_CACHE)', '0');
+        $container->registerExtension((new ContentBlocksBundle())->getContainerExtension());
+        $container->loadFromExtension('content_blocks', [
+            'render_cache' => ['enabled' => '%env(bool:CB_RENDER_CACHE)%'],
+        ]);
 
-        $definition = $container->getDefinition(CachingBlockRenderer::class);
-        $this->assertSame($placeholder, $definition->getArgument(10));
+        (new MergeExtensionConfigurationPass())->process($container);
+
+        $enabled = $container->getDefinition(CachingBlockRenderer::class)->getArgument(10);
+        $this->assertIsString($enabled);
+        $this->assertStringContainsString('CB_RENDER_CACHE', $enabled);
     }
 
     // Each compile is a new token, so a deploy never serves an old render.
@@ -77,9 +90,8 @@ final class RenderCacheConfigTest extends TestCase
 
     /**
      * @param array<string, mixed> $config
-     * @param array<string, mixed> $renderCache set after processing
      */
-    private function build(array $config, array $renderCache = []): ContainerBuilder
+    private function build(array $config): ContainerBuilder
     {
         $container = new ContainerBuilder();
         $container->setParameter('kernel.project_dir', \dirname(__DIR__, 2));
@@ -89,7 +101,7 @@ final class RenderCacheConfigTest extends TestCase
         $loader = new PhpFileLoader($container, new FileLocator($configDir));
 
         (new ContentBlocksBundle())->loadExtension(
-            array_replace_recursive($this->processConfig($config), ['render_cache' => $renderCache]),
+            $this->processConfig($config),
             new ContainerConfigurator($container, $loader, $instanceof, $configDir, 'services.php'),
             $container,
         );

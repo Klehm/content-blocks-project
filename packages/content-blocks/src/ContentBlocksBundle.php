@@ -321,8 +321,21 @@ final class ContentBlocksBundle extends AbstractBundle
                 ->arrayNode('render_cache')
                     ->info('Caches the public render of an area, keyed on its published revision. Off by default; a block type implementing UncachedBlockInterface is rendered on every request.')
                     ->addDefaultsIfNotSet()
-                    ->canBeEnabled()
+                    // Not canBeEnabled(): from Symfony 8.2 it resolves an env
+                    // var at compile time, and a stale container keeps it.
+                    ->treatFalseLike(['enabled' => false])
+                    ->treatTrueLike(['enabled' => true])
+                    ->treatNullLike(['enabled' => true])
+                    ->beforeNormalization()
+                        ->ifArray()
+                        ->then(static function (array $v): array {
+                            $v['enabled'] ??= true;
+
+                            return $v;
+                        })
+                    ->end()
                     ->children()
+                        ->booleanNode('enabled')->defaultFalse()->end()
                         ->scalarNode('pool')
                             ->info('Cache pool service id. A tag-aware pool also frees an area\'s old renders on Publish.')
                             ->defaultValue('cache.app')

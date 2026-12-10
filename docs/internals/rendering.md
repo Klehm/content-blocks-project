@@ -139,6 +139,16 @@ runtime since an env placeholder only decides per request, is set by the
 Playwright web server alone, and `bin/reset.sh` empties the pool because a new
 database starts its ids and revisions over.
 
+**Why `enabled` is not a `canBeEnabled()` node.** From Symfony 8.2 that node
+resolves an env var at compile time (`resolvesAtCompileTime()`), with the value
+the environment has when the container is built. CI compiles it before the web
+server exports `CB_RENDER_CACHE=1`, and a fresh container is not rebuilt for an
+env change, so the cache stayed off on the Symfony 8 leg alone. The node is
+written out by hand with the same shortcuts (`true`, `false`, `~`, an array),
+so a placeholder reaches `loadExtension()` as a string again and the decorator
+reads it per request. `RenderCacheConfigTest` goes through the real extension
+merge to hold it.
+
 ## Why chrome is a separate flag from mode
 
 `cb_chrome=0` renders draft content **without the editing chrome** — no
