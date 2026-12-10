@@ -18,6 +18,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   swapped and the section patched in place, as after a save, so the page keeps
   its scroll and its open tabs. A step that moved, added or deleted anything
   still reloads. The endpoints' answer gains `preview`.
+- **The first section's images load first.** Its blocks carry
+  `block.aboveFold` (`BlockView::$aboveFold`), and a background image of the
+  first section is announced with `<link rel="preload" as="image">` before the
+  area: it hides in a CSS variable the browser's preload scanner cannot see.
+
+### Added
+
+- `ResolvedImage` takes the file's own `width` and `height` (optional, `null`
+  by default), for views to reserve the box of a fluid image.
 
 ## [1.6.2] - 2026-12-08
 

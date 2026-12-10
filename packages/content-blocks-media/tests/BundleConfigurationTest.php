@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace ContentBlocks\Media\Tests;
 
+use ContentBlocks\Image\ImageUrlResolverInterface;
+use ContentBlocks\Image\PassthroughImageUrlResolver;
 use ContentBlocks\Media\ContentBlocksMediaBundle;
+use ContentBlocks\Media\Image\LibraryImageUrlResolver;
 use ContentBlocks\Media\Library\MediaLibrary;
 use ContentBlocks\Media\Security\DenyAllMediaManager;
 use ContentBlocks\Media\Security\MediaManagerInterface;
@@ -71,8 +74,15 @@ final class BundleConfigurationTest extends TestCase
         $this->assertInstanceOf(RecordingFileStorage::class, $storage);
     }
 
+    public function testAHostImageResolverIsDecoratedToAddTheFileSize(): void
+    {
+        $resolver = $this->compile([], imageResolver: true)->get(ImageUrlResolverInterface::class);
+
+        $this->assertInstanceOf(LibraryImageUrlResolver::class, $resolver);
+    }
+
     /** @param array<string, mixed> $config */
-    private function compile(array $config, bool $inventory = true): ContainerBuilder
+    private function compile(array $config, bool $inventory = true, bool $imageResolver = false): ContainerBuilder
     {
         $container = new ContainerBuilder();
         $container->setParameter('kernel.environment', 'test');
@@ -94,6 +104,10 @@ final class BundleConfigurationTest extends TestCase
             $container->setAlias(FileStorageInterface::class, PlainStorage::class);
         }
         $container->register(Connection::class)->setSynthetic(true);
+        if ($imageResolver) {
+            $container->register(PassthroughImageUrlResolver::class, PassthroughImageUrlResolver::class);
+            $container->setAlias(ImageUrlResolverInterface::class, PassthroughImageUrlResolver::class)->setPublic(true);
+        }
 
         $container->addCompilerPass(new class () implements CompilerPassInterface {
             public function process(ContainerBuilder $container): void

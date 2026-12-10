@@ -18,6 +18,9 @@ final class InMemoryConnection
 
     public ?\Throwable $failWith = null;
 
+    /** Row lookups through fetchAssociative(). */
+    public int $reads = 0;
+
     public function __construct(private readonly TestCase $test)
     {
     }
@@ -26,13 +29,19 @@ final class InMemoryConnection
     {
         $mock = (new \PHPUnit\Framework\MockObject\MockBuilder($this->test, Connection::class))
             ->disableOriginalConstructor()
-            ->onlyMethods(['fetchOne', 'insert', 'delete', 'iterateColumn'])
+            ->onlyMethods(['fetchOne', 'fetchAssociative', 'insert', 'delete', 'iterateColumn'])
             ->getMock();
 
         $mock->method('fetchOne')->willReturnCallback(function (string $sql, array $params) {
             $this->maybeFail();
 
             return isset($this->rows[$params[0]]) ? 1 : false;
+        });
+        $mock->method('fetchAssociative')->willReturnCallback(function (string $sql, array $params) {
+            $this->maybeFail();
+            ++$this->reads;
+
+            return $this->rows[$params[0]] ?? false;
         });
         $mock->method('insert')->willReturnCallback(function (string $table, array $row) {
             $this->maybeFail();

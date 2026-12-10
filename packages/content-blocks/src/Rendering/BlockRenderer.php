@@ -265,7 +265,9 @@ final class BlockRenderer implements BlockRendererInterface
         $siblings = $column !== null ? $this->sortedBlocks($column, $context) : [$block];
         $index = array_search($block, $siblings, true);
         $order = $this->orderVariables($siblings, $context)[$index === false ? -1 : $index] ?? [];
-        $viewModel = $this->withFragmentAssets($this->buildBlockViewModel($block, $context, false), $context);
+        $section = $column?->getSection();
+        $lead = $section !== null && $this->isLeadSection($section, $context);
+        $viewModel = $this->withFragmentAssets($this->buildBlockViewModel($block, $context, false, $lead), $context);
         $viewModel['inlineStyle'] .= ViewportOrder::styleString($order);
 
         return $this->twig->render(self::BLOCK_TEMPLATE, [
@@ -287,7 +289,7 @@ final class BlockRenderer implements BlockRendererInterface
         $siblings = $area !== null ? $this->sortedSections($area, $context) : [$section];
         $index = array_search($section, $siblings, true);
         $order = $this->orderVariables($siblings, $context)[$index === false ? -1 : $index] ?? [];
-        $viewModel = $this->buildSectionViewModel($section, $context);
+        $viewModel = $this->buildSectionViewModel($section, $context, null, $this->isLeadSection($section, $context));
         foreach ($viewModel['columns'] as $c => $column) {
             foreach ($column['blocks'] as $b => $block) {
                 $viewModel['columns'][$c]['blocks'][$b] = $this->withFragmentAssets($block, $context);
@@ -320,10 +322,11 @@ final class BlockRenderer implements BlockRendererInterface
         $order = $this->orderVariables($sections, $context);
         $ordered = array_filter($order) !== [];
 
+        $lead = $this->leadSection($sections, $context);
         $out = [];
         $ids = [];
         foreach ($sections as $i => $section) {
-            $viewModel = $this->buildSectionViewModel($section, $context, $buckets);
+            $viewModel = $this->buildSectionViewModel($section, $context, $buckets, $section === $lead);
             $viewModel['inlineStyle'] .= ViewportOrder::styleString($order[$i]);
             // One element per id: a duplicated section keeps its anchor.
             $id = $viewModel['extraAttributes']['id'] ?? null;
@@ -346,6 +349,32 @@ final class BlockRenderer implements BlockRendererInterface
     private function sortedSections(ContentArea $area, RenderContext $context): array
     {
         return $this->tree->sections($area, $context->mode ?? RenderMode::PUBLIC);
+    }
+
+    /**
+     * The first section the page shows, whose images should load at once.
+     *
+     * @see docs/internals/rendering.md#the-first-section-loads-its-images-first
+     *
+     * @param list<Section> $sections in rendered order
+     */
+    private function leadSection(array $sections, RenderContext $context): ?Section
+    {
+        foreach ($sections as $section) {
+            if (!($context->mode === RenderMode::PREVIEW && $section->isDeleted())) {
+                return $section;
+            }
+        }
+
+        return null;
+    }
+
+    private function isLeadSection(Section $section, RenderContext $context): bool
+    {
+        $area = $section->getContentArea();
+        $sections = $area !== null ? $this->sortedSections($area, $context) : [$section];
+
+        return $this->leadSection($sections, $context) === $section;
     }
 
     /**
@@ -393,10 +422,11 @@ final class BlockRenderer implements BlockRendererInterface
      *     extraClasses: string,
      *     inlineStyle: string,
      *     extraAttributes: array<string, string>,
+     *     leadImage: ?string,
      *     columns: list<array<string, mixed>>,
      * }
      */
-    private function buildSectionViewModel(Section $section, RenderContext $context, ?array $buckets = null): array
+    private function buildSectionViewModel(Section $section, RenderContext $context, ?array $buckets = null, bool $lead = false): array
     {
         // Standalone entry point (renderSection): resolve the area's moved
         // blocks ourselves. Inside a full area render the caller already did.
@@ -431,8 +461,21 @@ final class BlockRenderer implements BlockRendererInterface
             'extraClasses' => $decoration->classString(),
             'inlineStyle' => $decoration->styleString(),
             'extraAttributes' => $decoration->attributes,
-            'columns' => $this->buildColumnTree($section, $context, $sectionDeleted, $settings['columnWidths'] ?? null, $buckets),
+            'leadImage' => $lead ? self::backgroundImageUrl($decoration->inlineStyles) : null,
+            'columns' => $this->buildColumnTree($section, $context, $sectionDeleted, $settings['columnWidths'] ?? null, $buckets, $lead),
         ];
+    }
+
+    /**
+     * The URL in the section's `--cb-s-bg-img`, already escaped for a URL.
+     *
+     * @param array<string, string> $styles
+     */
+    private static function backgroundImageUrl(array $styles): ?string
+    {
+        $value = $styles['--cb-s-bg-img'] ?? null;
+
+        return \is_string($value) && preg_match('/^url\("([^"]+)"\)$/', $value, $m) === 1 ? $m[1] : null;
     }
 
     /**
@@ -453,7 +496,7 @@ final class BlockRenderer implements BlockRendererInterface
      *     blocks: list<array<string, mixed>>,
      * }>
      */
-    private function buildColumnTree(Section $section, RenderContext $context, bool $parentDeleted, mixed $columnWidths = null, array $buckets = []): array
+    private function buildColumnTree(Section $section, RenderContext $context, bool $parentDeleted, mixed $columnWidths = null, array $buckets = [], bool $lead = false): array
     {
         $columns = $this->tree->columns($section, $context->mode ?? RenderMode::PUBLIC);
         $widths = RenderTree::columnWidths($columnWidths, \count($columns));
@@ -478,7 +521,7 @@ final class BlockRenderer implements BlockRendererInterface
                 'styled' => \in_array(StylingColumnDecorator::STYLED, $decoration->classes, true),
                 'extraClasses' => $decoration->classString(),
                 'inlineStyle' => $decoration->styleString(),
-                'blocks' => $this->buildBlockList($column, $context, $columnDeleted, $buckets),
+                'blocks' => $this->buildBlockList($column, $context, $columnDeleted, $buckets, $lead),
             ];
         }
 
@@ -496,14 +539,14 @@ final class BlockRenderer implements BlockRendererInterface
      *     deleted: bool,
      * }>
      */
-    private function buildBlockList(Column $column, RenderContext $context, bool $parentDeleted, array $buckets = []): array
+    private function buildBlockList(Column $column, RenderContext $context, bool $parentDeleted, array $buckets = [], bool $lead = false): array
     {
         $blocks = $this->sortedBlocks($column, $context, $buckets);
         $order = $this->orderVariables($blocks, $context);
 
         $out = [];
         foreach ($blocks as $i => $block) {
-            $viewModel = $this->buildBlockViewModel($block, $context, $parentDeleted);
+            $viewModel = $this->buildBlockViewModel($block, $context, $parentDeleted, $lead);
             $viewModel['inlineStyle'] .= ViewportOrder::styleString($order[$i]);
             $out[] = $viewModel;
         }
@@ -542,7 +585,7 @@ final class BlockRenderer implements BlockRendererInterface
      *     assetUrls: ?array<string, list<string>>,
      * }
      */
-    private function buildBlockViewModel(Block $block, RenderContext $context, bool $parentDeleted): array
+    private function buildBlockViewModel(Block $block, RenderContext $context, bool $parentDeleted, bool $lead = false): array
     {
         $blockType = $this->blockTypeRegistry->has($block->getType())
             ? $this->blockTypeRegistry->get($block->getType())
@@ -568,7 +611,7 @@ final class BlockRenderer implements BlockRendererInterface
             'extraClasses' => $decoration->classString(),
             'inlineStyle' => $decoration->styleString(),
             'extraAttributes' => $decoration->attributes,
-            'view' => new BlockView($block->getId(), $block->getType()),
+            'view' => new BlockView($block->getId(), $block->getType(), $lead),
             'context' => $this->viewContext($context),
             'assets' => $assets,
             // Set on fragments only: see withFragmentAssets().

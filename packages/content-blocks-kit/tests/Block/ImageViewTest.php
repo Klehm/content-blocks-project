@@ -11,6 +11,7 @@ use ContentBlocks\Kit\RichText\RichTextSanitizerFactory;
 use ContentBlocks\Kit\Twig\ChoiceTokenExtension;
 use ContentBlocks\Kit\Twig\RadiusExtension;
 use ContentBlocks\Kit\Twig\SafeContentExtension;
+use ContentBlocks\Rendering\BlockView;
 use ContentBlocks\Twig\ColorToneExtension;
 use ContentBlocks\Twig\ImageExtension;
 use PHPUnit\Framework\TestCase;
@@ -331,11 +332,65 @@ final class ImageViewTest extends TestCase
     }
 
     /** @param array<string, mixed> $data */
-    private function render(array $data, ?ImageUrlResolverInterface $resolver = null): string
+    public function testAnImageLoadsLazilyByDefault(): void
+    {
+        $html = $this->render(['size' => 'md']);
+
+        $this->assertStringContainsString('loading="lazy"', $html);
+        $this->assertStringNotContainsString('fetchpriority', $html);
+    }
+
+    public function testAtopThePageAnImageLoadsAtOnceAndFirst(): void
+    {
+        $html = $this->render(['size' => 'md'], null, new BlockView(1, 'image', true));
+
+        $this->assertStringContainsString('fetchpriority="high" loading="eager"', $html);
+    }
+
+    public function testAFluidImageTakesTheFileSizeTheResolverKnows(): void
+    {
+        $html = $this->render(['size' => 'full'], $this->sized(1600, 900));
+
+        $this->assertMatchesRegularExpression('/<img[^>]* width="1600" height="900"/', $html);
+    }
+
+    public function testAPresetWidthGetsTheHeightOfTheFileRatio(): void
+    {
+        $html = $this->render(['size' => 'md'], $this->sized(1600, 900));
+
+        $this->assertMatchesRegularExpression('/<img[^>]* width="800" height="450"/', $html);
+    }
+
+    public function testARatioAlreadyReservesTheBox(): void
+    {
+        $html = $this->render(['size' => 'md', 'ratio' => '1-1'], $this->sized(1600, 900));
+
+        $this->assertMatchesRegularExpression('/<img[^>]* width="800"[^>]*style=/', $html);
+        $this->assertStringNotContainsString('height="', $html);
+    }
+
+    private function sized(int $width, int $height): ImageUrlResolverInterface
+    {
+        return new class ($width, $height) implements ImageUrlResolverInterface {
+            public function __construct(private readonly int $w, private readonly int $h)
+            {
+            }
+
+            public function resolve(string $src, ?int $width = null, ?int $height = null): ResolvedImage
+            {
+                return new ResolvedImage($src, width: $this->w, height: $this->h);
+            }
+        };
+    }
+
+    private function render(array $data, ?ImageUrlResolverInterface $resolver = null, ?BlockView $block = null): string
     {
         $data += ['src' => 'https://example.test/photo.jpg'];
 
-        return $this->makeTwig($resolver)->render('@ContentBlocksKit/block/image/view.html.twig', ['data' => $data]);
+        return $this->makeTwig($resolver)->render(
+            '@ContentBlocksKit/block/image/view.html.twig',
+            ['data' => $data, 'block' => $block],
+        );
     }
 
     private function makeTwig(?ImageUrlResolverInterface $resolver = null): Environment

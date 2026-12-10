@@ -23,6 +23,11 @@
 {# Without the chrome there is nothing to explain a struck-through section, so
    what is pending deletion is simply left out — the published shape. #}
 {% set visibleSections = chrome ? sections : sections|filter(s => not s.deleted) %}
+{# A background image hides in a CSS variable, out of the preload scanner's
+   sight: the first section's is announced. #}
+{% for s in visibleSections|filter(s => s.leadImage ?? null) %}
+    <link rel="preload" as="image" href="{{ s.leadImage }}" fetchpriority="high">
+{% endfor %}
 {# Hidden sections do not count: deleting the last one shows the empty state. #}
 {% set isEmpty = sections|filter(s => not s.deleted) is empty %}
 {# Set by BlockRenderer; a host's own renderer may leave it out. #}

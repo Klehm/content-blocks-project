@@ -1325,6 +1325,118 @@ final class BlockRendererTest extends TestCase
 
     // ---------- what a block view receives ----------
 
+    // ---------- The first section loads its images first ----------
+
+    public function testOnlyTheFirstSectionsBlocksAreAboveTheFold(): void
+    {
+        [$renderer, $area] = $this->leadFixture();
+
+        $html = $renderer->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        $this->assertStringContainsString('<i>1:lead</i>', $html);
+        $this->assertStringContainsString('<i>2:rest</i>', $html);
+    }
+
+    public function testASectionPendingDeletionHandsTheLeadOnInThePreview(): void
+    {
+        [$renderer, $area, $first] = $this->leadFixture();
+        $first->setDeleted(true);
+
+        $html = $renderer->render($area, new RenderContext(RenderMode::PREVIEW));
+
+        $this->assertStringContainsString('<i>2:lead</i>', $html);
+    }
+
+    // A hot-swapped fragment must be byte-identical to its in-page form.
+    public function testAFragmentKnowsWhetherItLeadsThePage(): void
+    {
+        [$renderer, , , $blocks] = $this->leadFixture();
+        $context = new RenderContext(RenderMode::PREVIEW);
+
+        $this->assertStringContainsString('<i>1:lead</i>', $renderer->renderBlock($blocks[0], $context));
+        $this->assertStringContainsString('<i>2:rest</i>', $renderer->renderBlock($blocks[1], $context));
+        $this->assertStringContainsString('<i>2:rest</i>', $renderer->renderSection($blocks[1]->getColumn()->getSection(), $context));
+    }
+
+    public function testTheFirstSectionsBackgroundImageIsPreloaded(): void
+    {
+        [$renderer, $area] = $this->leadFixture(backgroundImage: true);
+
+        $html = $renderer->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        $this->assertSame(1, substr_count($html, 'rel="preload"'));
+        $this->assertStringContainsString('<link rel="preload" as="image" href="/bg-1.jpg" fetchpriority="high">', $html);
+    }
+
+    public function testNoBackgroundImageNoPreload(): void
+    {
+        [$renderer, $area] = $this->leadFixture();
+
+        $this->assertStringNotContainsString('rel="preload"', $renderer->render($area, new RenderContext(RenderMode::PUBLIC)));
+    }
+
+    /** @return array{BlockRenderer, ContentArea, Section, list<Block>} */
+    private function leadFixture(bool $backgroundImage = false): array
+    {
+        $area = $this->makeArea();
+        $sections = [];
+        $blocks = [];
+        foreach ([1, 2] as $n) {
+            $section = $this->makeSection($area, layout: Section::LAYOUT_FULL, position: $n, previewPosition: $n, id: $n);
+            $column = $this->makeColumn($section, position: 0, previewPosition: 0);
+            $blocks[] = $this->makeBlock($column, type: 'lead', publishedData: ['n' => $n], draftData: ['n' => $n], position: 0, previewPosition: 0, id: $n);
+            $sections[] = $section;
+        }
+
+        $registry = new BlockTypeRegistry();
+        $registry->register(new class () extends AbstractBlockType {
+            public function getType(): string
+            {
+                return 'lead';
+            }
+            public function getLabel(): string
+            {
+                return 'Lead';
+            }
+            public function buildForm(FormBuilderInterface $builder, array $data): void
+            {
+            }
+            public function getDefaultData(): array
+            {
+                return [];
+            }
+            public function getViewTemplate(): ?string
+            {
+                return '@TestRender/lead.html.twig';
+            }
+        });
+
+        $decorators = $backgroundImage ? [new class () implements \ContentBlocks\Section\SectionDecoratorInterface {
+            public function decorate(array $settings, Section $section): \ContentBlocks\Section\SectionDecoration
+            {
+                return new \ContentBlocks\Section\SectionDecoration(
+                    inlineStyles: ['--cb-s-bg-img' => 'url("/bg-' . $section->getId() . '.jpg")'],
+                );
+            }
+        }] : [];
+
+        $renderer = new BlockRenderer(
+            $this->makeTwig(extraTemplates: ['lead.html.twig' => '<i>{{ data.n }}:{{ block.aboveFold ? "lead" : "rest" }}</i>']),
+            new RequestStack(),
+            new AllowAllAccessChecker(),
+            $registry,
+            new \ContentBlocks\Section\SectionDecoratorCollection($decorators),
+            new \ContentBlocks\Section\SectionSettingsDefaults([]),
+            new \ContentBlocks\Section\SectionStyleRegistry([]),
+            $this->makeTranslator(),
+            new \ContentBlocks\Block\BlockDecoratorCollection([]),
+            new \ContentBlocks\Block\BlockDataDefaults(),
+            new BlockDataResolverCollection([new CoreBlockDataResolver()]),
+        );
+
+        return [$renderer, $area, $sections[0], $blocks];
+    }
+
     private const VIEW_PROBE = '<p class="probe">{{ block.id }}|{{ block.type }}|'
         . '{{ context.mode.value }}|{{ context.locale ?? "none" }}|'
         . '{{ context.preview ? "preview" : "" }}{{ context.public ? "public" : "" }}</p>';

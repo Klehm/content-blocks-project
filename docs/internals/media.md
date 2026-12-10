@@ -225,3 +225,23 @@ The answer names only the pages the editor may edit (`canEdit()` on each) and
 counts the others, so the library leaks no title of a page its editor cannot
 open. Labels and links come from the host's `ContentAreaProviderInterface` and
 `ContentAreaUrlResolverInterface`.
+
+## A library image knows its size
+
+`cb_media` stores each image's width and height at upload, which a fluid image
+view needs to write `width`/`height` and reserve its box (see
+[rendering.md](rendering.md#the-first-section-loads-its-images-first)).
+`LibraryImageUrlResolver` decorates the host's `ImageUrlResolverInterface` and
+adds them to the `ResolvedImage` the inner resolver returns. It never changes
+`src`, `srcset` or `sizes`: the host's CDN or LiipImagine keeps its URLs.
+
+- One `SELECT width, height` per distinct `src`, memoised for the request
+  (`ResetInterface`, so a worker forgets it between requests). A page with
+  twenty images costs twenty indexed lookups on the unique `path`; nothing is
+  asked when the inner resolver already gave a size.
+- A source the library does not hold (an absolute URL, a file uploaded before
+  the library) is answered by the inner resolver alone.
+- A database error is swallowed: a missing size costs a layout shift, a thrown
+  exception would cost the page.
+- Registered only when the core's `ResolvedImage` has the two properties, so
+  the satellite still installs beside an older core.

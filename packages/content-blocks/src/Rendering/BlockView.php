@@ -17,6 +17,8 @@ final class BlockView
         public readonly ?int $id,
         /** The block type, e.g. `title`: one template can serve several. */
         public readonly string $type,
+        /** In the first section of the page: its images should not wait. */
+        public readonly bool $aboveFold = false,
     ) {
     }
 }

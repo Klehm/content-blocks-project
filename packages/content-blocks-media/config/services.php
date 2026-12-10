@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use ContentBlocks\Image\ImageUrlResolverInterface;
+use ContentBlocks\Image\ResolvedImage;
 use ContentBlocks\Media\Asset\LibraryAssetReferenceProvider;
 use ContentBlocks\Media\Builder\MediaActionProvider;
 use ContentBlocks\Media\Builder\MediaShellExtension;
@@ -9,6 +11,7 @@ use ContentBlocks\Media\Command\ImportCommand;
 use ContentBlocks\Media\Controller\AssetController;
 use ContentBlocks\Media\Controller\ManageController;
 use ContentBlocks\Media\Controller\MediaController;
+use ContentBlocks\Media\Image\LibraryImageUrlResolver;
 use ContentBlocks\Media\Library\MediaBrowser;
 use ContentBlocks\Media\Library\MediaLibrary;
 use ContentBlocks\Media\Library\MediaUsage;
@@ -19,6 +22,7 @@ use ContentBlocks\Media\Storage\RecordingFileStorage;
 use ContentBlocks\Media\Storage\UploadRecorder;
 use ContentBlocks\Storage\FileStorageInterface;
 use ContentBlocks\Storage\MediaLibraryInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
@@ -43,6 +47,14 @@ return static function (ContainerConfigurator $container): void {
         ->decorate(FileStorageInterface::class)
         ->factory([RecordingFileStorage::class, 'decorate'])
         ->args([service('.inner'), service(UploadRecorder::class)]);
+
+    // A library image renders with its own size. Needs the core's 1.7
+    // ResolvedImage. See docs/internals/media.md#a-library-image-knows-its-size
+    if (property_exists(ResolvedImage::class, 'width')) {
+        $services->set(LibraryImageUrlResolver::class)
+            ->decorate(ImageUrlResolverInterface::class, null, 0, ContainerInterface::IGNORE_ON_INVALID_REFERENCE)
+            ->args([service('.inner'), service(MediaRows::class)]);
+    }
 
     $services->set(MediaLibrary::class)
         ->args([param('content_blocks_media.kinds')]);

@@ -244,6 +244,8 @@ Things worth knowing:
 
 - **`$width` / `$height` are the display box the view intends**, in px — the image block's preset (sm=400, md=800, lg=1200) or its custom width, and the pinned height when the editor set one. They are `null` where the view is genuinely fluid (a `full` image, a gallery cell, card media), which is a fact about the layout, not a gap: return a candidate set and own `sizes` yourself.
 - **`sizes` is derived only when you leave it null and the view knows its width** — a `srcset` with no `sizes` is read as `100vw`, which would make a browser fetch the widest candidate for a 400px box. Where no width is pinned, nothing is emitted rather than something invented.
+- **Pass the file's own size when you know it**: `new ResolvedImage($src, $srcset, null, $fileWidth, $fileHeight)`. A fluid image then gets `width`/`height` attributes, so the browser reserves its box before the bytes arrive. `klehm/content-blocks-media` adds them for library files on top of your resolver.
+- **The first section's images are not lazy.** Blocks in the first rendered section carry `block.aboveFold`; the kit's image, gallery and card load them eagerly (the image block with `fetchpriority="high"`), and a first-section background image is preloaded. Read `block.aboveFold` in your own views to do the same.
 - **Never throw on a source you cannot handle.** `$src` is whatever an editor stored — a local path, an absolute URL, a leftover from a previous storage backend. Returning `new ResolvedImage($src)` is always a valid answer.
 - **Your own blocks get it too**, via the `cb_image()` Twig function:
   ```twig
