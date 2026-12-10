@@ -10,6 +10,7 @@ use ContentBlocks\BlockType\BlockCategoryRegistry;
 use ContentBlocks\BlockType\BlockTypeRegistry;
 use ContentBlocks\Builder\BuilderStructureResolverInterface;
 use ContentBlocks\Builder\ConfiguredBuilderStructureResolver;
+use ContentBlocks\Doctrine\ContentAreaTreeLoader;
 use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\Column;
 use ContentBlocks\Entity\ContentArea;
@@ -63,6 +64,7 @@ final class BlockRenderer implements BlockRendererInterface
         private readonly TabStyleRegistry $tabStyles = new TabStyleRegistry(),
         private readonly SectionSettingsResolverCollection $sectionSettingsResolvers = new SectionSettingsResolverCollection(),
         private readonly StylingColumnDecorator $columnStyling = new StylingColumnDecorator(),
+        private readonly ?ContentAreaTreeLoader $treeLoader = null,
     ) {
         $this->tree = new RenderTree($styleRegistry, $settingsDefaults);
     }
@@ -71,6 +73,7 @@ final class BlockRenderer implements BlockRendererInterface
     {
         $context = $this->materialize($context, fn () => $this->resolveMode($area));
         $mode = $context->mode;
+        $this->treeLoader?->load($area);
         $sections = $this->buildSectionTree($area, $context, $ordered);
 
         [$blockTypes, $blockCategories] = $mode === RenderMode::PREVIEW ? $this->picker() : [[], []];
@@ -399,6 +402,7 @@ final class BlockRenderer implements BlockRendererInterface
         // blocks ourselves. Inside a full area render the caller already did.
         if ($buckets === null) {
             $area = $context->mode === RenderMode::PUBLIC ? $section->getContentArea() : null;
+            $this->treeLoader?->load($area);
             $buckets = $area !== null ? $this->publishedColumnBuckets($area) : [];
         }
 

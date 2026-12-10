@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ContentBlocks\Publishing;
 
+use ContentBlocks\Doctrine\ContentAreaTreeLoader;
 use ContentBlocks\Entity\ContentArea;
 
 /**
@@ -19,11 +20,13 @@ final class UnpublishedChanges
      */
     public function __construct(
         private readonly iterable $providers = [],
+        private readonly ?ContentAreaTreeLoader $treeLoader = null,
     ) {
     }
 
     public function of(ContentArea $area): bool
     {
+        $this->treeLoader?->load($area);
         if ($area->hasUnpublishedChanges()) {
             return true;
         }

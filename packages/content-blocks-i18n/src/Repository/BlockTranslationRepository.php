@@ -6,6 +6,7 @@ namespace ContentBlocks\I18n\Repository;
 
 use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\ContentArea;
+use ContentBlocks\Entity\Section;
 use ContentBlocks\I18n\Entity\BlockTranslation;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -20,6 +21,36 @@ class BlockTranslationRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, BlockTranslation::class);
+    }
+
+    /**
+     * The ids of an area's sections, columns and blocks, read without loading
+     * a single entity.
+     *
+     * @return array{
+     *     sections: list<int>,
+     *     columns: list<int>,
+     *     blocks: list<int>,
+     * }
+     */
+    public function nodeIds(ContentArea $area): array
+    {
+        $rows = $this->getEntityManager()->createQuery(
+            'SELECT s.id AS section, c.id AS column, b.id AS block FROM '
+            . Section::class . ' s LEFT JOIN s.columns c LEFT JOIN c.blocks b'
+            . ' WHERE s.contentArea = :area',
+        )->setParameter('area', $area)->getScalarResult();
+
+        $ids = ['sections' => [], 'columns' => [], 'blocks' => []];
+        foreach ($rows as $row) {
+            foreach (['section' => 'sections', 'column' => 'columns', 'block' => 'blocks'] as $field => $key) {
+                if ($row[$field] !== null) {
+                    $ids[$key][(int) $row[$field]] = (int) $row[$field];
+                }
+            }
+        }
+
+        return array_map('array_values', $ids);
     }
 
     public function findOneFor(Block $block, string $locale): ?BlockTranslation
