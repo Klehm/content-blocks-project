@@ -288,7 +288,9 @@ final class BlockRenderer implements BlockRendererInterface
     public function renderBlockView(Block $block, RenderContext $context): string
     {
         $context = $this->materialize($context, fn () => RenderMode::PUBLIC);
-        $viewModel = $this->buildBlockViewModel($block, $context, false);
+        $section = $block->getColumn()?->getSection();
+        $lead = $section !== null && $this->isLeadSection($section, $context);
+        $viewModel = $this->buildBlockViewModel($block, $context, false, $lead);
         if ($viewModel['viewTemplate'] === null) {
             return '';
         }

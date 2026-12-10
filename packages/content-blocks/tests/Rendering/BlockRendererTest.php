@@ -1265,7 +1265,9 @@ final class BlockRendererTest extends TestCase
 
         $twig = $this->makeTwig([
             'still.html.twig' => '<p>{{ data.title }} {{ visit() }}</p>',
-            'live.html.twig' => '<p>{{ data.title }}, visitor {{ visit() }}</p>',
+            // The section is the lead one: a redrawn hole keeps it.
+            'live.html.twig' => '<p>{{ data.title }}, visitor {{ visit() }}'
+                . '{{ block.aboveFold ? " (lead)" }}</p>',
         ]);
         $twig->addFunction(new \Twig\TwigFunction('visit', static fn (): int => $visit->n));
         $renderer = new BlockRenderer(
@@ -1336,7 +1338,7 @@ final class BlockRendererTest extends TestCase
         $second = $caching->render($area, $public);
 
         $this->assertStringContainsString('Kept 1', $second);
-        $this->assertStringContainsString('Hi, visitor 2', $second);
+        $this->assertStringContainsString('Hi, visitor 2 (lead)', $second);
         $this->assertSame(
             str_replace('Kept 2', 'Kept 1', $renderer->render($area, $public)),
             $second,
