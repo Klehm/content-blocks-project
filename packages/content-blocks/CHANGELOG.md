@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   JSON, the navigator or a block that reads others walked the sections,
   columns and blocks one lazy collection at a time: 207 queries for a page of
   92 sections, 7 now whatever its size. The markup is unchanged.
+- **Undo and redo no longer reload the preview** when the step only changed
+  values: a block's content, a section's or a column's settings. The block is
+  swapped and the section patched in place, as after a save, so the page keeps
+  its scroll and its open tabs. A step that moved, added or deleted anything
+  still reloads. The endpoints' answer gains `preview`.
 
 ## [1.6.2] - 2026-12-08
 
