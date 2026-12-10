@@ -837,6 +837,15 @@ npm run test:e2e:encore
 npm test
 ```
 
+**On a dev machine, keep the load down.** Both Playwright configs cap local runs
+at 4 workers (`workers: process.env.CI ? undefined : 4`; CI keeps the default).
+Run heavy suites (Playwright, Lighthouse, benchmarks) under a memory and CPU
+cap, one at a time, never in parallel with each other:
+
+```bash
+systemd-run --user --scope -p MemoryHigh=6G -p CPUWeight=20 npx playwright test
+```
+
 - **Vitest** : teste la logique des controllers Stimulus en isolation (DOM mock, fetch mock)
 - **Playwright** : teste les flux complets dans un vrai navigateur contre la sandbox
 - La sandbox (`apps/content-blocks-sandbox/`) sert de **fixture** pour Playwright (`webServer` dans `playwright.config.js`), sur le port 8001, as its own `_e2e` instance (database + uploads), reset before each run

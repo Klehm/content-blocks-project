@@ -13,6 +13,8 @@ export default defineConfig({
     // A safety net that should rarely fire: robustness lives in the specs.
     // See docs/internals/testing.md
     retries: process.env.CI ? 2 : 1,
+    // A dev machine also runs its editor and browser: CI keeps the default.
+    workers: process.env.CI ? undefined : 4,
     use: {
         baseURL: ORIGIN,
         headless: true,
