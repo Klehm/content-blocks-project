@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-10
+
 ### Changed
 
 - **No lazy loading in the first section.** The image block loads eagerly with
@@ -15,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A full-width image gets `width`/`height`** when the image resolver knows
   the file's size (the media library does), so the page does not jump when it
   arrives. A preset width gets the height scaled from it.
+- A host that overrides the `image`, `gallery` or `card` view keeps lazy
+  loading everywhere until it reads `block.aboveFold` as the kit's views do.
 
 ## [1.6.2] - 2026-12-08
 

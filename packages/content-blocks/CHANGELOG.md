@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-10
+
+**Needs a migration** (`Version20261211120000`, two columns on
+`cb_content_area`): see the upgrade guide, section 1f-quinquies.
+
 ### Added
 
 - **Render cache**, off by default: `content_blocks.render_cache: true` keeps
@@ -24,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   **Needs a migration**: `Version20261211120000` (in the sandbox) adds the two
   columns and backfills an area already live.
 
+- `ResolvedImage` takes the file's own `width` and `height` (optional, `null`
+  by default), for views to reserve the box of a fluid image.
+
 ### Changed
 
 - **An area's tree is read in one query.** Rendering a page, its headless
@@ -39,11 +47,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `block.aboveFold` (`BlockView::$aboveFold`), and a background image of the
   first section is announced with `<link rel="preload" as="image">` before the
   area: it hides in a CSS variable the browser's preload scanner cannot see.
-
-### Added
-
-- `ResolvedImage` takes the file's own `width` and `height` (optional, `null`
-  by default), for views to reserve the box of a fluid image.
 
 ## [1.6.2] - 2026-12-08
 

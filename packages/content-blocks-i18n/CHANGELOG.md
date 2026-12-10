@@ -7,6 +7,8 @@ this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-10
+
 ### Changed
 
 - A translated page no longer loads every section, column and block to learn
