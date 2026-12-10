@@ -15,6 +15,8 @@ final class RenderContext
     public function __construct(
         public readonly ?RenderMode $mode = null,
         public readonly ?string $locale = null,
+        /** @internal set by the render cache, which cuts uncached blocks out */
+        public readonly bool $markUncached = false,
     ) {
     }
 
@@ -50,11 +52,17 @@ final class RenderContext
 
     public function withMode(?RenderMode $mode): self
     {
-        return new self($mode, $this->locale);
+        return new self($mode, $this->locale, $this->markUncached);
     }
 
     public function withLocale(?string $locale): self
     {
-        return new self($this->mode, $locale);
+        return new self($this->mode, $locale, $this->markUncached);
+    }
+
+    /** @internal for the render cache */
+    public function withUncachedMarkers(): self
+    {
+        return new self($this->mode, $this->locale, true);
     }
 }

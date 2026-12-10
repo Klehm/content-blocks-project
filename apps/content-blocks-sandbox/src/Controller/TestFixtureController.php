@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\SectionTemplate;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -62,6 +63,29 @@ final class TestFixtureController
         $this->em->flush();
 
         return new JsonResponse(['id' => $template->getId()]);
+    }
+
+    /**
+     * Writes a block's published data without a Publish, as a host script or
+     * migration would: what the render cache does not see until the next one.
+     */
+    #[Route('/test-fixtures/block/{id}/published-data', name: 'app_test_fixture_published_data', methods: ['POST'])]
+    public function publishedData(int $id, Request $request): JsonResponse
+    {
+        if (!$this->debug) {
+            return new JsonResponse(['error' => 'Not available'], Response::HTTP_NOT_FOUND);
+        }
+
+        $block = $this->em->find(Block::class, $id);
+        $data = json_decode($request->getContent(), true);
+        if ($block === null || !is_array($data)) {
+            return new JsonResponse(['error' => 'Expected a block id and its data'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $block->setPublishedData($data);
+        $this->em->flush();
+
+        return new JsonResponse(['id' => $id]);
     }
 
     /**

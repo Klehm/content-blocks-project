@@ -97,6 +97,48 @@ is scaled from the ratio. A resolver that knows nothing leaves both `null` and
 the markup is unchanged. The media library fills them from `cb_media`
 ([media.md](media.md#a-library-image-knows-its-size)).
 
+## The render cache
+
+`content_blocks.render_cache` decorates `BlockRendererInterface` with
+`CachingBlockRenderer`, outermost (priority -1024): a hit skips every other
+decorator, the i18n prefetch included. It caches `render()` in PUBLIC only,
+for an area published at least once, never the block and section fragments
+the builder swaps.
+
+**Why the published revision is the key.** The public render changes at
+Publish and nowhere else, which is the immutability rule of this file. So
+nothing has to be invalidated for correctness: a Publish is a new key, and the
+tag `cb_area_{id}` on a tag-aware pool only frees the old entries. The key also
+holds the language, the scheme + host + base path (the asset and image URLs
+carry them), the host's `RenderCacheKeyPartInterface` parts, and a token drawn
+at each container build: a deploy changes templates and config without a
+Publish, and a Redis pool outlives it.
+
+**Holes.** An `UncachedBlockInterface` block is rendered on every request
+without giving up the rest of the page. On a miss, the decorator renders with
+`RenderContext::withUncachedMarkers()`; `block.html.twig` then wraps the view
+of each such block in `<!--cb-uncached:ID-->…<!--/cb-uncached-->`. The page
+returned has the markers stripped; the page stored keeps the opening marker in
+place of the view. On a hit, the blocks are loaded in one fetch-join query
+(their column and section come along, a decorator reaches them) and
+`BlockRenderer::renderBlockView()` draws each view through the same
+`buildBlockViewModel()` as the full render, so the refilled page is the render
+byte for byte. That is what `BlockRendererTest` and `render-cache.spec.js`
+compare. The wrapper stays cached: classes, styling and order follow Publish.
+
+**When nothing is stored.** A renderer the host swapped in draws no markers.
+The miss counts the uncached blocks the area publishes (`AreaBlocksInterface`)
+against the markers it found and does not save on a mismatch: an uncached
+block frozen in a cached page would be a silent bug. A hit whose block has
+gone (a write outside Publish) renders the page whole.
+
+**What it does not see.** A write to published fields outside Publish, and in
+development a template edit (the container, hence the token, is not rebuilt).
+Hence off by default, and off in the sandbox demo: `CB_RENDER_CACHE`, read at
+runtime since an env placeholder only decides per request, is set by the
+Playwright web server alone, and `bin/reset.sh` empties the pool because a new
+database starts its ids and revisions over.
+
 ## Why chrome is a separate flag from mode
 
 `cb_chrome=0` renders draft content **without the editing chrome** — no

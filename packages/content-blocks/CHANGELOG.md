@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Render cache**, off by default: `content_blocks.render_cache: true` keeps
+  the public render of an area in a cache pool, once per published revision
+  and language, so a page is rendered by Twig once per Publish. A block type
+  implementing **`UncachedBlockInterface`** (a price, a stock, a greeting) is
+  cut out of what is stored and rendered on every request; the rest of the
+  page still comes from the cache. **`RenderCacheKeyPartInterface`** adds what
+  else a render varies on (a currency, a customer group). Guide: *Caching*.
+
 - **`ContentArea::getPublishedAt()` and `getPublishedRevision()`**: when the
   public render last changed, and how many times. Set by Publish (one language
   of the translation workbench included), never by a draft edit or a Discard,

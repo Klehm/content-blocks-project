@@ -1,0 +1,2 @@
+{# Read per request: the render cache leaves this block out of what it stores. #}
+<p class="demo-visitor">{{ data.greeting ?? 'Bonjour' }}, {{ app.request.cookies.get('cb_e2e_visitor') ?: 'visiteur' }}</p>

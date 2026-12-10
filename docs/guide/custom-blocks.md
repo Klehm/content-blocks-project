@@ -420,6 +420,14 @@ dependency is not transitive: a block that reads a total is not refreshed
 when the total is. Undo, paste, templates and imports reload the whole
 preview, so they need nothing.
 
+## A block the page cache must not keep
+
+With the render cache on ([Caching](./caching.md#the-render-cache)), a page is
+rendered once per Publish. A block whose view changes in between, such as a
+price, a stock level or a greeting for the visitor, implements
+`UncachedBlockInterface` (a marker, no method). Its view is rendered on every
+request, and the rest of the page still comes from the cache.
+
 ## Showing up in section-library thumbnails
 
 Every card in the section library carries a thumbnail: a small diagram of the saved section, drawn from its stored payload — real column proportions, one tile per block. It is **not** a screenshot, so there is nothing to store, no image processing, and no headless browser anywhere.

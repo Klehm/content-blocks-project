@@ -20,6 +20,18 @@ import { reveal } from './helpers/sidebar.js';
  * markup must come back byte for byte. So must the JSON of the same page.
  */
 
+/**
+ * A render cache key of its own (the sandbox's `cb_e2e_cache` cookie): the net
+ * compares renders, never a page the cache kept from before.
+ */
+async function uncached(context, page) {
+    await context.addCookies([{
+        name: 'cb_e2e_cache',
+        value: String(Math.random()),
+        url: new URL(page.url()).origin,
+    }]);
+}
+
 async function createFreshPage(page) {
     const slug = `e2e-immutable-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const response = await page.request.post('/page/create', {
@@ -112,6 +124,7 @@ test('no builder action changes the published page until Publish', async ({ page
     const viewer = await context.newPage();
     // The markup and the JSON a headless front reads: both public renders.
     const publicMarkup = async () => {
+        await uncached(context, page);
         await viewer.goto(publicUrl);
         const json = await viewer.request.get(publicUrl.replace('/page/', '/api/page/'));
 
@@ -186,6 +199,7 @@ test('discarding a session leaves the published page exactly where it was', asyn
     const publicUrl = builderUrl.replace('/admin/page/', '/page/');
     const viewer = await context.newPage();
     const publicMarkup = async () => {
+        await uncached(context, page);
         await viewer.goto(publicUrl);
 
         return viewer.locator('.cb-content-area').innerHTML();
@@ -225,6 +239,7 @@ test('column edits and the tabs display wait for Publish too', async ({ page, co
     const publicUrl = builderUrl.replace('/admin/page/', '/page/');
     const viewer = await context.newPage();
     const publicMarkup = async () => {
+        await uncached(context, page);
         await viewer.goto(publicUrl);
 
         return viewer.locator('.cb-content-area').innerHTML();
@@ -291,6 +306,7 @@ test('sections turned into tabs wait for Publish too', async ({ page, context })
     const publicUrl = builderUrl.replace('/admin/page/', '/page/');
     const viewer = await context.newPage();
     const publicMarkup = async () => {
+        await uncached(context, page);
         await viewer.goto(publicUrl);
         const json = await viewer.request.get(publicUrl.replace('/page/', '/api/page/'));
 
