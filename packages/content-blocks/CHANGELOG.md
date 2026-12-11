@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-11
+
+No migration. A tab group whose first tab is full width renders the same
+markup as in 1.7.0.
+
+### Added
+
+- **The tab bar of sections shown as tabs follows the first tab's width.**
+  When the first section of a group is *Centered*, the group carries its max
+  width as `--cb-tabs-max-w` (inline, on `.cb-section-tabs`) and the bar is
+  centered and capped to it, its edges on the panels' content. Before, the
+  bar spanned the whole group above a centered content. The builder's preview
+  follows a change of the first tab's width without a reload.
+  `--cb-tabs-max-w` is a public variable: a theme may set it for groups with
+  no width of their own. Guide: *Sections as tabs*, *Width*.
+
 ## [1.7.0] - 2026-12-10
 
 **Needs a migration** (`Version20261211120000`, two columns on

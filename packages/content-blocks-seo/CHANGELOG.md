@@ -7,6 +7,12 @@ this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-11
+
+No change in the SEO package itself. The tab bar of sections shown as tabs follows
+the first tab's width (`klehm/content-blocks`). The five packages are tagged
+together.
+
 ## [1.7.0] - 2026-12-10
 
 No change in the SEO package itself. Render cache and published revision
