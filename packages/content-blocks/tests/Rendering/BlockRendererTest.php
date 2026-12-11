@@ -838,6 +838,62 @@ final class BlockRendererTest extends TestCase
         $this->assertSame(2, substr_count($html, 'alt="" aria-hidden="true"'));
     }
 
+    /**
+     * @return iterable<string, array{array<string, mixed>, ?string}>
+     */
+    public static function groupWidths(): iterable
+    {
+        yield 'centered with a value' => [['widthMode' => 'centered', 'maxWidth' => 900], '900px'];
+        yield 'centered on the default' => [['widthMode' => 'centered'], '1100px'];
+        yield 'centered with no cap' => [['widthMode' => 'centered', 'maxWidth' => 0], null];
+        yield 'full width' => [['widthMode' => 'full', 'maxWidth' => 900], null];
+    }
+
+    /** @param array<string, mixed> $width */
+    #[\PHPUnit\Framework\Attributes\DataProvider('groupWidths')]
+    public function testATabGroupCarriesItsFirstTabsMaxWidth(array $width, ?string $expected): void
+    {
+        $area = $this->makeArea();
+        $first = $this->makeSection($area, 'full', 0, 0, 93);
+        $first->setPublishedSettings(['tab' => true] + $width);
+        $this->makeColumn($first, 0, 0, 94);
+        // The others' width is not the group's.
+        $second = $this->makeSection($area, 'full', 1, 1, 95);
+        $second->setPublishedSettings(['tab' => true, 'widthMode' => 'centered', 'maxWidth' => 500]);
+        $this->makeColumn($second, 0, 0, 96);
+
+        $html = $this->makeRenderer(defaultMaxWidth: 1100)
+            ->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        $this->assertMatchesRegularExpression('/<div class="cb-section-tabs [^>]*>/', $html);
+        preg_match('/<div class="cb-section-tabs [^>]*>/', $html, $m);
+        if ($expected === null) {
+            $this->assertStringNotContainsString('style=', $m[0]);
+            $this->assertStringNotContainsString('--cb-tabs-max-w', $html);
+        } else {
+            $this->assertStringContainsString(' style="--cb-tabs-max-w: ' . $expected . '"', $m[0]);
+        }
+    }
+
+    /** A deleted tab never leads a group: the next live one decides. */
+    public function testADeletedFirstTabDoesNotSetTheGroupsWidth(): void
+    {
+        $area = $this->makeArea();
+        $sections = [];
+        foreach ([[93, 700], [95, 900], [97, 500]] as $i => [$id, $width]) {
+            $sections[$i] = $this->makeSection($area, 'full', $i, $i, $id);
+            $sections[$i]->setDraftSettings(['tab' => true, 'widthMode' => 'centered', 'maxWidth' => $width]);
+            $this->makeColumn($sections[$i], 0, 0, $id + 1);
+        }
+        $sections[0]->setDeleted(true);
+
+        $html = $this->makeRenderer(mode: RenderMode::PREVIEW)
+            ->render($area, new RenderContext(RenderMode::PREVIEW));
+
+        $this->assertSame(1, substr_count($html, '--cb-tabs-max-w'));
+        $this->assertStringContainsString('data-cb-tab-group="95" style="--cb-tabs-max-w: 900px"', $html);
+    }
+
     public function testSectionResolversChangeWhatATabShows(): void
     {
         $area = $this->makeArea();
@@ -2064,6 +2120,7 @@ final class BlockRendererTest extends TestCase
         bool $builtInDecorator = false,
         ?string $gutter = null,
         ?\ContentBlocks\Rendering\SectionSettingsResolverCollection $sectionResolvers = null,
+        int $defaultMaxWidth = 1320,
     ): BlockRenderer {
         $request = new Request(($mode === RenderMode::PREVIEW ? ['cb_preview' => '1'] : []) + $query);
         $stack = new RequestStack();
@@ -2093,6 +2150,7 @@ final class BlockRendererTest extends TestCase
             categories: $categories ?? new BlockCategoryRegistry(),
             sectionGutter: $gutter,
             sectionSettingsResolvers: $sectionResolvers ?? new \ContentBlocks\Rendering\SectionSettingsResolverCollection(),
+            defaultMaxWidth: $defaultMaxWidth,
         );
     }
 

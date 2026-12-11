@@ -217,11 +217,16 @@
     opacity: 0;
     pointer-events: none;
 }
+/* As wide as the first tab's row (`--cb-tabs-max-w`), border-box like it,
+   so their edges meet. A theme may set the variable. */
 .cb-section-tabs__nav {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.25rem;
+    box-sizing: border-box;
+    max-width: var(--cb-tabs-max-w, none);
+    margin-inline: auto;
     margin-bottom: var(--cb-tabs-gap, 1rem);
     border-bottom: 1px solid var(--cb-tabs-line, rgba(0, 0, 0, 0.15));
 }

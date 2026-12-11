@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-11
+
+No change in the media package itself. The tab bar of sections shown as tabs follows
+the first tab's width (`klehm/content-blocks`). The five packages are tagged
+together.
+
 ## [1.7.0] - 2026-12-10
 
 ### Added

@@ -193,3 +193,42 @@ test('the published group: tabs on desktop, an accordion with stacked columns on
 
     await viewer.close();
 });
+
+test('the group takes its first tab\'s max width, and the nav aligns on it', async ({ page, context }) => {
+    const { builderUrl, frame } = await groupOfTwo(page);
+    const sidebar = page.locator('.cb-shell__sidebar');
+    const group = frame.locator('[data-cb-tab-group]');
+    await expect(group).not.toHaveAttribute('style', /--cb-tabs-max-w/);
+
+    // Centered at 900: the group follows in place, no preview reload.
+    const iframe = page.locator('.cb-shell__iframe');
+    await iframe.evaluate((el) => { el.contentWindow.cbKept = true; });
+    const centered = page.waitForResponse((r) => /\/section\/\d+\/settings$/.test(r.url())
+        && r.request().method() === 'POST');
+    await (await reveal(sidebar.locator('input[name$="[widthMode]"][value="centered"]'))).check();
+    expect((await centered).ok()).toBe(true);
+    await fillSectionField(page, 'maxWidth', '900');
+    await expect(group).toHaveAttribute('style', /--cb-tabs-max-w:\s*900px/);
+    expect(await iframe.evaluate((el) => el.contentWindow.cbKept === true)).toBe(true);
+
+    await publish(page);
+
+    const viewer = await context.newPage();
+    await viewer.setViewportSize({ width: 1280, height: 900 });
+    await viewer.goto(builderUrl.replace('/admin/page/', '/page/'));
+    await expect(viewer.locator('.cb-section-tabs')).toHaveAttribute('style', '--cb-tabs-max-w: 900px');
+    const nav = await viewer.locator('.cb-section-tabs__nav').boundingBox();
+    const row = await viewer.locator('.cb-section-tabs__panels > .cb-section').first()
+        .locator(':scope > .cb-row').boundingBox();
+    expect(Math.round(nav.width)).toBe(900);
+    expect(Math.abs(nav.x - row.x)).toBeLessThan(1);
+    expect(Math.abs(nav.width - row.width)).toBeLessThan(1);
+    await viewer.close();
+
+    // Back to full width: the variable goes, the nav spans the group again.
+    const full = page.waitForResponse((r) => /\/section\/\d+\/settings$/.test(r.url())
+        && r.request().method() === 'POST');
+    await (await reveal(sidebar.locator('input[name$="[widthMode]"][value="full"]'))).check();
+    expect((await full).ok()).toBe(true);
+    await expect(group).not.toHaveAttribute('style', /--cb-tabs-max-w/);
+});

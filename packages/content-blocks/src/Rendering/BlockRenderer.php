@@ -23,6 +23,7 @@ use ContentBlocks\Section\SectionGutter;
 use ContentBlocks\Section\SectionSettingsDefaults;
 use ContentBlocks\Section\SectionStyleRegistry;
 use ContentBlocks\Section\SectionTabs;
+use ContentBlocks\Section\SectionWidth;
 use ContentBlocks\Section\StylingColumnDecorator;
 use ContentBlocks\Section\TabStyleRegistry;
 use ContentBlocks\Security\AccessCheckerInterface;
@@ -66,6 +67,8 @@ final class BlockRenderer implements BlockRendererInterface
         private readonly SectionSettingsResolverCollection $sectionSettingsResolvers = new SectionSettingsResolverCollection(),
         private readonly StylingColumnDecorator $columnStyling = new StylingColumnDecorator(),
         private readonly ?ContentAreaTreeLoader $treeLoader = null,
+        private readonly int $defaultMaxWidth = 1320,
+        private readonly string $defaultWidthMode = 'full',
     ) {
         $this->tree = new RenderTree($styleRegistry, $settingsDefaults);
     }
@@ -111,10 +114,27 @@ final class BlockRenderer implements BlockRendererInterface
             if (isset($item['tabs'])) {
                 $first = $item['tabs']['sections'][0]['tab'] ?? [];
                 $items[$i]['tabs']['style'] = $this->tabStyles->resolve($first['style'] ?? null);
+                $items[$i]['tabs']['maxWidth'] = self::groupMaxWidth($item['tabs']['sections']);
             }
         }
 
         return $items;
+    }
+
+    /**
+     * A group is as wide as its first live tab: the nav aligns on its row.
+     *
+     * @param list<array<string, mixed>> $sections
+     */
+    private static function groupMaxWidth(array $sections): ?int
+    {
+        foreach ($sections as $section) {
+            if (($section['deleted'] ?? false) !== true) {
+                return $section['maxWidth'] ?? null;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -449,6 +469,7 @@ final class BlockRenderer implements BlockRendererInterface
      *     extraClasses: string,
      *     inlineStyle: string,
      *     extraAttributes: array<string, string>,
+     *     maxWidth: ?int,
      *     leadImage: ?string,
      *     columns: list<array<string, mixed>>,
      * }
@@ -488,6 +509,7 @@ final class BlockRenderer implements BlockRendererInterface
             'extraClasses' => $decoration->classString(),
             'inlineStyle' => $decoration->styleString(),
             'extraAttributes' => $decoration->attributes,
+            'maxWidth' => SectionWidth::maxWidth($settings, $this->defaultMaxWidth, $this->defaultWidthMode),
             'leadImage' => $lead ? self::backgroundImageUrl($decoration->inlineStyles) : null,
             'columns' => $this->buildColumnTree($section, $context, $sectionDeleted, $settings['columnWidths'] ?? null, $buckets, $lead),
         ];
