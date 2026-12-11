@@ -128,6 +128,32 @@ which settings your template reads.
 A copied tab (duplicated, pasted, or inserted from the library) joins the
 group it lands next to.
 
+## Width
+
+The tab bar is as wide as the content of the **first** tab: when that section
+is *Centered*, the group carries its max width as `--cb-tabs-max-w` and the
+bar is centered and capped to it, edge to edge with the panels. A full-width
+first tab (or a max width of 0) leaves the bar full width.
+
+`--cb-tabs-max-w` is yours to set too, for groups without a width of their
+own:
+
+```css
+:root {
+    --cb-tabs-max-w: 1200px;
+}
+```
+
+If your theme pads its sections, pad the bar the same way so their edges
+still meet on a small screen:
+
+```css
+.cb-section-tabs__nav {
+    box-sizing: content-box;
+    padding-inline: 12px;
+}
+```
+
 ## Links to a tab
 
 Give the section an anchor (*Advanced* panel): `#pricing` opens its tab. When

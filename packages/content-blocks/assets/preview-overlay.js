@@ -701,6 +701,23 @@
     }
 
     /**
+     * The group takes its first live tab's row cap, as the server renders it.
+     * The rule is BuiltInSectionDecorator's: `--cb-row-max-w` is its output.
+     */
+    function syncGroupWidth(group, section, sectionStyle) {
+        const first = group.querySelector(':scope > .cb-section-tabs__panels > '
+            + '[data-cb-section-id]:not([data-cb-deleted="1"])');
+        if (first !== section) return;
+        const width = /(?:^|;)\s*--cb-row-max-w\s*:\s*([^;]+)/.exec(sectionStyle ?? '')?.[1].trim();
+        if (width) {
+            group.style.setProperty('--cb-tabs-max-w', width);
+        } else {
+            group.style.removeProperty('--cb-tabs-max-w');
+            if (group.getAttribute('style') === '') group.removeAttribute('style');
+        }
+    }
+
+    /**
      * Copies the freshly-rendered wrapper attributes onto the existing nodes,
      * never touching the inner blocks — always safe.
      *
@@ -754,6 +771,7 @@
             oldEl.removeAttribute('style');
         }
         if (wasOutlined) oldEl.classList.add('cb-overlay-outline');
+        if (group) syncGroupWidth(group, oldEl, newStyle);
         const id = newEl.getAttribute('id');
         if (id !== null) {
             oldEl.setAttribute('id', id);

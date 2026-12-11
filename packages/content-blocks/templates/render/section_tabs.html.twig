@@ -1,4 +1,4 @@
-{# @var group array{id: string, sections: list<array>, open: ?int, style: \ContentBlocks\Section\TabStyle} #}
+{# @var group array{id: string, sections: list<array>, open: ?int, style: \ContentBlocks\Section\TabStyle, maxWidth: ?int} #}
 {# @var isPreview bool #}
 {# @var chrome bool — see content_area.html.twig #}
 {# Sections as tabs: radios, the nav, then the panels, as siblings so
@@ -7,7 +7,7 @@
 {% set groupId = 'cb-stabs-' ~ group.id %}
 {% set style = group.style %}
 {% set tabTemplate = style.template ?? '@ContentBlocks/render/section_tab.html.twig' %}
-<div class="cb-section-tabs cb-section-tabs--{{ style.name }}{% if style.cssClass %} {{ style.cssClass }}{% endif %}" data-cb-tab-group="{{ group.id }}"{% if isPreview %} data-cb-tab-style="{{ style.name }}"{% endif %}{% if isPreview and style.template is null %} data-cb-tab-fields="{{ style.fields|join(' ') }}"{% endif %}>
+<div class="cb-section-tabs cb-section-tabs--{{ style.name }}{% if style.cssClass %} {{ style.cssClass }}{% endif %}" data-cb-tab-group="{{ group.id }}"{% if group.maxWidth ?? null %} style="--cb-tabs-max-w: {{ group.maxWidth }}px"{% endif %}{% if isPreview %} data-cb-tab-style="{{ style.name }}"{% endif %}{% if isPreview and style.template is null %} data-cb-tab-fields="{{ style.fields|join(' ') }}"{% endif %}>
     {% for section in group.sections %}
         <input type="radio" class="cb-section-tabs__radio" name="{{ groupId }}" id="{{ groupId }}-{{ loop.index0 }}"{% if loop.index0 is same as(group.open) %} checked{% endif %}>
     {% endfor %}

@@ -625,6 +625,32 @@ tab that needs its own columns, background or spacing is a whole **section**:
   hidden unmapped field of the same name, so `cb-condition` gates the
   style-dependent fields alike on every tab. Integrator API:
   [docs/guide/section-tabs.md](../guide/section-tabs.md).
+- **Width**: the group is as wide as its first live tab's row. A tab's
+  sections each have their own `widthMode`/`maxWidth`, but the nav is one bar
+  above all of them, so one of them has to decide, and the first tab already
+  owns the style. `SectionWidth::maxWidth()` is the rule, shared with
+  `BuiltInSectionDecorator` (`centered`, then `maxWidth`, the configured
+  default when the key is missing, `0` or a non-integer for no cap);
+  `BlockRenderer` puts it on each section's view model as `maxWidth` and on
+  the group as `group.maxWidth`. The template writes it as
+  `style="--cb-tabs-max-w: <n>px"` on `.cb-section-tabs`, and **only then**:
+  a group with no cap renders byte for byte as in 1.7.0. `layout.css` gives
+  `.cb-section-tabs__nav` `max-width: var(--cb-tabs-max-w, none)`,
+  `margin-inline: auto` and `box-sizing: border-box`, the box model of
+  `.cb-row`, which has no padding of its own: when both fit, the nav's edges
+  are the row's. The nav keeps no element of its own around it, so
+  `.cb-section-tabs` stays a direct child of the area (the overlay selects
+  `:scope > .cb-section-tabs [data-cb-section-id]`).
+  **`--cb-tabs-max-w` is public**: a theme may set it (on `:root`, or on
+  `.cb-section-tabs` for a group without a cap of its own; the inline value
+  wins where there is one). A theme that pads its sections, so that the row
+  is narrower than the group on a small screen, pads the nav the same way
+  (`padding-inline` with `box-sizing: content-box`). The pills and cards
+  styles only restyle the tabs inside the capped nav; on a phone the nav
+  holds no tab (the headers sit in the panels, uncapped as before). In the
+  builder, `patchSection` copies the first live tab's `--cb-row-max-w` onto
+  the group after a save (or removes it), so the preview follows without a
+  reload; a delete, move or restore already reloads it.
 - **Copies** join the group they land next to: duplicate, paste and a
   section template drop the copy's `tabNewGroup`
   (`SectionTabs::joinNeighbours()`), which would otherwise split the group

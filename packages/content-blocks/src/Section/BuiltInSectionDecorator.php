@@ -66,15 +66,10 @@ final class BuiltInSectionDecorator implements SectionDecoratorInterface
             }
         }
 
-        $widthMode = $settings['widthMode'] ?? $this->defaultWidthMode;
-        if ($widthMode === 'centered') {
+        if (SectionWidth::isCentered($settings, $this->defaultWidthMode)) {
             $classes[] = 'cb-section--centered';
-            // Missing key → fall back to the configured default. The
-            // value 0 is preserved (user opting out of any cap).
-            $maxWidth = \array_key_exists('maxWidth', $settings)
-                ? $settings['maxWidth']
-                : $this->defaultMaxWidth;
-            if (\is_int($maxWidth) && $maxWidth > 0) {
+            $maxWidth = SectionWidth::maxWidth($settings, $this->defaultMaxWidth, $this->defaultWidthMode);
+            if ($maxWidth !== null) {
                 // Constrains the inner `.cb-row`, not the `<section>`, so the
                 // background still spans the viewport. Read by layout.css.
                 $styles['--cb-row-max-w'] = $maxWidth . 'px';
