@@ -199,6 +199,13 @@ return static function (ContainerConfigurator $container): void {
     $services->set(ContentBlocks\Twig\ImageExtension::class)
         ->tag('twig.extension');
 
+    $services->set(ContentBlocks\Twig\ResponsiveExtension::class)
+        ->tag('twig.extension');
+
+    $services->set(ContentBlocks\Twig\SliderExtension::class)
+        ->args([service('translator')->nullOnInvalid()])
+        ->tag('twig.extension');
+
     $services->set(ContentBlocks\Twig\LanguageExtension::class)
         ->tag('twig.extension');
 
@@ -221,6 +228,8 @@ return static function (ContainerConfigurator $container): void {
         ->args([
             service('assets.packages')->nullOnInvalid(),
             service(ContentBlocks\Rendering\EntrypointResolverInterface::class)->nullOnInvalid(),
+            service('router')->nullOnInvalid(),
+            service(ContentBlocks\PublicAsset\CssLayer::class),
         ]);
     // The Encore adapter for block `entries`, only where the bundle is.
     // Another bundler: alias the interface to your own resolver.

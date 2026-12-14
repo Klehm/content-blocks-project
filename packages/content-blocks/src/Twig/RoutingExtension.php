@@ -6,7 +6,6 @@ namespace ContentBlocks\Twig;
 
 use ContentBlocks\PublicAsset\CssLayer;
 use ContentBlocks\PublicAsset\PackageAssets;
-use ContentBlocks\PublicAsset\StaticAssetResponse;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -64,9 +63,6 @@ final class RoutingExtension extends AbstractExtension
      */
     public function assetPath(string $name): string
     {
-        $content = PackageAssets::served($name, $this->layer);
-        $params = $content === null ? [] : ['v' => StaticAssetResponse::version($content)];
-
-        return $this->urlGenerator->generate('content_blocks_asset_' . $name, $params);
+        return PackageAssets::url($this->urlGenerator, $name, $this->layer);
     }
 }

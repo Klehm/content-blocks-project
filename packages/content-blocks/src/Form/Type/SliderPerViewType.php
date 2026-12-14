@@ -7,7 +7,7 @@ namespace ContentBlocks\Form\Type;
 use ContentBlocks\Section\SectionDisplay;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
-use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -18,30 +18,23 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  */
 final class SliderPerViewType extends AbstractType
 {
-    public function buildForm(FormBuilderInterface $builder, array $options): void
+    public function getParent(): string
     {
-        foreach (SectionDisplay::VIEWPORTS as $viewport) {
-            $builder->add($viewport, IntegerType::class, [
-                'required' => false,
-                'label' => 'cb.styling.viewport.' . $viewport,
-                'attr' => [
-                    'min' => 1,
-                    'max' => SectionDisplay::MAX_PER_VIEW,
-                    'placeholder' => $viewport === 'desktop' ? $options['desktop_placeholder'] : '',
-                ],
-            ]);
-        }
+        return ResponsiveType::class;
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
+        $attr = ['min' => 1, 'max' => SectionDisplay::MAX_PER_VIEW, 'placeholder' => ''];
         $resolver->setDefaults([
-            'data_class' => null,
-            'required' => false,
+            'entry_type' => IntegerType::class,
+            'entry_options' => ['attr' => $attr],
             'desktop_placeholder' => '1',
-            'translation_domain' => 'content_blocks',
         ]);
         $resolver->setAllowedTypes('desktop_placeholder', 'string');
+        $resolver->setNormalizer('viewport_options', static fn (Options $options, array $value): array => $value + [
+            'desktop' => ['attr' => ['placeholder' => $options['desktop_placeholder']] + $attr],
+        ]);
     }
 
     public function getBlockPrefix(): string

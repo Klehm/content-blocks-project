@@ -109,6 +109,14 @@ cb:
         previous: "Previous slide"
         next: "Next slide"
         goto: "Go to slide %n%"
+        options:
+            enabled: "Show as a slider"
+            peek: "Glimpse of the next slide (%)"
+            peek_help: "The share of the row the next slide shows, its gap included. 0: none. 33 on one slide per view shows about half of the next."
+    responsive:
+        inherit: "Same as above"
+        yes: "Yes"
+        no: "No"
     visibility:
         panel: "Visibility"
         hidden_on: "Hide on"

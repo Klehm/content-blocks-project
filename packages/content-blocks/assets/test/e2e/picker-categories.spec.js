@@ -65,7 +65,7 @@ test.describe('block picker categories', () => {
         const frame = await openPicker(page);
 
         await expect(group(frame, 'other').getByRole('button'))
-            .toHaveText(['Compteur', 'Total des compteurs', 'Accueil du visiteur']);
+            .toHaveText(['Compteur', 'Total des compteurs', 'Accueil du visiteur', 'Carrousel']);
         await expect(group(frame, 'other').locator('.cb-overlay-popover__group-title'))
             .toHaveText('Autres');
     });

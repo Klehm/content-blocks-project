@@ -12,6 +12,7 @@ use ContentBlocks\Kit\Form\Type\ButtonGroupItemType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormTypeInterface;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Contracts\Translation\TranslatableInterface;
@@ -90,11 +91,29 @@ class ButtonGroupBlock extends AbstractKitBlock implements BlockPreviewHintInter
                 'choices' => $this->choices('align'),
                 'constraints' => [$this->choiceConstraint('align')],
             ])
-            ->add('stackOnMobile', CheckboxType::class, [
-                'label' => 'cb_kit.block.button_group.field.stack_on_mobile',
-                'translation_domain' => 'content_blocks_kit',
-                'required' => false,
-            ]);
+            ->add('stackOnMobile', ...$this->stackField($data));
+    }
+
+    /**
+     * Stacking per viewport. The key predates viewports: a plain value
+     * stored before them is the mobile's, not every viewport's.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array{
+     *     0: class-string<FormTypeInterface>,
+     *     1: array<string, mixed>,
+     * }
+     */
+    private function stackField(array $data): array
+    {
+        [$type, $options] = $this->viewportSwitch('cb_kit.block.button_group.field.stack');
+        $stored = $data['stackOnMobile'] ?? null;
+        if ($type !== CheckboxType::class && \is_bool($stored)) {
+            $options['data'] = ['desktop' => false, 'tablet' => null, 'mobile' => $stored];
+        }
+
+        return [$type, $options];
     }
 
     protected function choiceFields(): array

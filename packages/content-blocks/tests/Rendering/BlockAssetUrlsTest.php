@@ -13,6 +13,10 @@ use Symfony\Component\Asset\Package;
 use Symfony\Component\Asset\Packages;
 use Symfony\Component\Asset\VersionStrategy\StaticVersionStrategy;
 use Symfony\Component\DependencyInjection\ServiceLocator;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
 use Symfony\WebpackEncoreBundle\Asset\EntrypointLookup;
 use Symfony\WebpackEncoreBundle\Asset\EntrypointLookupCollection;
 
@@ -162,5 +166,30 @@ final class BlockAssetUrlsTest extends TestCase
         $urls = (new BlockAssetUrls())->collect([new BlockAssets(scripts: ['js/map.js'])]);
 
         $this->assertSame(['js/map.js'], $urls['scripts']);
+    }
+
+    // A block's carousel asks for the package's slider, by name.
+    public function testThePackageSliderIsItsVersionedRoute(): void
+    {
+        $routes = new RouteCollection();
+        $routes->add('content_blocks_asset_slider', new Route('/_content-blocks/asset/slider.js'));
+        $routes->add('content_blocks_asset_layout', new Route('/_content-blocks/asset/layout.css'));
+        $router = new UrlGenerator($routes, new RequestContext());
+
+        $urls = (new BlockAssetUrls(null, null, $router))->collect([
+            new BlockAssets(modules: [BlockAssets::SLIDER, 'content-blocks:layout']),
+            new BlockAssets(modules: [BlockAssets::SLIDER]),
+        ]);
+
+        $this->assertCount(1, $urls['modules']);
+        $this->assertMatchesRegularExpression('#^/_content-blocks/asset/slider\.js\?v=\w+$#', $urls['modules'][0]);
+    }
+
+    // No router to say where the package mounted it: nothing to link.
+    public function testWithoutARouterThePackageSliderIsLeftOut(): void
+    {
+        $urls = (new BlockAssetUrls())->collect([new BlockAssets(modules: [BlockAssets::SLIDER])]);
+
+        $this->assertSame([], $urls['modules']);
     }
 }

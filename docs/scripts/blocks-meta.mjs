@@ -242,7 +242,10 @@ further wiring, and nothing in the kit changes.
       'A styled link-button for calls to action. Choose a visual `variant` (e.g. primary/secondary/outline), a `size`, and horizontal alignment. The label and target URL are free text.',
     whenToUse: 'CTAs, "Learn more" links, form entry points.',
     markup: '`.cb-kit-button` with a `--<variant>` modifier.',
-    notes: ['Restrict the `variant` / `size` choice lists per host to enforce a design system (see [Configuration](../configuration.md)).'],
+    notes: [
+      'Restrict the `variant` / `size` choice lists per host to enforce a design system (see [Configuration](../configuration.md)).',
+      '*Full width* is set per viewport ([settings per viewport](../../guide/responsive-settings.md)): text width on desktop and full width on a phone, for instance. Full width everywhere keeps the `--block` class; on some viewports only, the button gets `--block-d`, `--block-t` and/or `--block-m`. A `fullWidth: true` stored before holds for every viewport, as it did.',
+    ],
   },
   button_group: {
     order: 6.5,
@@ -250,10 +253,10 @@ further wiring, and nothing in the kit changes.
     intro:
       'A row of call-to-action buttons that sit side by side and wrap together. Each entry has its own label, URL and `variant`; the `size` and alignment are shared by the whole row, so the buttons always match. Links go through the same safe-URL guard as [`button`](./button.md).',
     whenToUse: 'A primary and a secondary action next to each other ("Buy" / "Learn more"), store badges, a short list of equal choices.',
-    markup: '`.cb-kit-btn-group` with an alignment modifier, and `--stack` when *Stack on mobile* is on; each entry is a `.cb-kit-btn`.',
+    markup: '`.cb-kit-btn-group` with an alignment modifier, and `--stack-d` / `--stack-t` / `--stack` (mobile) on the viewports where the buttons stack; each entry is a `.cb-kit-btn`.',
     notes: [
       'The `max_items` option caps the number of buttons (3 by default).',
-      '*Stack on mobile* puts the buttons one under the other on small screens.',
+      '*Stack the buttons, full width* is set per viewport ([settings per viewport](../../guide/responsive-settings.md)): each button then takes the whole row. The data key stays `stackOnMobile`; a plain `true` stored before it had viewports means mobile only, as it always did.',
     ],
   },
   card: {
