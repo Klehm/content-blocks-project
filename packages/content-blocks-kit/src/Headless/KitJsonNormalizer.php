@@ -123,13 +123,17 @@ final class KitJsonNormalizer implements BlockJsonNormalizerInterface
     private static function imageBox(array $data): array
     {
         $size = $data['size'] ?? 'md';
+        $pinned = ($data['customHeightAuto'] ?? true) !== true && is_numeric($data['customHeight'] ?? null);
+        $height = $pinned ? (abs((int) $data['customHeight']) ?: null) : null;
+        if ($size === 'full') {
+            return [null, $height];
+        }
         if ($size !== 'custom') {
             return [\is_string($size) ? self::IMAGE_WIDTHS[$size] ?? null : null, null];
         }
         $width = is_numeric($data['customWidth'] ?? null) ? abs((int) $data['customWidth']) : null;
-        $pinned = ($data['customHeightAuto'] ?? true) !== true && is_numeric($data['customHeight'] ?? null);
 
-        return [$width ?: null, $pinned ? (abs((int) $data['customHeight']) ?: null) : null];
+        return [$width ?: null, $height];
     }
 
     /**

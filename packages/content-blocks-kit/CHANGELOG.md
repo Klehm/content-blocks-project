@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A full-width image takes a fixed height.** The *full* size now offers
+  *Automatic height* and the fixed height with its tablet and mobile values,
+  as *custom* does: a photo banner edge to edge (say 335 px on a computer,
+  190 px on a phone) no longer needs a custom width, capped at 1920 px, that
+  left blank space on wider screens. The image fills the row at that height
+  through `object-fit` (*cover* by default). The headless `src` gets the
+  height too. An image saved as *full* keeps its automatic height unless an
+  editor had turned it off under *custom* before switching to *full*.
+
 ## [1.7.2] - 2026-12-14
 
 Requires `klehm/content-blocks` ^1.7.2, for `ResponsiveType`. No migration:

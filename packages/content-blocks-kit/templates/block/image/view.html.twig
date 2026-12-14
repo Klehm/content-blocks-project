@@ -11,7 +11,8 @@
     {% set width = size == 'custom' ? (data.customWidth|default(null)) : preset_width %}
     {% set width = width ? width|abs : null %}
     {% set height_auto = data.customHeightAuto ?? true %}
-    {% set height = (size == 'custom' and not height_auto and data.customHeight|default(null)) ? data.customHeight|abs : null %}
+    {# Full fills the row, so a fixed height makes a banner of it. #}
+    {% set height = (size in ['custom', 'full'] and not height_auto and data.customHeight|default(null)) ? data.customHeight|abs : null %}
     {# Per-viewport heights go through variables: an inline `height` would
        beat the media queries. Without them the markup is unchanged. #}
     {% set raw_t = data.customHeightTablet ?? null %}
