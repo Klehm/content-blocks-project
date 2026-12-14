@@ -34,7 +34,7 @@ cb_kit:
             label: "Groupe de boutons"
             field:
                 items: "Boutons"
-                stack_on_mobile: "Empiler les boutons sur mobile"
+                stack: "Empiler les boutons en pleine largeur"
             action:
                 add: "Ajouter un bouton"
         list:

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ContentBlocks\PublicAsset;
 
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+
 /**
  * The files `AssetController` serves, by name, so a template can put their
  * version in the URL it links.
@@ -62,6 +64,15 @@ final class PackageAssets
         return $content !== null && \in_array($name, self::LAYERED, true)
             ? $layer->wrap($content)
             : $content;
+    }
+
+    /** The versioned URL a page links, by the route each file has. */
+    public static function url(UrlGeneratorInterface $router, string $name, CssLayer $layer): string
+    {
+        $content = self::served($name, $layer);
+        $params = $content === null ? [] : ['v' => StaticAssetResponse::version($content)];
+
+        return $router->generate('content_blocks_asset_' . $name, $params);
     }
 
     public static function contentType(string $name): string

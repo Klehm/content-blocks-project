@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace ContentBlocks\Rendering;
 
 use ContentBlocks\BlockType\BlockAssets;
+use ContentBlocks\PublicAsset\CssLayer;
+use ContentBlocks\PublicAsset\PackageAssets;
 use Symfony\Component\Asset\Packages;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Turns the assets blocks declare into the URLs a page links, deduplicated in
@@ -15,9 +18,16 @@ use Symfony\Component\Asset\Packages;
  */
 final class BlockAssetUrls
 {
+    private const PACKAGE = 'content-blocks:';
+
+    /** What a public page may link of the package's files. */
+    private const PUBLIC = ['slider', 'panels'];
+
     public function __construct(
         private readonly ?Packages $packages = null,
         private readonly ?EntrypointResolverInterface $entrypoints = null,
+        private readonly ?UrlGeneratorInterface $router = null,
+        private readonly CssLayer $layer = new CssLayer(),
     ) {
     }
 
@@ -36,7 +46,10 @@ final class BlockAssetUrls
         foreach ($assets as $set) {
             foreach (['stylesheets', 'scripts', 'modules'] as $kind) {
                 foreach ($set->{$kind} as $path) {
-                    $out[$kind][$this->url($path)] = true;
+                    $url = $this->url($path);
+                    if ($url !== null) {
+                        $out[$kind][$url] = true;
+                    }
                 }
             }
             foreach ($set->entries as $entry) {
@@ -58,8 +71,16 @@ final class BlockAssetUrls
         return $this->entrypoints ?? throw new \LogicException('A block declares entries, and no EntrypointResolverInterface is registered: install symfony/webpack-encore-bundle, or alias one.');
     }
 
-    private function url(string $path): string
+    private function url(string $path): ?string
     {
+        // `content-blocks:slider`: one of the package's public files.
+        if (str_starts_with($path, self::PACKAGE)) {
+            $name = substr($path, \strlen(self::PACKAGE));
+
+            return $this->router !== null && \in_array($name, self::PUBLIC, true)
+                ? PackageAssets::url($this->router, $name, $this->layer)
+                : null;
+        }
         // Already a URL: an absolute path, `//cdn…` or a scheme.
         if ($this->packages === null || preg_match('#^(/|[a-z][a-z0-9+.-]*:)#i', $path) === 1) {
             return $path;

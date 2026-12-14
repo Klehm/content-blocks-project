@@ -227,6 +227,26 @@
     </div>
 {%- endblock cb_icon_choice_widget %}
 
+{# ResponsiveType: any field once per viewport, under the D/T/M switcher.
+   See docs/guide/responsive-settings.md #}
+{% block cb_responsive_row %}
+    {% set row_class = (row_attr.class|default('') ~ ' cb-form-row cb-responsive')|trim %}
+    <div{% for attrName, attrValue in row_attr|merge({ class: row_class }) %} {{ attrName }}="{{ attrValue }}"{% endfor %}>
+        <div class="cb-form-row__header">
+            <span class="cb-form-label">{{ label is same as(false) ? '' : (label ?? name|humanize)|trans(label_translation_parameters|default({}), translation_domain) }}</span>
+            {{ include('@ContentBlocks/form/_viewport_tabs.html.twig') }}
+        </div>
+        {% for vp in ['desktop', 'tablet', 'mobile'] %}
+            <div class="cb-responsive__viewport" data-viewport="{{ vp }}"{% if vp != 'desktop' %} hidden{% endif %}>
+                {{ form_widget(form[vp]) }}
+                {{ form_errors(form[vp]) }}
+            </div>
+        {% endfor %}
+        {{ form_errors(form) }}
+        {{ form_help(form) }}
+    </div>
+{% endblock %}
+
 {# Slides per view: the same D/T/M tabs, one number each. #}
 {% block cb_slider_per_view_row %}
     <div class="cb-form-row"{% for attrName, attrValue in row_attr %} {{ attrName }}="{{ attrValue }}"{% endfor %}>

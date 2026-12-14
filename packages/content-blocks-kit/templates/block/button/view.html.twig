@@ -5,8 +5,17 @@
     {% set align = cb_kit_token(data.align|default('start'), 'start') %}
     {% set variant = cb_kit_token(data.variant|default('primary'), 'primary') %}
     {% set size = cb_kit_token(data.size|default('md'), 'md') %}
+    {# Per viewport, blank = the one above; a plain value is every one's.
+       See docs/guide/responsive-settings.md #}
+    {% set full = data.fullWidth|default(false) %}
+    {% set full = full is iterable ? full : { desktop: full } %}
+    {% set fullD = full.desktop ?? false %}
+    {% set fullT = full.tablet ?? fullD %}
+    {% set fullM = full.mobile ?? fullT %}
+    {% set width = fullD and fullT and fullM ? ' cb-kit-btn--block'
+        : (fullD ? ' cb-kit-btn--block-d' : '') ~ (fullT ? ' cb-kit-btn--block-t' : '') ~ (fullM ? ' cb-kit-btn--block-m' : '') %}
     <div class="cb-kit-btn-wrap cb-kit-btn-wrap--{{ align }}">
-        <a class="cb-kit-btn cb-kit-btn--{{ variant }} cb-kit-btn--{{ size }}{{ data.fullWidth|default(false) ? ' cb-kit-btn--block' : '' }}"
+        <a class="cb-kit-btn cb-kit-btn--{{ variant }} cb-kit-btn--{{ size }}{{ width }}"
            href="{{ data.url|default('#')|cb_kit_safe_url|default('#') }}"
            {%- if data.newTab|default(false) %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ text }}</a>
     </div>

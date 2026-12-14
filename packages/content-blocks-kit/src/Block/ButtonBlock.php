@@ -82,11 +82,7 @@ class ButtonBlock extends AbstractKitBlock implements BlockPreviewHintInterface,
                 'choices' => $this->choices('align'),
                 'constraints' => [$this->choiceConstraint('align')],
             ])
-            ->add('fullWidth', CheckboxType::class, [
-                'label' => 'cb_kit.block.button.field.full_width',
-                'translation_domain' => 'content_blocks_kit',
-                'required' => false,
-            ])
+            ->add('fullWidth', ...$this->viewportSwitch('cb_kit.block.button.field.full_width'))
             ->add('newTab', CheckboxType::class, [
                 'label' => 'cb_kit.block.button.field.new_tab',
                 'translation_domain' => 'content_blocks_kit',

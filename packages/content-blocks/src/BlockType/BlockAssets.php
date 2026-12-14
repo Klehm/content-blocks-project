@@ -12,6 +12,9 @@ namespace ContentBlocks\BlockType;
  */
 final class BlockAssets
 {
+    /** A module of the package's own: the slider a block's carousel runs on. */
+    public const SLIDER = 'content-blocks:slider';
+
     /**
      * @param list<string> $stylesheets `<link rel="stylesheet">`
      * @param list<string> $scripts     classic `<script defer>`

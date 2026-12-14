@@ -48,6 +48,45 @@ final class ButtonGroupViewTest extends TestCase
         $this->assertMatchesRegularExpression('#cb-kit-btn--link cb-kit-btn--lg"\s+href="tel:\+33100000000">Call</a>#', $html);
     }
 
+    public function testStackingPerViewport(): void
+    {
+        $classes = fn (mixed $stack): string => preg_match(
+            '/class="cb-kit-btn-group ([^"]*)"/',
+            $this->render(['stackOnMobile' => $stack]),
+            $m,
+        ) ? $m[1] : '';
+
+        $this->assertSame('cb-kit-btn-group--start', $classes(false));
+        $this->assertSame('cb-kit-btn-group--start', $classes(['desktop' => false]));
+        $this->assertSame(
+            'cb-kit-btn-group--start cb-kit-btn-group--stack-t cb-kit-btn-group--stack',
+            $classes(['desktop' => false, 'tablet' => true, 'mobile' => null]),
+        );
+        $this->assertSame(
+            'cb-kit-btn-group--start cb-kit-btn-group--stack-d cb-kit-btn-group--stack-t',
+            $classes(['desktop' => true, 'tablet' => null, 'mobile' => false]),
+        );
+    }
+
+    // The key predates viewports: `true` stacked on mobile only.
+    public function testAnOlderPlainValueIsTheMobiles(): void
+    {
+        $block = new ButtonGroupBlock();
+        $data = ['stackOnMobile' => true] + $block->getDefaultData();
+        $builder = Forms::createFormFactoryBuilder()
+            ->addExtension(new ValidatorExtension(Validation::createValidator()))
+            ->addTypeExtension(new \ContentBlocks\Form\Extension\TranslatableFieldTypeExtension())
+            ->addTypeExtension(new \ContentBlocks\Form\Extension\CollectionFoldTypeExtension())
+            ->getFormFactory()
+            ->createBuilder(FormType::class, $data);
+        $block->buildForm($builder, $data);
+
+        $this->assertSame(
+            ['desktop' => false, 'tablet' => null, 'mobile' => true],
+            $builder->getForm()->get('stackOnMobile')->getData(),
+        );
+    }
+
     /** An entry being typed has no label yet: it is skipped, not a blank. */
     public function testButtonsWithoutTextAreSkipped(): void
     {

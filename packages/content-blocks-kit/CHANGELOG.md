@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No migration. Buttons stored before render the same markup.
+
+### Added
+
+- **Button width per viewport.** The button's *Full width* and the button
+  group's stacking (*Stack the buttons, full width*) are set per viewport,
+  through the core's `ResponsiveType`: text width on desktop and full width
+  on a phone, or the other way round. A button full width everywhere keeps
+  `cb-kit-btn--block`; on some viewports only it gets `--block-d`,
+  `--block-t`, `--block-m`. The group adds `--stack-d` / `--stack-t` and
+  keeps `--stack` for mobile. Data keys are unchanged: a plain
+  `fullWidth: true` holds for every viewport, a plain `stackOnMobile: true`
+  for mobile only. On a core without `ResponsiveType` both stay checkboxes.
+
 ## [1.7.1] - 2026-12-11
 
 No change in the kit itself. The tab bar of sections shown as tabs follows

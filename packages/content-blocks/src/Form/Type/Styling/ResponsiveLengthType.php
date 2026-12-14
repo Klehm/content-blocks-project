@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace ContentBlocks\Form\Type\Styling;
 
+use ContentBlocks\Form\Type\ResponsiveType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
-use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -17,29 +18,23 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  */
 final class ResponsiveLengthType extends AbstractType
 {
-    public function buildForm(FormBuilderInterface $builder, array $options): void
+    public function getParent(): string
     {
-        foreach (['desktop', 'tablet', 'mobile'] as $viewport) {
-            $builder->add($viewport, IntegerType::class, [
-                'required' => false,
-                'attr' => [
-                    'min' => $options['min'],
-                    'placeholder' => $options['placeholder'],
-                ],
-            ]);
-        }
+        return ResponsiveType::class;
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
-            'data_class' => null,
-            'translation_domain' => 'content_blocks',
+            'entry_type' => IntegerType::class,
             'min' => 0,
             'placeholder' => '',
         ]);
         $resolver->setAllowedTypes('min', 'int');
         $resolver->setAllowedTypes('placeholder', 'string');
+        $resolver->setNormalizer('entry_options', static fn (Options $options, array $value): array => $value + [
+            'attr' => ['min' => $options['min'], 'placeholder' => $options['placeholder']],
+        ]);
     }
 
     public function getBlockPrefix(): string
