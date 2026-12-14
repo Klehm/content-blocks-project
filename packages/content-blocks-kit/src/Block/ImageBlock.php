@@ -73,8 +73,8 @@ class ImageBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
                 'required' => false,
                 'constraints' => [new Assert\Length(max: 255)],
             ])
-            // Revealed only for the "custom" size, and the height also
-            // hides under "auto height" — two cb-condition clauses ANDed.
+            // The width is custom only; a fixed height also fits a full image
+            // (a banner), and hides under "auto height": clauses ANDed.
             ->add('size', ChoiceType::class, [
                 'label' => 'cb_kit.block.image.field.size',
                 'translation_domain' => 'content_blocks_kit',
@@ -92,13 +92,13 @@ class ImageBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
                 'label' => 'cb_kit.block.image.field.height_auto',
                 'translation_domain' => 'content_blocks_kit',
                 'required' => false,
-                'row_attr' => ['data-cb-condition' => 'size:custom'],
+                'row_attr' => ['data-cb-condition' => 'size:full|custom'],
             ])
             ->add('customHeight', RangeType::class, [
                 'label' => 'cb_kit.block.image.field.height',
                 'translation_domain' => 'content_blocks_kit',
                 'required' => false,
-                'row_attr' => ['data-cb-condition' => 'size:custom;customHeightAuto:false'],
+                'row_attr' => ['data-cb-condition' => 'size:full|custom;customHeightAuto:false'],
                 'attr' => ['min' => 16, 'max' => 1920, 'step' => 10],
             ]);
         // Blank inherits the wider viewport's height.
@@ -107,7 +107,7 @@ class ImageBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
                 'label' => 'cb_kit.block.image.field.height_' . $viewport,
                 'translation_domain' => 'content_blocks_kit',
                 'required' => false,
-                'row_attr' => ['data-cb-condition' => 'size:custom;customHeightAuto:false'],
+                'row_attr' => ['data-cb-condition' => 'size:full|custom;customHeightAuto:false'],
                 'attr' => ['min' => 16, 'max' => 1920, 'placeholder' => 'cb_kit.block.image.field.height_inherit'],
                 'constraints' => [new Assert\Range(min: 16, max: 1920)],
             ]);

@@ -212,6 +212,30 @@ final class ImageViewTest extends TestCase
         $this->assertStringContainsString('height="500"', $html);
     }
 
+    // A banner: edge to edge, a height per viewport.
+    public function testAFullImageTakesAFixedHeight(): void
+    {
+        $html = $this->render([
+            'size' => 'full', 'customHeightAuto' => false,
+            'customHeight' => 335, 'customHeightMobile' => 190,
+        ]);
+
+        $this->assertStringContainsString('cb-kit-image--size-full', $html);
+        $this->assertStringContainsString(
+            'style="--cb-kit-img-h:335px;--cb-kit-img-h-m:190px;object-fit:cover;"',
+            $html,
+        );
+        $this->assertStringNotContainsString('width:', $html);
+    }
+
+    public function testAFullImageKeepsItsAutoHeightByDefault(): void
+    {
+        $html = $this->render(['size' => 'full', 'customHeight' => 335]);
+
+        $this->assertStringNotContainsString('cb-kit-img-h', $html);
+        $this->assertStringNotContainsString('height:335px', $html);
+    }
+
     public function testATabletHeightAloneKeepsTheFit(): void
     {
         $html = $this->render([

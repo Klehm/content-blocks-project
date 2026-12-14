@@ -67,6 +67,14 @@ final class KitJsonNormalizerTest extends TestCase
             'customHeight' => 200,
         ]);
         $this->assertSame('/u/a.png?w=300&h=200', $custom['src']);
+
+        $banner = $this->normalize('image', [
+            'src' => '/u/a.png',
+            'size' => 'full',
+            'customHeightAuto' => false,
+            'customHeight' => 335,
+        ]);
+        $this->assertSame('/u/a.png?w=&h=335', $banner['src']);
     }
 
     public function testARadiusComesPerViewportWhateverItsAge(): void
