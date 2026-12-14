@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-14
+
+No change in the media package itself. A click on a tab puts its anchor in the
+address bar, and the section sidebar gives the link to copy
+(`klehm/content-blocks`). The five packages are tagged together.
+
 ## [1.7.1] - 2026-12-11
 
 No change in the media package itself. The tab bar of sections shown as tabs follows
