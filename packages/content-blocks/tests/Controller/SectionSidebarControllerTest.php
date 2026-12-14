@@ -508,6 +508,13 @@ final class SectionSidebarControllerTest extends ControllerTestCase
             'displayMobile' => 'slider',
             'sliderPerView' => ['desktop' => '3', 'tablet' => '', 'mobile' => '1'],
             'sliderControls' => 'arrows',
+            'sliderContinuous' => '1',
+            'sliderSpeed' => '25',
+            'sliderHoverSpeed' => '0',
+            'sliderDirection' => 'backward',
+            'sliderIndicator' => 'counter',
+            'sliderStep' => 'page',
+            'sliderDrag' => '1',
         ]));
 
         $this->assertSame(204, $response->getStatusCode());
@@ -517,6 +524,13 @@ final class SectionSidebarControllerTest extends ControllerTestCase
         $this->assertArrayNotHasKey('displayMobile', $saved);
         $this->assertSame(['desktop' => 3, 'mobile' => 1], $saved['sliderPerView']);
         $this->assertSame('arrows', $saved['sliderControls']);
+        $this->assertTrue($saved['sliderContinuous']);
+        $this->assertSame(25, $saved['sliderSpeed']);
+        $this->assertSame(0, $saved['sliderHoverSpeed']);
+        $this->assertSame('backward', $saved['sliderDirection']);
+        $this->assertSame('counter', $saved['sliderIndicator']);
+        $this->assertSame('page', $saved['sliderStep']);
+        $this->assertTrue($saved['sliderDrag']);
 
         $controller->settings(5, $this->makeFormRequest([
             'widthMode' => 'full',

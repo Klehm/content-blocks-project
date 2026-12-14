@@ -539,6 +539,32 @@ sidebar sets:
   hover and keyboard focus, stops in a hidden tab, and never runs for visitors
   who ask for reduced motion, nor in the builder.
 - **Arrows loop back** (`sliderLoop`): the last slide's arrow goes to the first.
+- **Continuous scrolling** (`sliderContinuous`) at **Speed** (`sliderSpeed`),
+  5 to 400 pixels per second, 40 when left blank. The slides glide without
+  stopping on each one, and once at the end the slider goes back to the start
+  (there is no infinite loop). It slows to a quarter on hover, waits 1.5 s
+  after the visitor swipes or clicks an arrow, stops under keyboard focus, and
+  never runs for visitors who prefer reduced motion nor in the builder. It
+  replaces autoplay: the sidebar shows one or the other.
+  - **Speed on hover** (`sliderHoverSpeed`), the share of the speed kept
+    under the pointer, 0 to 100%, 25 when left blank; 0 stops it.
+  - **Direction** (`sliderDirection`): `forward` (default, the slides move
+    left) or `backward` (it starts on the last slide and moves right).
+- **Hide the pause button** (`sliderHidePause`). A slider that moves on its
+  own (autoplay or continuous scrolling) gets a pause / play button, since a
+  visitor on a phone has no hover nor keyboard focus to stop it (WCAG 2.2.2).
+  Hiding it is possible, not advised.
+- **The arrows move** (`sliderStep`): `slide` (default) or `page`, as many
+  slides as a view shows. A page short of the end goes to the end first.
+- **Position indicator** (`sliderIndicator`), where the controls show dots:
+  `dots` (default), `counter` (*2 / 5*) or `progress` (a bar).
+- **Drag with the mouse** (`sliderDrag`): on a computer, the slides follow a
+  mouse drag as they follow a finger, then settle on a slide. Off in the
+  builder, where a click selects.
+- **Center the active slide** (`sliderCenter`), with the glimpse on: the
+  glimpse is split between both sides, so the previous and the next slide show.
+
+The space between slides is the section's column gap (*Style* tab).
 - **Show a glimpse of the next slide** (`sliderPeek`): the slides narrow so
   the start of the next one shows at the edge, a hint that the row scrolls.
   The sliver is `--cb-slide-peek` (default `12%` of the row) plus a gap.

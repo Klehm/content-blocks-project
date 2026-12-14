@@ -746,6 +746,62 @@ end, pauses on hover, focus and a hidden tab, and is off under
 `prefers-reduced-motion` and in the builder preview. Loop means the arrows
 rewind; an infinite loop would clone slides.
 
+### Continuous scrolling
+
+`sliderContinuous` + `sliderSpeed` (a block: `continuous` + `speed`) put
+`continuous: <px per second>` in the config, **only when on**, so a slider
+without it keeps the bytes it had. It replaces autoplay (the sidebar hides one
+behind the other). The script writes `scrollLeft` from a `requestAnimationFrame`
+loop, time-based, so a slow frame does not slow the glide. Three choices:
+
+- **Snapping is turned off on the slides, not on the row** (inline
+  `scroll-snap-align: none`). A programmatic scroll under `mandatory` snaps
+  back to a card on every frame, and the row's `scroll-snap-type` is what the
+  script reads to know it is a slider at all: removing it there would switch
+  the slider off. Back on whenever the glide is off (reduced motion, builder,
+  a range where it is not a slider).
+- **A hand wins, then the glide comes back.** `pointerdown` and `wheel` on the
+  row, an arrow, a dot, or any scroll the loop did not write (it compares
+  `scrollLeft` with what it wrote) hold it 1.5 s. Hover slows it to 25 %;
+  keyboard focus stops it (`:focus-visible`, since a mouse click focuses the
+  arrow it hits). Off screen (`IntersectionObserver`) or in a hidden tab, no
+  frame runs.
+- **No infinite loop.** At the end it rests 1.5 s, scrolls smoothly back to 0,
+  waits until it is really there (or jumps after 3 s), rests, and starts again.
+  An infinite loop would clone slides, with their ids and focusable content.
+
+The arrows go to the next card *in their direction* (the first stop past
+`scrollLeft`), not the nearest one plus one: between two cards the nearest
+can be the next. Pinned by `slider-continuous.spec.js`.
+
+### The other options
+
+`SliderConfig::build()` is the one reader for a section's `slider*` settings
+and a block's `SliderOptionsType` data, and it **leaves out an option at its
+default**, so a slider that sets none keeps its `data-cb-slider` byte for byte.
+The `pause`/`play` labels travel only with a slider that moves, `counter` only
+with the counter, for the same reason.
+
+- **Pause button**: on by default where anything moves on its own; a
+  `hidePause` switch rather than a `pauseButton` one, because a checkbox
+  missing from stored settings reads `false`, and a default-on box would turn
+  off the day an editor saves any other field. Hidden whenever nothing moves
+  (builder, reduced motion), so it never pauses nothing.
+- **Page step**: slides per view measured from the slides' pitch, not read
+  from the settings: the CSS resolves per viewport and the glimpse changes it.
+- **Drag**: mouse only (`pointerType`), a finger already scrolls natively.
+  Same snapping trick as the glide; on release it settles on the nearest
+  stop, and the click a drag ends in is swallowed (a link under it).
+- **Centering**: half the glimpse as a margin on the first and last slide plus
+  `scroll-padding-inline`, so the stops the script reads still hold. Padding
+  on the row would shrink the `100%` the slide widths are computed from.
+  Sections need the glimpse for it (`cb-section--slider-center` comes with
+  `cb-section--slider-peek` only); a block's peek is always there.
+- **Gap**: blocks only (`--cb-slider-gap-d/t/m`); a section already has its
+  column gap, which the slider maths read as `--cb-slide-gap`.
+
+Pinned by `slider-options.spec.js`.
+
 ### A glimpse of the next slide
 
 `sliderPeek` adds `cb-section--slider-peek`, which sets `--cb-slide-peek-w` on

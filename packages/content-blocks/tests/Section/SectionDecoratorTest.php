@@ -120,6 +120,18 @@ final class SectionDecoratorTest extends TestCase
         $this->assertSame(['cb-section--display-slider'], $off->classes);
     }
 
+    public function testCenteringNeedsTheGlimpse(): void
+    {
+        $decorator = new BuiltInSectionDecorator(new SectionStyleRegistry([]));
+        $center = ['display' => 'slider', 'sliderCenter' => true];
+
+        $this->assertContains(
+            'cb-section--slider-center',
+            $decorator->decorate($center + ['sliderPeek' => true], new Section())->classes,
+        );
+        $this->assertNotContains('cb-section--slider-center', $decorator->decorate($center, new Section())->classes);
+    }
+
     public function testASectionThatChangesNamesEveryViewportResolved(): void
     {
         $decorator = new BuiltInSectionDecorator(new SectionStyleRegistry([]));

@@ -90,6 +90,16 @@ final class BlockSliderTest extends TestCase
             'controls' => 'arrows',
             'autoplay' => '4',
             'loop' => '1',
+            'continuous' => '1',
+            'speed' => '60',
+            'hoverSpeed' => '0',
+            'direction' => 'backward',
+            'hidePause' => '1',
+            'step' => 'page',
+            'center' => '1',
+            'drag' => '1',
+            'indicator' => 'progress',
+            'gap' => ['desktop' => '24', 'tablet' => '', 'mobile' => '8'],
         ]);
 
         $this->assertTrue($form->isSynchronized());
@@ -100,7 +110,71 @@ final class BlockSliderTest extends TestCase
             'controls' => 'arrows',
             'autoplay' => 4,
             'loop' => true,
+            'continuous' => true,
+            'speed' => 60,
+            'hoverSpeed' => 0,
+            'direction' => 'backward',
+            'hidePause' => true,
+            'step' => 'page',
+            'center' => true,
+            'drag' => true,
+            'indicator' => 'progress',
+            'gap' => ['desktop' => 24, 'tablet' => null, 'mobile' => 8],
         ], $form->getData());
+    }
+
+    public function testAContinuousSliderGetsItsSpeedInTheConfig(): void
+    {
+        $this->assertSame(
+            ['controls' => 'both', 'autoplay' => 0, 'loop' => false, 'continuous' => 40],
+            BlockSlider::view(['continuous' => true])['config'],
+        );
+        $this->assertSame(25, BlockSlider::view(['continuous' => true, 'speed' => '25'])['config']['continuous']);
+        $this->assertSame(400, BlockSlider::view(['continuous' => true, 'speed' => 9000])['config']['continuous']);
+        // Off, or not a real true: the config a slider had before.
+        $this->assertArrayNotHasKey('continuous', BlockSlider::view(['continuous' => 'yes', 'speed' => 80])['config']);
+    }
+
+    public function testTheGapAndTheCenterGoToTheContainer(): void
+    {
+        $view = BlockSlider::view([
+            'gap' => ['desktop' => 24, 'mobile' => 400],
+            'center' => true,
+        ]);
+
+        $this->assertStringEndsWith(' cb-slider--center', $view['class']);
+        $this->assertStringContainsString(
+            '--cb-slider-gap-d: 24px; --cb-slider-gap-t: 24px; --cb-slider-gap-m: 120px',
+            $view['style'],
+        );
+        // Nothing set: the markup a block had before.
+        $this->assertStringNotContainsString('gap', BlockSlider::view([])['style']);
+        $this->assertStringNotContainsString('center', BlockSlider::view([])['class']);
+    }
+
+    public function testTheMotionAndCounterLabelsComeOnlyWhenUsed(): void
+    {
+        $extension = new SliderExtension(new class () implements TranslatorInterface {
+            use TranslatorTrait;
+        });
+        $labels = static fn (array $options): array => array_keys(
+            json_decode($extension->slider($options)['config'], true)['labels'],
+        );
+
+        $this->assertNotContains('pause', $labels([]));
+        $this->assertNotContains('counter', $labels([]));
+        $this->assertContains('pause', $labels(['autoplay' => 3]));
+        $this->assertContains('play', $labels(['continuous' => true]));
+        $this->assertContains('counter', $labels(['indicator' => 'counter']));
+    }
+
+    public function testAutoplayAndSpeedHideEachOtherInTheForm(): void
+    {
+        $view = Forms::createFormFactory()->create(SliderOptionsType::class, null)->createView();
+
+        $this->assertSame('cb-condition', $view->vars['attr']['data-controller']);
+        $this->assertSame('continuous:true', $view['speed']->vars['row_attr']['data-cb-condition']);
+        $this->assertSame('continuous:false', $view['autoplay']->vars['row_attr']['data-cb-condition']);
     }
 
     private function choiceValue(\Symfony\Component\Form\FormInterface $form, bool $value): string

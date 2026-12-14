@@ -702,18 +702,20 @@
    which cb_slider() gives `cb-slider-{d,t,m}-on|off` and the variables. */
 .cb-slider__track {
     --cb-slide-n: var(--cb-slides-d, 1);
-    --cb-slide-gap: var(--cb-slider-track-gap, 1rem);
+    --cb-slide-gap: var(--cb-slider-gap-d, var(--cb-slider-track-gap, 1rem));
     --cb-slide-peek-w: var(--cb-slide-peek-d, 0%);
 }
 @media (width <= 768px) {
     .cb-slider__track {
         --cb-slide-n: var(--cb-slides-t, var(--cb-slides-d, 1));
+        --cb-slide-gap: var(--cb-slider-gap-t, var(--cb-slider-track-gap, 1rem));
         --cb-slide-peek-w: var(--cb-slide-peek-t, var(--cb-slide-peek-d, 0%));
     }
 }
 @media (width <= 540px) {
     .cb-slider__track {
         --cb-slide-n: var(--cb-slides-m, var(--cb-slides-t, var(--cb-slides-d, 1)));
+        --cb-slide-gap: var(--cb-slider-gap-m, var(--cb-slider-track-gap, 1rem));
         --cb-slide-peek-w: var(--cb-slide-peek-m, var(--cb-slide-peek-t, var(--cb-slide-peek-d, 0%)));
     }
 }
@@ -772,6 +774,71 @@
     }
 }
 
+/* Centered: the glimpse is split between both ends, the first and last
+   slide pushed in by half of it, and snapping keeps that inset. */
+.cb-section--slider-center.cb-section--display-slider:not(.cb-section--responsive) > .cb-row {
+    scroll-padding-inline: calc(var(--cb-slide-peek-w, 0px) / 2);
+}
+.cb-section--slider-center.cb-section--display-slider:not(.cb-section--responsive) > .cb-row > .cb-col:first-child {
+    margin-inline-start: calc(var(--cb-slide-peek-w, 0px) / 2);
+}
+.cb-section--slider-center.cb-section--display-slider:not(.cb-section--responsive) > .cb-row > .cb-col:last-child {
+    margin-inline-end: calc(var(--cb-slide-peek-w, 0px) / 2);
+}
+@media (width > 768px) {
+    .cb-section--slider-center.cb-section--responsive.cb-section--display-slider > .cb-row,
+    .cb-slider--center.cb-slider-d-on > .cb-slider__track {
+        scroll-padding-inline: calc(var(--cb-slide-peek-w, 0px) / 2);
+    }
+    .cb-section--slider-center.cb-section--responsive.cb-section--display-slider > .cb-row > .cb-col:first-child,
+    .cb-slider--center.cb-slider-d-on > .cb-slider__track > :first-child {
+        margin-inline-start: calc(var(--cb-slide-peek-w, 0px) / 2);
+    }
+    .cb-section--slider-center.cb-section--responsive.cb-section--display-slider > .cb-row > .cb-col:last-child,
+    .cb-slider--center.cb-slider-d-on > .cb-slider__track > :last-child {
+        margin-inline-end: calc(var(--cb-slide-peek-w, 0px) / 2);
+    }
+}
+@media (540px < width <= 768px) {
+    .cb-section--slider-center.cb-section--t-slider > .cb-row,
+    .cb-slider--center.cb-slider-t-on > .cb-slider__track {
+        scroll-padding-inline: calc(var(--cb-slide-peek-w, 0px) / 2);
+    }
+    .cb-section--slider-center.cb-section--t-slider > .cb-row > .cb-col:first-child,
+    .cb-slider--center.cb-slider-t-on > .cb-slider__track > :first-child {
+        margin-inline-start: calc(var(--cb-slide-peek-w, 0px) / 2);
+    }
+    .cb-section--slider-center.cb-section--t-slider > .cb-row > .cb-col:last-child,
+    .cb-slider--center.cb-slider-t-on > .cb-slider__track > :last-child {
+        margin-inline-end: calc(var(--cb-slide-peek-w, 0px) / 2);
+    }
+}
+@media (width <= 540px) {
+    .cb-section--slider-center.cb-section--m-slider > .cb-row,
+    .cb-slider--center.cb-slider-m-on > .cb-slider__track {
+        scroll-padding-inline: calc(var(--cb-slide-peek-w, 0px) / 2);
+    }
+    .cb-section--slider-center.cb-section--m-slider > .cb-row > .cb-col:first-child,
+    .cb-slider--center.cb-slider-m-on > .cb-slider__track > :first-child {
+        margin-inline-start: calc(var(--cb-slide-peek-w, 0px) / 2);
+    }
+    .cb-section--slider-center.cb-section--m-slider > .cb-row > .cb-col:last-child,
+    .cb-slider--center.cb-slider-m-on > .cb-slider__track > :last-child {
+        margin-inline-end: calc(var(--cb-slide-peek-w, 0px) / 2);
+    }
+}
+
+/* Dragging with a mouse (slider.js sets these only where it is on). */
+.cb-slider--draggable > .cb-row,
+.cb-slider--draggable > .cb-slider__track {
+    cursor: grab;
+}
+.cb-slider--dragging > .cb-row,
+.cb-slider--dragging > .cb-slider__track {
+    cursor: grabbing;
+    user-select: none;
+}
+
 /* Controls are built by slider.js, which also hides the scrollbar once
    they exist: without them it is the only affordance left. */
 .cb-slider--enhanced > .cb-row {
@@ -802,7 +869,8 @@
     max-width: var(--cb-row-max-w, none);
     margin-inline: auto;
 }
-.cb-slider__arrow {
+.cb-slider__arrow,
+.cb-slider__pause {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -817,6 +885,12 @@
     font: inherit;
     line-height: 1;
     cursor: pointer;
+}
+.cb-slider__pause {
+    font-size: 0.75em;
+}
+.cb-slider__pause[hidden] {
+    display: none;
 }
 .cb-slider__arrow:disabled {
     opacity: 0.35;
@@ -842,7 +916,34 @@
 .cb-slider__dot[aria-current="true"] {
     opacity: 1;
 }
+.cb-slider__counter {
+    min-width: 3.5em;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.cb-slider__progress {
+    position: relative;
+    width: 8rem;
+    height: 0.25rem;
+    border-radius: 999px;
+    overflow: hidden;
+}
+.cb-slider__progress::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    opacity: 0.2;
+}
+.cb-slider__progress-bar {
+    position: absolute;
+    inset: 0;
+    background: var(--cb-slider-accent, currentColor);
+    transform: scaleX(var(--cb-slider-progress, 0));
+    transform-origin: left;
+}
 .cb-slider__arrow:focus-visible,
+.cb-slider__pause:focus-visible,
 .cb-slider__dot:focus-visible {
     outline: 2px solid var(--cb-slider-accent, currentColor);
     outline-offset: 2px;

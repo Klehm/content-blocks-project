@@ -189,6 +189,74 @@ final class SectionDisplayTest extends TestCase
         );
     }
 
+    public function testAContinuousSliderCarriesItsSpeed(): void
+    {
+        $this->assertSame(
+            ['controls' => 'both', 'autoplay' => 0, 'loop' => false, 'continuous' => 40],
+            SectionDisplay::sliderOptions(['sliderContinuous' => true]),
+        );
+        $this->assertSame(
+            5,
+            SectionDisplay::sliderOptions(['sliderContinuous' => true, 'sliderSpeed' => 1])['continuous'],
+        );
+        $this->assertSame(
+            120,
+            SectionDisplay::sliderOptions(['sliderContinuous' => true, 'sliderSpeed' => '120'])['continuous'],
+        );
+        $this->assertArrayNotHasKey(
+            'continuous',
+            SectionDisplay::sliderOptions(['sliderContinuous' => false, 'sliderSpeed' => 120]),
+        );
+    }
+
+    public function testTheOtherSliderOptionsComeOnlyOffTheirDefault(): void
+    {
+        $this->assertSame(
+            [
+                'controls' => 'both',
+                'autoplay' => 0,
+                'loop' => false,
+                'continuous' => 40,
+                'hoverSpeed' => 0,
+                'direction' => 'backward',
+                'pauseButton' => false,
+                'step' => 'page',
+                'drag' => true,
+                'indicator' => 'counter',
+            ],
+            SectionDisplay::sliderOptions([
+                'sliderContinuous' => true,
+                'sliderHoverSpeed' => 0,
+                'sliderDirection' => 'backward',
+                'sliderHidePause' => true,
+                'sliderStep' => 'page',
+                'sliderDrag' => true,
+                'sliderIndicator' => 'counter',
+            ]),
+        );
+        // At their defaults, or unreadable: left out.
+        $this->assertSame(
+            ['controls' => 'both', 'autoplay' => 0, 'loop' => false, 'continuous' => 40],
+            SectionDisplay::sliderOptions([
+                'sliderContinuous' => true,
+                'sliderHoverSpeed' => 25,
+                'sliderDirection' => 'sideways',
+                'sliderStep' => 'slide',
+                'sliderDrag' => 'yes',
+                'sliderIndicator' => 'dots',
+            ]),
+        );
+        // Speed on hover and direction only mean something while gliding.
+        $this->assertSame(
+            ['controls' => 'both', 'autoplay' => 0, 'loop' => false],
+            SectionDisplay::sliderOptions(['sliderHoverSpeed' => 0, 'sliderDirection' => 'backward']),
+        );
+        $this->assertSame(
+            100,
+            SectionDisplay::sliderOptions(['sliderContinuous' => true, 'sliderHoverSpeed' => '300'])['hoverSpeed'],
+        );
+    }
+
     public function testOnlyTabsAndAccordionPrintTitles(): void
     {
         $this->assertTrue(SectionDisplay::showsTitles('tabs'));

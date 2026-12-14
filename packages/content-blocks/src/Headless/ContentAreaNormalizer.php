@@ -25,6 +25,7 @@ use ContentBlocks\Section\SectionDisplay;
 use ContentBlocks\Section\SectionSettingsDefaults;
 use ContentBlocks\Section\SectionStyleRegistry;
 use ContentBlocks\Section\SectionTabs;
+use ContentBlocks\Slider\SliderConfig;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
@@ -250,8 +251,17 @@ final class ContentAreaNormalizer implements ContentAreaNormalizerInterface
                 : null,
             'slider' => \in_array(SectionDisplay::SLIDER, $displays, true)
                 ? SectionDisplay::sliderOptions($settings) + [
+                    'continuous' => 0,
+                    'hoverSpeed' => SliderConfig::DEFAULT_HOVER_SPEED,
+                    'direction' => 'forward',
+                    'pauseButton' => true,
+                    'step' => 'slide',
+                    'drag' => false,
+                    'indicator' => 'dots',
                     'perView' => SectionDisplay::perView($settings),
                     'peek' => ($settings[SectionDisplay::SLIDER_PEEK] ?? false) === true,
+                    'center' => ($settings[SectionDisplay::SLIDER_PEEK] ?? false) === true
+                        && ($settings[SectionDisplay::SLIDER_CENTER] ?? false) === true,
                     'peekSize' => SectionDisplay::peekSize($settings),
                 ]
                 : null,
