@@ -621,3 +621,101 @@ describe('cb-section-settings-form — display per viewport', () => {
         c.disconnect();
     });
 });
+
+describe('cb-section-settings-form — the anchor link', () => {
+    function anchorSetup({ value = '', page = '/fr/chiffrage' } = {}) {
+        const shellAttr = page === null ? '' : ` data-cb-public-url="${page}"`;
+        document.body.innerHTML = `
+            <div class="cb-shell"${shellAttr}>
+                <div data-controller="cb-section-settings-form">
+                    <input type="text" id="anchor" value="${value}">
+                    <div id="link" hidden>
+                        <code id="url"></code>
+                        <button id="copy" data-label-copied="Link copied">Copy link</button>
+                    </div>
+                </div>
+            </div>`;
+        const c = new Controller();
+        const el = (id) => document.getElementById(id);
+        const targets = { anchorInput: el('anchor'), anchorLink: el('link'),
+            anchorUrl: el('url'), anchorCopy: el('copy') };
+        Object.defineProperty(c, 'element', { value: document.querySelector('[data-controller]') });
+        for (const [name, node] of Object.entries(targets)) {
+            const cap = name[0].toUpperCase() + name.slice(1);
+            Object.defineProperty(c, `${name}Target`, { value: node });
+            Object.defineProperty(c, `has${cap}Target`, { value: true });
+        }
+
+        return { c, ...targets };
+    }
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    });
+
+    it('shows the page URL with the anchor, absolute', () => {
+        const { c, anchorLink, anchorUrl } = anchorSetup({ value: 'chiffrage-plan' });
+
+        c.syncAnchorLink();
+
+        expect(anchorLink.hidden).toBe(false);
+        expect(anchorUrl.textContent).toBe(`${window.location.origin}/fr/chiffrage#chiffrage-plan`);
+    });
+
+    it('cleans the anchor as the server stores it', () => {
+        const { c, anchorUrl } = anchorSetup({ value: ' #my plan ', page: 'https://example.test/p?x=1#old' });
+
+        c.syncAnchorLink();
+
+        expect(anchorUrl.textContent).toBe('https://example.test/p?x=1#my-plan');
+    });
+
+    it('hides the link for an empty or invalid anchor, or with no page URL', () => {
+        for (const [value, page] of [['', '/p'], ['1st', '/p'], ['ok', null]]) {
+            const { c, anchorLink } = anchorSetup({ value, page });
+            anchorLink.hidden = false;
+
+            c.syncAnchorLink();
+
+            expect(anchorLink.hidden).toBe(true);
+        }
+    });
+
+    it('follows the typing', () => {
+        const { c, anchorInput, anchorLink, anchorUrl } = anchorSetup();
+        c.syncAnchorLink();
+        expect(anchorLink.hidden).toBe(true);
+
+        anchorInput.value = 'faq';
+        c.syncAnchorLink();
+
+        expect(anchorLink.hidden).toBe(false);
+        expect(anchorUrl.textContent.endsWith('/fr/chiffrage#faq')).toBe(true);
+    });
+
+    it('copies the link and says so for a moment', async () => {
+        vi.useFakeTimers();
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        vi.stubGlobal('navigator', { clipboard: { writeText } });
+        const { c, anchorCopy } = anchorSetup({ value: 'faq', page: 'https://example.test/p' });
+
+        await c.copyAnchorLink();
+
+        expect(writeText).toHaveBeenCalledWith('https://example.test/p#faq');
+        expect(anchorCopy.textContent).toBe('Link copied');
+        vi.advanceTimersByTime(Controller.COPIED_MS);
+        expect(anchorCopy.textContent).toBe('Copy link');
+    });
+
+    it('selects the link when the clipboard is refused', async () => {
+        vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('no')) } });
+        const { c, anchorUrl, anchorCopy } = anchorSetup({ value: 'faq', page: 'https://example.test/p' });
+        anchorUrl.textContent = 'https://example.test/p#faq';
+
+        await c.copyAnchorLink();
+
+        expect(window.getSelection().toString()).toBe('https://example.test/p#faq');
+        expect(anchorCopy.textContent).toBe('Copy link');
+    });
+});

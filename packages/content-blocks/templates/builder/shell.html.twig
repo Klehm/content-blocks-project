@@ -14,6 +14,7 @@
      data-cb-builder-iframe-url-value="{{ iframeUrl }}"
      data-cb-csrf-token="{{ csrf_token('content_blocks') }}"
      data-cb-area-id="{{ area.id }}"
+     data-cb-public-url="{{ cb_public_url(area) }}"
      data-cb-sections="{{ structure.sections }}"
      data-cb-api-base="{{ cb_api_base() }}"
      data-i18n-cb-builder-discard-confirm="{{ 'cb.builder.discard_confirm'|trans({}, 'content_blocks') }}"

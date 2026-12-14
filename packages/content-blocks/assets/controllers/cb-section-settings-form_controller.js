@@ -5,7 +5,8 @@ import { Controller } from '@hotwired/stimulus';
  * `cb:section:saved` on success and swapping in the errors on a 422.
  */
 export default class extends Controller {
-    static targets = ['form', 'maxWidthRow', 'widthsField', 'widthInput', 'widthsTotal', 'customRow', 'customToggle', 'columnLabel'];
+    static targets = ['form', 'maxWidthRow', 'widthsField', 'widthInput', 'widthsTotal', 'customRow', 'customToggle', 'columnLabel',
+        'anchorInput', 'anchorLink', 'anchorUrl', 'anchorCopy'];
     static values = { sectionId: Number };
 
     /** Mirrors SectionDisplay::COMPACTER. */
@@ -24,6 +25,12 @@ export default class extends Controller {
         accordion: ['grid'],
     };
 
+    /** Mirrors SectionAnchor::PATTERN. */
+    static ANCHOR = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
+
+    /** How long the Copy button says the link was copied. */
+    static COPIED_MS = 2000;
+
     /** A label is typed; this is how long it waits for the next keystroke. */
     static COLUMN_LABEL_DEBOUNCE_MS = 500;
 
@@ -41,6 +48,7 @@ export default class extends Controller {
         // Seed the column-width inputs from the stored CSV (or an equal split
         // for display when none is set yet) and paint the running total.
         this._initWidths();
+        this.syncAnchorLink();
     }
 
     disconnect() {
@@ -49,6 +57,7 @@ export default class extends Controller {
         for (const input of this.columnLabelTargets) {
             if (this._labelTimers?.has(input)) this._saveColumnLabel(input);
         }
+        clearTimeout(this._copiedTimer);
         if (this.hasFormTarget) {
             this.formTarget.removeEventListener('submit', this._onSubmit);
             this.formTarget.removeEventListener('change', this._onChange);
@@ -112,6 +121,52 @@ export default class extends Controller {
         if (!this.hasMaxWidthRowTarget) return;
         const checked = this.formTarget.querySelector('input[name$="[widthMode]"]:checked');
         this.maxWidthRowTarget.hidden = checked?.value !== 'centered';
+    }
+
+    // ---------- Anchor: the page link it makes ----------
+
+    /** The page URL + `#anchor`, cleaned as SectionAnchor::clean() does. */
+    anchorLinkUrl() {
+        if (!this.hasAnchorInputTarget) return null;
+        const anchor = this.anchorInputTarget.value.trim().replace(/^#+/, '').replace(/\s+/g, '-');
+        const page = this.element.closest('[data-cb-public-url]')?.getAttribute('data-cb-public-url');
+        if (!page || !this.constructor.ANCHOR.test(anchor)) return null;
+        try {
+            const url = new URL(page, window.location.href);
+            url.hash = anchor;
+
+            return url.href;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    syncAnchorLink() {
+        if (!this.hasAnchorLinkTarget) return;
+        const url = this.anchorLinkUrl();
+        this.anchorLinkTarget.hidden = url === null;
+        if (this.hasAnchorUrlTarget) this.anchorUrlTarget.textContent = url ?? '';
+    }
+
+    async copyAnchorLink() {
+        const url = this.anchorLinkUrl();
+        if (url === null) return;
+        try {
+            await navigator.clipboard.writeText(url);
+        } catch (_) {
+            // No clipboard (plain http): select the link for Ctrl-C instead.
+            if (this.hasAnchorUrlTarget) window.getSelection()?.selectAllChildren(this.anchorUrlTarget);
+
+            return;
+        }
+        if (!this.hasAnchorCopyTarget) return;
+        const button = this.anchorCopyTarget;
+        this._copyLabel ??= button.textContent;
+        button.textContent = button.dataset.labelCopied || this._copyLabel;
+        clearTimeout(this._copiedTimer);
+        this._copiedTimer = setTimeout(() => {
+            button.textContent = this._copyLabel;
+        }, this.constructor.COPIED_MS);
     }
 
     // ---------- Columns: add, remove, label ----------

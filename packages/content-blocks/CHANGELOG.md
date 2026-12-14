@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No migration.
+
+### Added
+
+- **A click on a tab puts its link in the address bar.** On a public page,
+  opening a tab or an accordion panel of a section that has an anchor writes
+  `#anchor-N` (or `#anchor` for a section shown as a tab) into the URL, ready
+  to copy. It goes through `history.replaceState`: no history entry per click,
+  no `hashchange`, no scroll. Sections without an anchor are left alone.
+- **The section sidebar shows the link an anchor makes.** Under the *Anchor*
+  field: the page URL (`cb_public_url()`) followed by `#anchor`, with a *Copy
+  link* button. The shell carries the page URL as `data-cb-public-url`.
+
 ## [1.7.1] - 2026-12-11
 
 No migration. A tab group whose first tab is full width renders the same

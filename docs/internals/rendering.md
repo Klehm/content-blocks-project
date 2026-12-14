@@ -816,13 +816,22 @@ does, and only that: on load and on `hashchange` it finds the panel the
 fragment names, checks its radio or checkbox (`{panel id}` minus `-panel`) and
 scrolls to the target, which the browser could not do while it was hidden.
 `#anchor-N` counts the live panels of the section from 1; an element whose
-own id matches comes first, so the rule never hides a real id. The builder does
-not link it: its preview has no URL an editor follows.
+own id matches comes first, so the rule never hides a real id. The builder's
+preview does not link it: it has no URL an editor follows.
 
 Inside a group of section tabs the two levels never share a name: a section's
 own anchor opens its tab, `#anchor-N` the Nth column panel *of that section*,
 and anything inside opens both, the section tab first. Stopping after the
 section tab, as the first version did, left `#pricing-2` on the wrong column.
+
+A click writes the fragment back: `change` on a checked toggle of an anchored
+section becomes `#anchor-N` (or `#anchor` for a section tab, found through
+`data-cb-tab-panel`). `history.replaceState`, not `pushState` nor
+`location.hash`: one entry per click would make Back walk through tabs, and a
+`hashchange` would scroll. The toggles `openFromHash()` checks itself are
+skipped (a flag while it runs), or `#deep` would turn into `#pricing-2`.
+The builder's link under the Anchor field is the shell's `data-cb-public-url`
+plus the anchor, cleaned in JS as `SectionAnchor::clean()` cleans it.
 
 ## The section gutter
 

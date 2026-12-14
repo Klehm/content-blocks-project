@@ -44,6 +44,9 @@ cb:
             anchor: "Ancre"
             anchor_help: "Pour lier cette section avec #ancre. Lettres, chiffres, - et _, en commençant par une lettre ; unique dans la page. Les onglets et panneaux s'ouvrent avec #ancre-2."
             anchor_invalid: "Lettres, chiffres, - et _ uniquement, en commençant par une lettre (64 au plus)."
+            anchor_link:
+                copy: "Copier le lien"
+                copied: "Lien copié"
             display: "Affichage"
             display.grid: "Grille"
             display.tabs: "Onglets"
