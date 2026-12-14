@@ -39,7 +39,7 @@ final class StylingColumnDecoratorTest extends TestCase
         ], 'col-6');
 
         $this->assertSame([StylingColumnDecorator::STYLED], $decoration->classes);
-        $this->assertSame([], $decoration->inlineStyles);
+        $this->assertSame('0px', $decoration->inlineStyles['--cb-c-pad-d-l']);
     }
 
     public function testABackgroundColourSetsItsToneClass(): void

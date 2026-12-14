@@ -16,7 +16,9 @@ final class ViewportVars
     private const VIEWPORT_SHORT = ['desktop' => 'd', 'tablet' => 't', 'mobile' => 'm'];
 
     /**
-     * A padding or margin box: `{desktop: {top: 10, …}, tablet: …}`.
+     * A padding or margin box: `{desktop: {top: 10, …}, tablet: …}`. The
+     * first value set is always written, 0 too: the left/right default is
+     * the gutter.
      *
      * @return array<string, string>|null null when no side holds a value
      */
@@ -28,7 +30,7 @@ final class ViewportVars
         $vars = [];
         $any = false;
         foreach (self::SIDE_SHORT as $side => $sideShort) {
-            $inherited = 0;
+            $inherited = null;
             foreach (self::VIEWPORT_SHORT as $viewport => $vpShort) {
                 $box = $responsive[$viewport] ?? null;
                 $value = \is_array($box) ? ($box[$side] ?? null) : null;
