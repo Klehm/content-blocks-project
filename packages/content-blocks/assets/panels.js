@@ -1,6 +1,6 @@
 /**
- * Opens the tab or accordion panel a URL fragment points at: `#anchor-2`, a
- * panel's own id, or anything inside a closed panel or section tab.
+ * Opens the tab or panel a URL fragment points at (`#anchor-2`, a panel's id,
+ * anything inside one), and writes the anchor back when a click opens one.
  *
  * @see docs/internals/rendering.md#opening-a-tab-from-the-url
  */
@@ -46,6 +46,15 @@ function openSectionTab(el) {
 }
 
 export function openFromHash(hash = window.location.hash) {
+    opening = true;
+    try {
+        return open(hash);
+    } finally {
+        opening = false;
+    }
+}
+
+function open(hash) {
     const id = (hash || '').replace(/^#/, '');
     if (id === '') return false;
     const target = byId(id);
@@ -60,6 +69,35 @@ export function openFromHash(hash = window.location.hash) {
 
     return true;
 }
+
+/**
+ * The fragment naming what `input` opened, when its section has an anchor:
+ * `#anchor` for a section tab, `#anchor-N` for a panel of its columns.
+ */
+export function hashFor(input) {
+    if (!(input instanceof HTMLInputElement) || !input.checked) return null;
+    const tabbed = [...document.querySelectorAll('[data-cb-tab-panel]')]
+        .find((s) => s.getAttribute('data-cb-tab-panel') === input.id);
+    if (tabbed) return tabbed.id ? `#${tabbed.id}` : null;
+    const panel = byId(`${input.id}-panel`);
+    const section = panel && panel.matches(PANEL) ? panel.closest('.cb-section') : null;
+    if (!section || !section.id) return null;
+    const panels = [...section.querySelectorAll(`:scope > .cb-row > ${PANEL}`)];
+    const index = panels.indexOf(panel);
+
+    return index < 0 ? null : `#${section.id}-${index + 1}`;
+}
+
+let opening = false;
+
+// replaceState: no history entry per click, no hashchange, no scroll.
+document.addEventListener('change', (event) => {
+    if (opening) return;
+    const hash = hashFor(event.target);
+    if (hash && hash !== window.location.hash) {
+        window.history.replaceState(window.history.state, '', hash);
+    }
+});
 
 window.addEventListener('hashchange', () => openFromHash());
 if (document.readyState === 'loading') {

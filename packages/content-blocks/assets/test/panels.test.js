@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach, beforeAll, vi } from 'vitest';
 
 let openFromHash;
+let hashFor;
 
 beforeAll(async () => {
     Element.prototype.scrollIntoView = vi.fn();
-    ({ openFromHash } = await import('../panels.js'));
+    ({ openFromHash, hashFor } = await import('../panels.js'));
 });
 
 // The markup section.html.twig renders for tabs, two columns, first open.
@@ -142,6 +143,90 @@ describe('panels: a tab or panel opened from the URL', () => {
 
             expect(sectionTab().checked).toBe(true);
             expect(second().checked).toBe(true);
+        });
+    });
+
+    describe('a click puts the anchor in the URL', () => {
+        beforeEach(() => {
+            window.history.replaceState(null, '', window.location.pathname);
+        });
+
+        it('writes #anchor-N when a column tab is clicked', () => {
+            tabs('pricing');
+            const start = window.history.length;
+            const hashchange = vi.fn();
+            window.addEventListener('hashchange', hashchange);
+
+            second().click();
+
+            expect(window.location.hash).toBe('#pricing-2');
+            expect(window.history.length).toBe(start);
+            expect(hashchange).not.toHaveBeenCalled();
+            expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+            window.removeEventListener('hashchange', hashchange);
+        });
+
+        it('keeps the path and query of the page', () => {
+            window.history.replaceState(null, '', '/fr/chiffrage?x=1');
+            tabs('plan');
+
+            second().click();
+
+            expect(window.location.pathname).toBe('/fr/chiffrage');
+            expect(window.location.search).toBe('?x=1');
+            expect(window.location.hash).toBe('#plan-2');
+        });
+
+        it('leaves the URL alone for a section without an anchor', () => {
+            tabs();
+
+            second().click();
+
+            expect(window.location.hash).toBe('');
+        });
+
+        it('leaves it alone when an accordion panel is closed', () => {
+            document.body.innerHTML = `
+                <section class="cb-section" id="faq"><div class="cb-row">
+                    <input type="checkbox" class="cb-accordion__toggle" id="cb-accordion-3-0" checked>
+                    <div class="cb-col" id="cb-accordion-3-0-panel" role="region"></div>
+                </div></section>`;
+
+            document.getElementById('cb-accordion-3-0').click();
+
+            expect(window.location.hash).toBe('');
+        });
+
+        it('writes #anchor when a section tab is clicked', () => {
+            document.body.innerHTML = `
+                <input type="radio" name="cb-stabs-5" id="cb-stabs-5-0" checked>
+                <input type="radio" name="cb-stabs-5" id="cb-stabs-5-1">
+                <section class="cb-section" id="study" data-cb-tab-panel="cb-stabs-5-0"></section>
+                <section class="cb-section" data-cb-tab-panel="cb-stabs-5-1"></section>`;
+
+            document.getElementById('cb-stabs-5-1').click();
+            expect(window.location.hash).toBe('');
+
+            document.getElementById('cb-stabs-5-0').click();
+            expect(window.location.hash).toBe('#study');
+        });
+
+        it('a tab opened from the URL does not rewrite it', () => {
+            tabs('pricing');
+            window.history.replaceState(null, '', '#deep');
+
+            openFromHash();
+
+            expect(second().checked).toBe(true);
+            expect(window.location.hash).toBe('#deep');
+        });
+
+        it('hashFor answers null for anything but a checked toggle', () => {
+            tabs('pricing');
+
+            expect(hashFor(null)).toBe(null);
+            expect(hashFor(second())).toBe(null);
+            expect(hashFor(document.getElementById('cb-tabs-7-0'))).toBe('#pricing-1');
         });
     });
 });

@@ -68,6 +68,14 @@ test('a tab opens from the URL of its section anchor', async ({ page, context })
     // A pasted hash and a space are cleaned away on save.
     expect((await setAnchor(page, '#Our prices')).ok()).toBe(true);
     await expect(frame.locator('section#Our-prices')).toHaveCount(1);
+
+    // The sidebar gives the page link to copy, anchor included.
+    const link = page.locator('.cb-shell__sidebar .cb-anchor-link');
+    const expected = new URL(`${publicUrl(url)}#Our-prices`, page.url()).href;
+    await expect(link.locator('.cb-anchor-link__url')).toHaveText(expected);
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await link.getByRole('button').click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expected);
     await publish(page);
 
     const viewer = await context.newPage();
@@ -82,6 +90,13 @@ test('a tab opens from the URL of its section anchor', async ({ page, context })
     await viewer.evaluate(() => { window.location.hash = 'Our-prices-1'; });
     await expect.poll(() => shown(panels.nth(0))).toBe(true);
     expect(await shown(panels.nth(1))).toBe(false);
+
+    // A click on a tab puts its link in the address bar, no history entry.
+    const entries = await viewer.evaluate(() => window.history.length);
+    await section.locator('.cb-tabs__tab').nth(1).click();
+    await expect.poll(() => shown(panels.nth(1))).toBe(true);
+    expect(new URL(viewer.url()).hash).toBe('#Our-prices-2');
+    expect(await viewer.evaluate(() => window.history.length)).toBe(entries);
 });
 
 test('an anchor that cannot be an id is refused with its reason', async ({ page }) => {

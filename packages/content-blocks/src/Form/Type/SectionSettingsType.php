@@ -284,7 +284,13 @@ final class SectionSettingsType extends AbstractType
                 'help' => 'cb.section.settings.anchor_help',
                 // No `pattern`: native validation would hold the autosave
                 // before the server cleans a pasted `#` or a space.
-                'attr' => ['maxlength' => SectionAnchor::MAX_LENGTH],
+                'attr' => [
+                    'maxlength' => SectionAnchor::MAX_LENGTH,
+                    'data-cb-section-settings-form-target' => 'anchorInput',
+                    'data-action' => 'input->cb-section-settings-form#syncAnchorLink',
+                ],
+                // Adds the page link and its Copy button under the input.
+                'block_prefix' => 'cb_section_anchor',
             ])
             ->add('classes', TextType::class, [
                 'required' => false,

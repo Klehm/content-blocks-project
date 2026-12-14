@@ -493,6 +493,12 @@ A small script does it, linked only by a public page with tabs or an accordion
 follows a later change of the hash. An element whose own id is `pricing-2`
 wins over the panel rule.
 
+The other way round, a visitor's click on a tab or panel of an anchored
+section writes `#pricing-2` (or `#pricing` for a section shown as a tab) into
+the address bar, ready to copy, without a history entry or a scroll. In the
+builder, the Anchor field shows the full link (the page URL from
+`ContentAreaUrlResolverInterface` plus `#anchor`) with a *Copy link* button.
+
 The headless tree carries the anchor as `sections[].anchor`.
 
 ### Display per viewport

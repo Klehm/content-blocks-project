@@ -571,6 +571,22 @@
     </div>
 {%- endblock live_collection_entry_row %}
 
+{# The section anchor: the input, then the page link it makes, filled and
+   shown by cb-section-settings-form once the shell gives the page URL. #}
+{% block cb_section_anchor_widget -%}
+    {{- block('form_widget_simple') -}}
+    <div class="cb-anchor-link" data-cb-section-settings-form-target="anchorLink" hidden>
+        <code class="cb-anchor-link__url" data-cb-section-settings-form-target="anchorUrl"></code>
+        <button type="button"
+                class="cb-form-btn cb-form-btn--sm cb-anchor-link__copy"
+                data-action="cb-section-settings-form#copyAnchorLink"
+                data-cb-section-settings-form-target="anchorCopy"
+                data-label-copied="{{ 'cb.section.settings.anchor_link.copied'|trans({}, 'content_blocks') }}">
+            {{- 'cb.section.settings.anchor_link.copy'|trans({}, 'content_blocks') -}}
+        </button>
+    </div>
+{%- endblock cb_section_anchor_widget %}
+
 {# ---------- Image upload field (ImageUploadType) ----------
    The whole widget is a drop zone, and only file drags are intercepted. #}
 

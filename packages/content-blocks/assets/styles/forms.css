@@ -541,6 +541,34 @@
     line-height: 1.35;
 }
 
+/* The page link a section anchor makes, under the Anchor input. */
+.cb-shell .cb-anchor-link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.375rem;
+}
+
+.cb-shell .cb-anchor-link[hidden] {
+    display: none;
+}
+
+.cb-shell .cb-anchor-link__url {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--cb-form-text-muted);
+    font-family: var(--cb-font-mono);
+    font-size: var(--cb-form-font-size-xs);
+    user-select: all;
+}
+
+.cb-shell .cb-anchor-link__copy {
+    flex: none;
+}
+
 /* ---- Field errors ----
    A list below the control, which itself takes `--invalid`. */
 .cb-shell .cb-form-errors {

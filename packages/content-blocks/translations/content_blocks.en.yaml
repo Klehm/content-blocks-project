@@ -44,6 +44,9 @@ cb:
             anchor: "Anchor"
             anchor_help: "Links to this section with #anchor. Letters, digits, - and _, starting with a letter; unique in the page. Tabs and panels open with #anchor-2."
             anchor_invalid: "Letters, digits, - and _ only, starting with a letter (64 at most)."
+            anchor_link:
+                copy: "Copy link"
+                copied: "Link copied"
             display: "Display"
             display.grid: "Grid"
             display.tabs: "Tabs"
