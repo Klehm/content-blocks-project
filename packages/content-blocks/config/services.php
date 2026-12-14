@@ -199,6 +199,9 @@ return static function (ContainerConfigurator $container): void {
     $services->set(ContentBlocks\Twig\ImageExtension::class)
         ->tag('twig.extension');
 
+    $services->set(ContentBlocks\Twig\ResponsiveExtension::class)
+        ->tag('twig.extension');
+
     $services->set(ContentBlocks\Twig\LanguageExtension::class)
         ->tag('twig.extension');
 

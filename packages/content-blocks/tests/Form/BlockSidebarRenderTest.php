@@ -10,6 +10,7 @@ use ContentBlocks\Form\Extension\IconChoiceTypeExtension;
 use ContentBlocks\Form\Extension\SidebarLayoutTypeExtension;
 use ContentBlocks\Form\Type\BlockFormType;
 use ContentBlocks\Form\Type\PaletteColorType;
+use ContentBlocks\Form\Type\ResponsiveType;
 use ContentBlocks\Icon\CoreUiIcons;
 use ContentBlocks\Icon\UiIconRegistry;
 use ContentBlocks\Palette\ColorPaletteRegistry;
@@ -18,6 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Bridge\Twig\Extension\FormExtension;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
 use Symfony\Bridge\Twig\Form\TwigRendererEngine;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormRenderer;
@@ -57,6 +59,24 @@ final class BlockSidebarRenderTest extends TestCase
         }
     }
 
+    public function testAResponsiveFieldIsOneRowWithAPanePerViewport(): void
+    {
+        $this->render(includeStyling: false, responsive: true);
+        $row = '//div[contains(@class, "cb-responsive")]';
+
+        $this->assertSame(['Width'], $this->texts($row . '/div[@class="cb-form-row__header"]/span'));
+        $this->assertCount(3, $this->texts($row . '//button[@data-cb-viewport-tabs-target="tab"]'));
+        foreach (['desktop', 'tablet', 'mobile'] as $viewport) {
+            $pane = $row . '/div[@data-viewport="' . $viewport . '"]';
+            $this->assertCount(1, $this->texts($pane . '//select[@name="content_block[width][' . $viewport . ']"]'));
+            $this->assertCount($viewport === 'desktop' ? 0 : 1, $this->texts($pane . '[@hidden]'), $viewport);
+        }
+        $this->assertSame(
+            ['cb.responsive.inherit'],
+            $this->texts($row . '/div[@data-viewport="mobile"]//option[@value=""]'),
+        );
+    }
+
     /** Whether a block shows does not depend on the styling being offered. */
     public function testVisibilityIsAPanelWithOrWithoutTheStyleTab(): void
     {
@@ -93,9 +113,13 @@ final class BlockSidebarRenderTest extends TestCase
         return $out;
     }
 
-    private function render(bool $includeStyling): void
+    private function render(bool $includeStyling, bool $responsive = false): void
     {
-        $blockType = new class () extends AbstractBlockType {
+        $blockType = new class ($responsive) extends AbstractBlockType {
+            public function __construct(private readonly bool $responsive)
+            {
+            }
+
             public function getType(): string
             {
                 return 'title';
@@ -109,6 +133,12 @@ final class BlockSidebarRenderTest extends TestCase
             public function buildForm(FormBuilderInterface $builder, array $data): void
             {
                 $builder->add('title', TextType::class, ['required' => false]);
+                if ($this->responsive) {
+                    $builder->add('width', ResponsiveType::class, [
+                        'entry_type' => ChoiceType::class,
+                        'entry_options' => ['choices' => ['auto' => 'auto', 'full' => 'full']],
+                    ]);
+                }
             }
 
             public function getDefaultData(): array
@@ -122,6 +152,7 @@ final class BlockSidebarRenderTest extends TestCase
             ->addTypeExtension(new IconChoiceTypeExtension())
             ->addType(new BlockFormType(new BlockFormExtensionCollection()))
             ->addType(new PaletteColorType(new ColorPaletteRegistry([])))
+            ->addType(new ResponsiveType())
             ->getFormFactory()
             ->create(BlockFormType::class, ['title' => ''], [
                 'block_type' => $blockType,

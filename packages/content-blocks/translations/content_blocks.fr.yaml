@@ -109,6 +109,10 @@ cb:
         previous: "Slide précédente"
         next: "Slide suivante"
         goto: "Aller à la slide %n%"
+    responsive:
+        inherit: "Comme au-dessus"
+        yes: "Oui"
+        no: "Non"
     visibility:
         panel: "Visibilité"
         hidden_on: "Masquer sur"
