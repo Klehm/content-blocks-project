@@ -34,7 +34,32 @@ final class ViewportVarsTest extends TestCase
     {
         $this->assertNull(ViewportVars::box(['desktop' => ['top' => null]], 'b-pad'));
         $this->assertNull(ViewportVars::box('junk', 'b-pad'));
-        $this->assertSame([], ViewportVars::box(['desktop' => ['top' => 0]], 'b-pad'));
+        $this->assertSame(['--cb-b-pad-d-t' => '0px'], ViewportVars::box(['desktop' => ['top' => 0]], 'b-pad'));
+    }
+
+    // Left/right fall back on the gutter: an unwritten 0 became the gutter.
+    public function testAZeroSetOnlyOnMobileIsWritten(): void
+    {
+        $this->assertSame(
+            ['--cb-s-pad-m-l' => '0px'],
+            ViewportVars::box(['mobile' => ['left' => 0]], 's-pad'),
+        );
+    }
+
+    public function testAZeroRepeatedBelowIsInheritedNotWrittenAgain(): void
+    {
+        $this->assertSame(
+            ['--cb-s-pad-d-l' => '0px'],
+            ViewportVars::box(['desktop' => ['left' => 0], 'mobile' => ['left' => 0]], 's-pad'),
+        );
+    }
+
+    public function testAZeroBelowANonZeroIsWritten(): void
+    {
+        $this->assertSame(
+            ['--cb-s-pad-d-l' => '16px', '--cb-s-pad-m-l' => '0px'],
+            ViewportVars::box(['desktop' => ['left' => 16], 'mobile' => ['left' => 0]], 's-pad'),
+        );
     }
 
     public function testDesktopGapIsAlwaysEmittedSinceTheDefaultIsInRem(): void
