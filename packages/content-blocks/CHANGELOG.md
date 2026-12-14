@@ -19,6 +19,18 @@ No migration.
 - **The section sidebar shows the link an anchor makes.** Under the *Anchor*
   field: the page URL (`cb_public_url()`) followed by `#anchor`, with a *Copy
   link* button. The shell carries the page URL as `data-cb-public-url`.
+- **`ResponsiveType`: any field, once per viewport.** It wraps an
+  `entry_type` (`ChoiceType`, `IntegerType`, `CheckboxType`…) under the
+  sidebar's desktop / tablet / mobile switcher and stores
+  `{desktop, tablet, mobile}`. With `inherit` (default) a blank viewport
+  takes the one above; below desktop a choice offers *As above* and a
+  checkbox becomes a three-way select. A plain value already stored opens as
+  the desktop's, so a setting moves to viewports without a migration.
+  `Responsive::resolve()` reads it back, and the Twig functions
+  `cb_responsive()`, `cb_responsive_vars()` and `cb_responsive_classes()`
+  give one CSS variable or class per range. `SliderPerViewType` and
+  `ResponsiveLengthType` are now built on it; what they store is unchanged.
+  Guide: *Settings per viewport*.
 
 ## [1.7.1] - 2026-12-11
 

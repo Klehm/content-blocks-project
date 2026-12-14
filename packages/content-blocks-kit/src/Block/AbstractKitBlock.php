@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace ContentBlocks\Kit\Block;
 
 use ContentBlocks\BlockType\AbstractBlockType;
+use ContentBlocks\Form\Type\ResponsiveType;
 use ContentBlocks\Form\Type\Styling\BoxSpacingType;
 use ContentBlocks\Kit\Style\CornerRadius;
 use Symfony\Component\Form\CallbackTransformer;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormTypeInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -78,6 +81,25 @@ abstract class AbstractKitBlock extends AbstractBlockType
             'cb_kit.block.align.center' => 'center',
             'cb_kit.block.align.right' => 'end',
         ];
+    }
+
+    /**
+     * A switch per viewport, `[type, options]`; a plain checkbox on a core
+     * without ResponsiveType (before 1.8), which a view reads as desktop's.
+     *
+     * @return array{
+     *     0: class-string<FormTypeInterface>,
+     *     1: array<string, mixed>,
+     * }
+     */
+    protected function viewportSwitch(string $label): array
+    {
+        $options = ['label' => $label, 'translation_domain' => 'content_blocks_kit', 'required' => false];
+        if (!class_exists(ResponsiveType::class)) {
+            return [CheckboxType::class, $options];
+        }
+
+        return [ResponsiveType::class, $options + ['entry_type' => CheckboxType::class]];
     }
 
     /**

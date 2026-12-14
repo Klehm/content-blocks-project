@@ -34,7 +34,7 @@ cb_kit:
             label: "Button group"
             field:
                 items: "Buttons"
-                stack_on_mobile: "Stack the buttons on mobile"
+                stack: "Stack the buttons, full width"
             action:
                 add: "Add a button"
         list:
