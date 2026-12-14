@@ -362,9 +362,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      # 8.4: roave 8.20+ needs it, and 8.19 depends on an advisory-blocked
+      # azjezz/psl. Roave reads the code, so the job's PHP is not the floor.
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.4'
           extensions: intl, mbstring
           coverage: none
 
