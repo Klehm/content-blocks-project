@@ -84,8 +84,7 @@ abstract class AbstractKitBlock extends AbstractBlockType
     }
 
     /**
-     * A switch per viewport, `[type, options]`; a plain checkbox on a core
-     * without ResponsiveType (before 1.7.2), which a view reads as desktop's.
+     * A switch per viewport, `[type, options]`: a ResponsiveType of checkboxes.
      *
      * @return array{
      *     0: class-string<FormTypeInterface>,
@@ -95,10 +94,6 @@ abstract class AbstractKitBlock extends AbstractBlockType
     protected function viewportSwitch(string $label): array
     {
         $options = ['label' => $label, 'translation_domain' => 'content_blocks_kit', 'required' => false];
-        if (!class_exists(ResponsiveType::class)) {
-            return [CheckboxType::class, $options];
-        }
-
         return [ResponsiveType::class, $options + ['entry_type' => CheckboxType::class]];
     }
 

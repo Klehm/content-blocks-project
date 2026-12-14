@@ -1297,7 +1297,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks",
-                "reference": "f21df120e9164c1fbfb53d69ac3741120e9eb41f"
+                "reference": "c3b77c4001e53981779c35030c3b93d609aeb018"
             },
             "require": {
                 "doctrine/collections": "^1.8 || ^2.0 || ^3.0",
@@ -1319,6 +1319,7 @@
                 "symfony/routing": "^6.4 || ^7.0 || ^8.0",
                 "symfony/security-csrf": "^6.4 || ^7.0 || ^8.0",
                 "symfony/stimulus-bundle": "^2.36 || ^3.0",
+                "symfony/string": "^6.4 || ^7.0 || ^8.0",
                 "symfony/translation-contracts": "^2.5 || ^3.0",
                 "symfony/twig-bundle": "^6.4 || ^7.0 || ^8.0",
                 "symfony/ux-live-component": "^2.36 || ^3.0",
@@ -1341,8 +1342,8 @@
                     "bundle": "ContentBlocks\\ContentBlocksBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.6.x-dev",
-                    "dev-main": "1.6.x-dev"
+                    "dev-master": "1.7.x-dev",
+                    "dev-main": "1.7.x-dev"
                 }
             },
             "autoload": {
@@ -1391,10 +1392,10 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks-kit",
-                "reference": "949ff5084e86bd496eb0f0b6d66f642352ab5835"
+                "reference": "03a90baffae2fca74ae0db53a7aa556f5b2a5c86"
             },
             "require": {
-                "klehm/content-blocks": "^1.6",
+                "klehm/content-blocks": "^1.7.2",
                 "php": ">=8.2",
                 "symfony/console": "^6.4 || ^7.0 || ^8.0",
                 "symfony/form": "^6.4 || ^7.0 || ^8.0",
@@ -1418,8 +1419,8 @@
                     "bundle": "ContentBlocks\\Kit\\ContentBlocksKitBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.6.x-dev",
-                    "dev-main": "1.6.x-dev"
+                    "dev-master": "1.7.x-dev",
+                    "dev-main": "1.7.x-dev"
                 }
             },
             "autoload": {

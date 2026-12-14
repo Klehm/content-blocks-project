@@ -1274,7 +1274,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks",
-                "reference": "f21df120e9164c1fbfb53d69ac3741120e9eb41f"
+                "reference": "c3b77c4001e53981779c35030c3b93d609aeb018"
             },
             "require": {
                 "doctrine/collections": "^1.8 || ^2.0 || ^3.0",
@@ -1296,6 +1296,7 @@
                 "symfony/routing": "^6.4 || ^7.0 || ^8.0",
                 "symfony/security-csrf": "^6.4 || ^7.0 || ^8.0",
                 "symfony/stimulus-bundle": "^2.36 || ^3.0",
+                "symfony/string": "^6.4 || ^7.0 || ^8.0",
                 "symfony/translation-contracts": "^2.5 || ^3.0",
                 "symfony/twig-bundle": "^6.4 || ^7.0 || ^8.0",
                 "symfony/ux-live-component": "^2.36 || ^3.0",
@@ -1318,8 +1319,8 @@
                     "bundle": "ContentBlocks\\ContentBlocksBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.6.x-dev",
-                    "dev-main": "1.6.x-dev"
+                    "dev-master": "1.7.x-dev",
+                    "dev-main": "1.7.x-dev"
                 }
             },
             "autoload": {
@@ -1368,7 +1369,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks-i18n",
-                "reference": "420188b2978b06eb988b9678af0c035b64cab101"
+                "reference": "c3300f9a94e05a4b07815e3739803d802447458b"
             },
             "require": {
                 "doctrine/dbal": "^3.6 || ^4.0",
@@ -1400,8 +1401,8 @@
                     "bundle": "ContentBlocks\\I18n\\ContentBlocksI18nBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.6.x-dev",
-                    "dev-main": "1.6.x-dev"
+                    "dev-master": "1.7.x-dev",
+                    "dev-main": "1.7.x-dev"
                 }
             },
             "autoload": {
@@ -1449,10 +1450,10 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks-kit",
-                "reference": "949ff5084e86bd496eb0f0b6d66f642352ab5835"
+                "reference": "03a90baffae2fca74ae0db53a7aa556f5b2a5c86"
             },
             "require": {
-                "klehm/content-blocks": "^1.6",
+                "klehm/content-blocks": "^1.7.2",
                 "php": ">=8.2",
                 "symfony/console": "^6.4 || ^7.0 || ^8.0",
                 "symfony/form": "^6.4 || ^7.0 || ^8.0",
@@ -1476,8 +1477,8 @@
                     "bundle": "ContentBlocks\\Kit\\ContentBlocksKitBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.6.x-dev",
-                    "dev-main": "1.6.x-dev"
+                    "dev-master": "1.7.x-dev",
+                    "dev-main": "1.7.x-dev"
                 }
             },
             "autoload": {
@@ -1524,7 +1525,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks-media",
-                "reference": "2b0581935c963e4c15029dc69ca4f66ff9310cc8"
+                "reference": "ca6e58c670cf2a8309ad3f325a5d28e6819ad5d9"
             },
             "require": {
                 "doctrine/dbal": "^3.6 || ^4.0",
@@ -1553,8 +1554,8 @@
                     "bundle": "ContentBlocks\\Media\\ContentBlocksMediaBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.6.x-dev",
-                    "dev-main": "1.6.x-dev"
+                    "dev-master": "1.7.x-dev",
+                    "dev-main": "1.7.x-dev"
                 }
             },
             "autoload": {
@@ -1601,7 +1602,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks-seo",
-                "reference": "15ad346727c7fcfd78354aceee42cd19bc4b2604"
+                "reference": "e36b866abfff645f6ac65727efd6f202cfdb66fb"
             },
             "require": {
                 "klehm/content-blocks": "^1.5",
@@ -1625,8 +1626,8 @@
                     "bundle": "ContentBlocks\\Seo\\ContentBlocksSeoBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.6.x-dev",
-                    "dev-main": "1.6.x-dev"
+                    "dev-master": "1.7.x-dev",
+                    "dev-main": "1.7.x-dev"
                 }
             },
             "autoload": {

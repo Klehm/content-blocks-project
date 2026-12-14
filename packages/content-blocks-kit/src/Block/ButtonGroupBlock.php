@@ -9,7 +9,6 @@ use ContentBlocks\BlockType\BlockPreviewHint;
 use ContentBlocks\BlockType\BlockPreviewHintInterface;
 use ContentBlocks\BlockType\BlockPurposeInterface;
 use ContentBlocks\Kit\Form\Type\ButtonGroupItemType;
-use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormTypeInterface;
@@ -109,7 +108,7 @@ class ButtonGroupBlock extends AbstractKitBlock implements BlockPreviewHintInter
     {
         [$type, $options] = $this->viewportSwitch('cb_kit.block.button_group.field.stack');
         $stored = $data['stackOnMobile'] ?? null;
-        if ($type !== CheckboxType::class && \is_bool($stored)) {
+        if (\is_bool($stored)) {
             $options['data'] = ['desktop' => false, 'tablet' => null, 'mobile' => $stored];
         }
 
