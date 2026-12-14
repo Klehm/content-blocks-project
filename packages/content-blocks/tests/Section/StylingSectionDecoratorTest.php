@@ -69,13 +69,15 @@ final class StylingSectionDecoratorTest extends TestCase
             '--cb-s-pad-d-t' => '40px',
             '--cb-s-pad-m-t' => '20px',
             '--cb-s-pad-d-r' => '12px',
+            '--cb-s-pad-d-b' => '0px',
             '--cb-s-pad-d-l' => '12px',
             '--cb-gap-d' => '24px',
             '--cb-gap-m' => '8px',
         ], $decoration->inlineStyles);
     }
 
-    public function testAllZeroPaddingKeepsTheStyledClassWithoutVars(): void
+    // Written, or left/right would fall back on the gutter.
+    public function testAllZeroPaddingIsWritten(): void
     {
         $zero = ['top' => 0, 'right' => 0, 'bottom' => 0, 'left' => 0];
         $decoration = (new StylingSectionDecorator())->decorate(
@@ -83,8 +85,27 @@ final class StylingSectionDecoratorTest extends TestCase
             new Section(),
         );
 
-        $this->assertSame([], $decoration->inlineStyles);
+        $this->assertSame([
+            '--cb-s-pad-d-t' => '0px',
+            '--cb-s-pad-d-r' => '0px',
+            '--cb-s-pad-d-b' => '0px',
+            '--cb-s-pad-d-l' => '0px',
+        ], $decoration->inlineStyles);
         $this->assertContains('cb-section--styled', $decoration->classes);
+    }
+
+    // Edge to edge on a phone only: the gutter stays above.
+    public function testAZeroSideSetOnMobileOnlyIsWritten(): void
+    {
+        $decoration = (new StylingSectionDecorator())->decorate(['styling' => ['padding' => [
+            'mobile' => ['top' => 26, 'left' => 0, 'right' => 0, 'bottom' => 28],
+            'desktop' => ['top' => 0, 'bottom' => 58],
+        ]]], new Section());
+
+        $this->assertSame('0px', $decoration->inlineStyles['--cb-s-pad-m-l']);
+        $this->assertSame('0px', $decoration->inlineStyles['--cb-s-pad-m-r']);
+        $this->assertSame('0px', $decoration->inlineStyles['--cb-s-pad-d-t']);
+        $this->assertArrayNotHasKey('--cb-s-pad-d-l', $decoration->inlineStyles);
     }
 
     public function testMarginEmitsCssVarsUnderDifferentShortName(): void

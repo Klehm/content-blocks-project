@@ -63,11 +63,13 @@ final class StylingBlockDecoratorTest extends TestCase
         $this->assertSame('10px', $decoration->inlineStyles['--cb-b-pad-d-t']);
         $this->assertSame('20px', $decoration->inlineStyles['--cb-b-pad-d-r']);
         $this->assertSame('5px', $decoration->inlineStyles['--cb-b-mar-m-t']);
-        $this->assertArrayNotHasKey('--cb-b-mar-m-r', $decoration->inlineStyles, 'the CSS default');
+        // Set, so written, even where it matches the CSS default.
+        $this->assertSame('0px', $decoration->inlineStyles['--cb-b-mar-m-r']);
+        $this->assertArrayNotHasKey('--cb-b-mar-d-r', $decoration->inlineStyles, 'unset');
         $this->assertContains('cb-block--styled', $decoration->classes);
     }
 
-    public function testAllZeroSpacingKeepsTheStyledClassWithoutVars(): void
+    public function testAllZeroSpacingIsWrittenAndStyled(): void
     {
         $zero = ['top' => 0, 'right' => 0, 'bottom' => 0, 'left' => 0];
         $decoration = (new StylingBlockDecorator())->decorate(
@@ -75,7 +77,12 @@ final class StylingBlockDecoratorTest extends TestCase
             new Block(),
         );
 
-        $this->assertSame([], $decoration->inlineStyles);
+        $this->assertSame([
+            '--cb-b-mar-d-t' => '0px',
+            '--cb-b-mar-d-r' => '0px',
+            '--cb-b-mar-d-b' => '0px',
+            '--cb-b-mar-d-l' => '0px',
+        ], $decoration->inlineStyles);
         $this->assertContains('cb-block--styled', $decoration->classes);
     }
 

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A padding or margin set to 0 is applied.** The first value of a side was
+  dropped when it was 0, so a section's left or right padding set to 0 (on a
+  phone, for slides edge to edge) fell back on the gutter. Every value an
+  editor sets is now written as its CSS variable, `0px` included; only a value
+  repeated from the viewport above is left out. Sections, columns and blocks.
+  A style attribute may gain `0px` variables where 0 was set, with no visible
+  change but for the left/right gutter.
+
 ## [1.7.2] - 2026-12-14
 
 No migration. Stored content renders the same markup: the new settings
