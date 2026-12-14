@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No migration.
+## [1.7.2] - 2026-12-14
+
+No migration. Stored content renders the same markup: the new settings
+change a page only once an editor sets them.
 
 ### Added
 

@@ -85,7 +85,7 @@ abstract class AbstractKitBlock extends AbstractBlockType
 
     /**
      * A switch per viewport, `[type, options]`; a plain checkbox on a core
-     * without ResponsiveType (before 1.8), which a view reads as desktop's.
+     * without ResponsiveType (before 1.7.2), which a view reads as desktop's.
      *
      * @return array{
      *     0: class-string<FormTypeInterface>,
