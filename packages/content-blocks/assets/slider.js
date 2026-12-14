@@ -1,15 +1,15 @@
 /**
- * Arrows, dots and autoplay for sections shown as a slider. CSS decides where
- * a section is one; this reads it back, so breakpoints live in layout.css.
+ * Arrows, dots and autoplay for a section shown as a slider, or a block's
+ * `[data-cb-slider]` container. CSS decides where it is one; this reads it.
  *
  * @see docs/internals/rendering.md#the-slider
  */
 const instances = new WeakMap();
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-function parseConfig(section) {
+function parseConfig(host) {
     try {
-        const config = JSON.parse(section.getAttribute('data-cb-slider') || '{}');
+        const config = JSON.parse(host.getAttribute('data-cb-slider') || '{}');
         return config && typeof config === 'object' ? config : {};
     } catch (_) {
         return {};
@@ -31,12 +31,20 @@ function makeButton(className, text, ariaLabel) {
     return button;
 }
 
+/** A section scrolls its row; a block, the track it marks. */
+function trackOf(host) {
+    return host.classList.contains('cb-section')
+        ? host.querySelector(':scope > .cb-row')
+        : host.querySelector(':scope > .cb-slider__track');
+}
+
 class Slider {
-    constructor(section) {
-        this.section = section;
-        this.raw = section.getAttribute('data-cb-slider');
-        this.config = parseConfig(section);
-        this.row = section.querySelector(':scope > .cb-row');
+    constructor(host) {
+        this.host = host;
+        this.isSection = host.classList.contains('cb-section');
+        this.raw = host.getAttribute('data-cb-slider');
+        this.config = parseConfig(host);
+        this.row = trackOf(host);
         this.active = false;
         this.paused = false;
         this.timer = null;
@@ -83,10 +91,10 @@ class Slider {
         this.onVisibility = () => this.schedule();
 
         this.row.addEventListener('scroll', this.onScroll, { passive: true });
-        section.addEventListener('pointerenter', this.pause);
-        section.addEventListener('pointerleave', this.resume);
-        section.addEventListener('focusin', this.pause);
-        section.addEventListener('focusout', this.resume);
+        host.addEventListener('pointerenter', this.pause);
+        host.addEventListener('pointerleave', this.resume);
+        host.addEventListener('focusin', this.pause);
+        host.addEventListener('focusout', this.resume);
         document.addEventListener('visibilitychange', this.onVisibility);
         reducedMotion.addEventListener?.('change', this.onVisibility);
         this.observer = new ResizeObserver(() => this.refresh());
@@ -96,13 +104,13 @@ class Slider {
 
     /** What a patch can change without resizing the row. */
     currentSignature() {
-        return `${this.section.className}|${this.row.childElementCount}`;
+        return `${this.host.className}|${this.row.childElementCount}`;
     }
 
-    /** Live columns in visual order; hidden ones (deletions) are skipped. */
+    /** Live slides in visual order; hidden ones (deletions) are skipped. */
     slides() {
         return Array.from(this.row.children)
-            .filter((node) => node.classList.contains('cb-col'))
+            .filter((node) => !this.isSection || node.classList.contains('cb-col'))
             .filter((node) => node.getClientRects().length > 0)
             .sort((a, b) => a.offsetLeft - b.offsetLeft);
     }
@@ -110,7 +118,7 @@ class Slider {
     refresh() {
         // Re-added: a builder patch copies the server's class list over it.
         if (this.controls.childElementCount > 0) {
-            this.section.classList.add('cb-slider--enhanced');
+            this.host.classList.add('cb-slider--enhanced');
         }
         const snap = getComputedStyle(this.row).scrollSnapType;
         const active = snap.indexOf('x') !== -1;
@@ -233,7 +241,7 @@ class Slider {
     /** Autoplay rewinds at the end. Never in the builder, never reduced. */
     schedule() {
         const seconds = Number(this.config.autoplay) || 0;
-        const editing = this.section.closest('[data-cb-preview]') !== null;
+        const editing = this.host.closest('[data-cb-preview]') !== null;
         const run = seconds > 0 && !editing && this.active && !this.paused
             && !reducedMotion.matches && !document.hidden
             && this.positions.length > 1;
@@ -250,37 +258,51 @@ class Slider {
         if (this.frame !== null) cancelAnimationFrame(this.frame);
         this.observer.disconnect();
         this.row.removeEventListener('scroll', this.onScroll);
-        this.section.removeEventListener('pointerenter', this.pause);
-        this.section.removeEventListener('pointerleave', this.resume);
-        this.section.removeEventListener('focusin', this.pause);
-        this.section.removeEventListener('focusout', this.resume);
+        this.host.removeEventListener('pointerenter', this.pause);
+        this.host.removeEventListener('pointerleave', this.resume);
+        this.host.removeEventListener('focusin', this.pause);
+        this.host.removeEventListener('focusout', this.resume);
         document.removeEventListener('visibilitychange', this.onVisibility);
         reducedMotion.removeEventListener?.('change', this.onVisibility);
         this.toggleRow(false);
         this.markSlides([]);
         this.controls.remove();
-        this.section.classList.remove('cb-slider--enhanced');
+        this.host.classList.remove('cb-slider--enhanced');
     }
 }
 
-/** Attaches, refreshes or detaches each section to match its attribute. */
+const hosts = new Set();
+
+/** Attaches, refreshes or detaches each host to match its attribute. */
 function scan() {
-    document.querySelectorAll('.cb-section').forEach((section) => {
-        const instance = instances.get(section);
-        const raw = section.getAttribute('data-cb-slider');
-        const row = section.querySelector(':scope > .cb-row');
+    const seen = new Set();
+    document.querySelectorAll('.cb-section, [data-cb-slider]').forEach((host) => {
+        seen.add(host);
+        const instance = instances.get(host);
+        const raw = host.getAttribute('data-cb-slider');
+        const row = trackOf(host);
         if (instance && instance.raw === raw && instance.row === row) {
             if (instance.signature !== instance.currentSignature()) {
                 instance.refresh();
             }
             return;
         }
-        if (instance) {
-            instance.destroy();
-            instances.delete(section);
+        if (instance) detach(host);
+        if (raw !== null && row) {
+            instances.set(host, new Slider(host));
+            hosts.add(host);
         }
-        if (raw !== null && row) instances.set(section, new Slider(section));
     });
+    // Replaced by a hot reload, or no longer a slider.
+    for (const host of hosts) {
+        if (!seen.has(host)) detach(host);
+    }
+}
+
+function detach(host) {
+    instances.get(host)?.destroy();
+    instances.delete(host);
+    hosts.delete(host);
 }
 
 let pending = null;
@@ -293,7 +315,7 @@ function scheduleScan() {
 }
 
 scan();
-// The builder inserts and patches sections in place.
+// The builder inserts and patches sections and blocks in place.
 new MutationObserver(scheduleScan).observe(document.body, {
     subtree: true,
     childList: true,

@@ -587,6 +587,49 @@ ContentBlocks\Rendering\EntrypointResolverInterface: '@App\Assets\ViteEntrypoint
 
 Your alias wins over the Encore one if both bundles are installed.
 
+## A carousel inside a block
+
+A block with slides of its own (a card carousel, a product list that scrolls on a phone, plans with *previous* / *next*) runs on the same slider as a section: the same settings, arrows, dots, autoplay, loop and labels, with no script to write. Three pieces:
+
+```php
+use ContentBlocks\BlockType\BlockAssets;
+use ContentBlocks\Form\Type\SliderOptionsType;
+
+public function buildForm(FormBuilderInterface $builder, array $data): void
+{
+    $builder->add('slider', SliderOptionsType::class, ['label' => 'Carousel']);
+}
+
+public function getDefaultData(): array
+{
+    return ['slider' => SliderOptionsType::DEFAULTS];
+}
+
+public function assets(array $data): BlockAssets
+{
+    return new BlockAssets(modules: [BlockAssets::SLIDER]);
+}
+```
+
+```twig
+{% set slider = cb_slider(data.slider ?? null) %}
+<div class="my-cards {{ slider.class }}" style="{{ slider.style }}" data-cb-slider="{{ slider.config }}">
+    <div class="cb-slider__track">
+        {% for card in data.cards %}
+            <article class="my-card">…</article>
+        {% endfor %}
+    </div>
+</div>
+```
+
+- **`SliderOptionsType`** stores where the block is a slider (`enabled`, per viewport), the slides per view (`perView`, per viewport), a glimpse of the next slide (`peek`, a share of the row in percent, per viewport), `controls` (`both`, `arrows`, `dots`, `none`), `autoplay` (seconds, 0 is off) and `loop` (the arrows rewind at the ends). The per-viewport ones are [settings per viewport](./responsive-settings.md): a blank tablet or mobile value takes the one above.
+- **`cb_slider()`** reads the stored options (clamped, of any age) and gives the container its classes (`cb-slider-d-on`, `cb-slider-m-off`…), its CSS variables and its `data-cb-slider` config with the labels translated.
+- **`.cb-slider__track`** is a direct child of the container, and each of its children is a slide. Where the block is not a slider, the package's CSS leaves the track alone: lay it out as you like (a grid on desktop, say), and it scrolls and snaps only on the viewports where `enabled` is on.
+- **`BlockAssets::SLIDER`** links the package's `slider.js` on a page that renders the block, as for a section slider. A module runs once per URL, so a page with several carousels, or a section slider too, loads it once.
+- **Hot reload works as is**: the script watches the page, so a block re-rendered in the preview is set up again, with no `cb:block:rendered` listener. Autoplay never runs in the builder preview, nor under `prefers-reduced-motion`.
+
+The gap between slides is `--cb-slider-track-gap` (1rem by default). The sandbox's `CarouselBlock` is a working example.
+
 ## Styling your block
 
 Custom blocks automatically get the shared **Styling** group (padding, margin, background color, max-width) in their edit form, and can reuse the palette color type and the `cb-condition` conditional-field controller. See [Styling](./styling.md) for how to extend the styling sub-form and add block decorators.

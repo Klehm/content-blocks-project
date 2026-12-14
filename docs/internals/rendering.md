@@ -756,6 +756,27 @@ The editor's size is `--cb-slide-peek-size`, not `--cb-slide-peek`. A host may
 set the latter on the row, and a declaration there beats a value inherited from
 the section's `style`. The row rule reads the editor's variable first.
 
+### A block's slider
+
+A block carousel is a host of its own: any `[data-cb-slider]` element whose
+direct child is `.cb-slider__track`, every child of the track a slide. One
+script for both kinds, so the controls, the ARIA and the autoplay rules cannot
+drift; `trackOf()` is the only place that tells a section from a block. The
+script keeps a `Set` of hosts beside its `WeakMap`, since a block replaced by a
+hot reload is no longer in the document to be found: whatever the last scan did
+not see is destroyed, listeners and observer with it.
+
+The CSS keeps the section's rule of disjoint ranges. The view resolves
+inheritance (`cb_slider()` → `Responsive`), so each range reads one class
+(`cb-slider-{d,t,m}-on`) and one set of variables, and a range that is off
+gets no rule at all: the block's own layout stays in charge there. The peek is
+a share of the track, its gap included, unlike the section's sliver plus one
+gap, because a block has no on/off switch for it: `0%` must be no peek at all.
+
+The script is linked through `BlockAssets::SLIDER` (`content-blocks:slider`),
+which `BlockAssetUrls` turns into the versioned route `cb_asset_path()` gives.
+A block cannot generate that URL itself: `assets()` has no router.
+
 ## Columns per row
 
 `SectionDisplay::columnsPerRow()` lists the viewports that have a value **and**

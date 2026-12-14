@@ -28,7 +28,7 @@ It stores `{"desktop": …, "tablet": …, "mobile": …}`.
 | `viewport_options` | `[]` | Per viewport, merged over `entry_options`: `['desktop' => ['attr' => ['placeholder' => '3']]]`. |
 | `inherit` | `true` | A blank tablet or mobile value takes the viewport above. |
 
-With `inherit`, a choice below desktop offers *As above* (its empty value), and a checkbox below desktop becomes a three-way select (*As above* / *Yes* / *No*): a checkbox cannot say "as above".
+With `inherit`, a choice below desktop offers *Same as above* (its empty value), and a checkbox below desktop becomes a three-way select (*Same as above* / *Yes* / *No*): a checkbox cannot say "as above".
 
 **Moving an existing setting to viewports needs no migration.** A plain value already stored (`true`, `335`) opens as the desktop's, and with `inherit` it holds for every viewport, as it did before. The setting keeps its key; only its shape changes on the next save.
 

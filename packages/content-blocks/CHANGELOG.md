@@ -23,7 +23,7 @@ No migration.
   `entry_type` (`ChoiceType`, `IntegerType`, `CheckboxType`…) under the
   sidebar's desktop / tablet / mobile switcher and stores
   `{desktop, tablet, mobile}`. With `inherit` (default) a blank viewport
-  takes the one above; below desktop a choice offers *As above* and a
+  takes the one above; below desktop a choice offers *Same as above* and a
   checkbox becomes a three-way select. A plain value already stored opens as
   the desktop's, so a setting moves to viewports without a migration.
   `Responsive::resolve()` reads it back, and the Twig functions
@@ -31,6 +31,15 @@ No migration.
   give one CSS variable or class per range. `SliderPerViewType` and
   `ResponsiveLengthType` are now built on it; what they store is unchanged.
   Guide: *Settings per viewport*.
+- **A carousel inside a block runs on the section slider.** Any
+  `[data-cb-slider]` container with a `.cb-slider__track` child is set up by
+  `slider.js`: arrows, dots, autoplay, loop, ARIA, as for a section, and again
+  after a hot reload of the preview. `SliderOptionsType` gives a block the
+  settings (where it is a slider, slides per view and a glimpse of the next
+  slide per viewport, controls, autoplay, loop), the Twig function
+  `cb_slider()` the container's classes, variables and config, and
+  `BlockAssets::SLIDER` links the script on the pages that render the block.
+  Guide: *Custom blocks*, *A carousel inside a block*.
 
 ## [1.7.1] - 2026-12-11
 

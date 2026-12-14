@@ -109,6 +109,10 @@ cb:
         previous: "Slide précédente"
         next: "Slide suivante"
         goto: "Aller à la slide %n%"
+        options:
+            enabled: "Afficher en slider"
+            peek: "Aperçu de la slide suivante (%)"
+            peek_help: "La part de la rangée laissée à la slide suivante, espace compris. 0 : aucun. 33 avec une slide à la fois en montre environ la moitié."
     responsive:
         inherit: "Comme au-dessus"
         yes: "Oui"

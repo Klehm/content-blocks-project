@@ -1,0 +1,10 @@
+{# CarouselBlock: the core's slider on a block's own container. #}
+{% set slider = cb_slider(data.slider ?? null) %}
+{% set slides = (data.slides|default(''))|split("\n")|map(l => l|trim)|filter(l => l is not empty) %}
+<div class="sandbox-carousel {{ slider.class }}" style="{{ slider.style }}" data-cb-slider="{{ slider.config }}">
+    <div class="cb-slider__track">
+        {% for slide in slides %}
+            <div class="sandbox-carousel__slide" style="padding: 2rem 1rem; background: #eef2f7; text-align: center;">{{ slide }}</div>
+        {% endfor %}
+    </div>
+</div>

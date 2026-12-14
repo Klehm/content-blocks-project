@@ -63,7 +63,7 @@ test('an older mobile stacking opens as the mobile one, and desktop can stack', 
     const mobile = form.locator('select[name$="[stackOnMobile][mobile]"]');
     await expect(mobile).toBeVisible();
     await expect(mobile.locator('option:checked')).toHaveText(/^(Yes|Oui)$/);
-    await expect(mobile.locator('option[value=""]')).toHaveText(/As above|Comme au-dessus/);
+    await expect(mobile.locator('option[value=""]')).toHaveText(/Same as above|Comme au-dessus/);
 
     await row.locator('.cb-viewport-tabs__btn[data-viewport="desktop"]').click();
     const saved = page.waitForResponse((r) => r.url().includes('/_components/') && r.request().method() === 'POST');
