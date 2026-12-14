@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.3] - 2026-12-14
+
 No migration. A slider renders the same markup until an editor turns a new
 setting on; a padding or margin set to 0 now writes its `0px` variable (see
 *Fixed*).

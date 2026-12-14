@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.3] - 2026-12-14
+
+Still requires `klehm/content-blocks` ^1.7.2. No migration.
+
 ### Added
 
 - **A full-width image takes a fixed height.** The *full* size now offers

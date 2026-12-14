@@ -7,6 +7,13 @@ this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.7.3] - 2026-12-14
+
+No change in the SEO package itself. Continuous scrolling and more slider
+settings, a padding or margin set to 0 applied (`klehm/content-blocks`); a
+full-width image with a fixed height (`klehm/content-blocks-kit`). The five
+packages are tagged together.
+
 ## [1.7.2] - 2026-12-14
 
 No change in the SEO package itself. Settings per viewport
