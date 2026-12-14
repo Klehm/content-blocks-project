@@ -9,9 +9,10 @@ this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [1.7.2] - 2026-12-14
 
-No change in the SEO package itself. A click on a tab puts its anchor in the
-address bar, and the section sidebar gives the link to copy
-(`klehm/content-blocks`). The five packages are tagged together.
+No change in the SEO package itself. Settings per viewport
+(`ResponsiveType`), a carousel inside a block and the anchor link of a tab
+(`klehm/content-blocks`); button width per viewport
+(`klehm/content-blocks-kit`). The five packages are tagged together.
 
 ## [1.7.1] - 2026-12-11
 

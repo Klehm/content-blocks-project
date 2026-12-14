@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.7.2] - 2026-12-14
 
-No migration. The public markup is unchanged: only the address bar follows a
-click on a tab of a section that has an anchor.
+No migration. Stored content renders the same markup: the new settings
+change a page only once an editor sets them.
 
 ### Added
 
