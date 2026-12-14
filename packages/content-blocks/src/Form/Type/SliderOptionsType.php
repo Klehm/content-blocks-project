@@ -6,6 +6,7 @@ namespace ContentBlocks\Form\Type;
 
 use ContentBlocks\Section\SectionDisplay;
 use ContentBlocks\Slider\BlockSlider;
+use ContentBlocks\Slider\SliderConfig;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -30,6 +31,16 @@ final class SliderOptionsType extends AbstractType
         BlockSlider::CONTROLS => 'both',
         BlockSlider::AUTOPLAY => 0,
         BlockSlider::LOOP => false,
+        BlockSlider::CONTINUOUS => false,
+        BlockSlider::SPEED => SectionDisplay::DEFAULT_SPEED,
+        BlockSlider::HOVER_SPEED => SliderConfig::DEFAULT_HOVER_SPEED,
+        BlockSlider::DIRECTION => 'forward',
+        BlockSlider::HIDE_PAUSE => false,
+        BlockSlider::STEP => 'slide',
+        BlockSlider::CENTER => false,
+        BlockSlider::DRAG => false,
+        BlockSlider::INDICATOR => 'dots',
+        BlockSlider::GAP => ['desktop' => null, 'tablet' => null, 'mobile' => null],
     ];
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
@@ -49,6 +60,20 @@ final class SliderOptionsType extends AbstractType
                 'entry_type' => IntegerType::class,
                 'entry_options' => ['attr' => ['min' => 0, 'max' => BlockSlider::MAX_PEEK]],
             ])
+            ->add(BlockSlider::CENTER, CheckboxType::class, $domain + [
+                'required' => false,
+                'label' => 'cb.slider.options.center',
+                'help' => 'cb.slider.options.center_help',
+            ])
+            ->add(BlockSlider::GAP, ResponsiveType::class, $domain + [
+                'label' => 'cb.slider.options.gap',
+                'entry_type' => IntegerType::class,
+                'entry_options' => ['attr' => [
+                    'min' => 0,
+                    'max' => BlockSlider::MAX_GAP,
+                    'placeholder' => '16',
+                ]],
+            ])
             ->add(BlockSlider::CONTROLS, ChoiceType::class, $domain + [
                 'label' => 'cb.section.settings.slider_controls',
                 'choices' => [
@@ -59,15 +84,68 @@ final class SliderOptionsType extends AbstractType
                 ],
                 'choice_translation_domain' => 'content_blocks',
             ])
+            ->add(BlockSlider::INDICATOR, ChoiceType::class, $domain + [
+                'label' => 'cb.slider.options.indicator',
+                'choices' => SectionSettingsType::INDICATOR_CHOICES,
+                'choice_translation_domain' => 'content_blocks',
+                'row_attr' => ['data-cb-condition' => BlockSlider::CONTROLS . ':both|dots'],
+            ])
+            ->add(BlockSlider::STEP, ChoiceType::class, $domain + [
+                'label' => 'cb.slider.options.step',
+                'choices' => SectionSettingsType::STEP_CHOICES,
+                'choice_translation_domain' => 'content_blocks',
+            ])
+            ->add(BlockSlider::CONTINUOUS, CheckboxType::class, $domain + [
+                'required' => false,
+                'label' => 'cb.section.settings.slider_continuous',
+                'help' => 'cb.section.settings.slider_continuous_help',
+            ])
+            ->add(BlockSlider::SPEED, IntegerType::class, $domain + [
+                'required' => false,
+                'label' => 'cb.section.settings.slider_speed',
+                'attr' => [
+                    'min' => SectionDisplay::MIN_SPEED,
+                    'max' => SectionDisplay::MAX_SPEED,
+                    'placeholder' => (string) SectionDisplay::DEFAULT_SPEED,
+                ],
+                'row_attr' => ['data-cb-condition' => BlockSlider::CONTINUOUS . ':true'],
+            ])
+            ->add(BlockSlider::HOVER_SPEED, IntegerType::class, $domain + [
+                'required' => false,
+                'label' => 'cb.slider.options.hover_speed',
+                'help' => 'cb.slider.options.hover_speed_help',
+                'attr' => [
+                    'min' => 0,
+                    'max' => 100,
+                    'placeholder' => (string) SliderConfig::DEFAULT_HOVER_SPEED,
+                ],
+                'row_attr' => ['data-cb-condition' => BlockSlider::CONTINUOUS . ':true'],
+            ])
+            ->add(BlockSlider::DIRECTION, ChoiceType::class, $domain + [
+                'label' => 'cb.slider.options.direction',
+                'choices' => SectionSettingsType::DIRECTION_CHOICES,
+                'choice_translation_domain' => 'content_blocks',
+                'row_attr' => ['data-cb-condition' => BlockSlider::CONTINUOUS . ':true'],
+            ])
             ->add(BlockSlider::AUTOPLAY, IntegerType::class, $domain + [
                 'required' => false,
                 'label' => 'cb.section.settings.slider_autoplay',
                 'help' => 'cb.section.settings.slider_autoplay_help',
                 'attr' => ['min' => 0, 'max' => SectionDisplay::MAX_AUTOPLAY, 'placeholder' => '0'],
+                'row_attr' => ['data-cb-condition' => BlockSlider::CONTINUOUS . ':false'],
+            ])
+            ->add(BlockSlider::HIDE_PAUSE, CheckboxType::class, $domain + [
+                'required' => false,
+                'label' => 'cb.slider.options.hide_pause',
+                'help' => 'cb.slider.options.hide_pause_help',
             ])
             ->add(BlockSlider::LOOP, CheckboxType::class, $domain + [
                 'required' => false,
                 'label' => 'cb.section.settings.slider_loop',
+            ])
+            ->add(BlockSlider::DRAG, CheckboxType::class, $domain + [
+                'required' => false,
+                'label' => 'cb.slider.options.drag',
             ]);
 
         // Missing keys read as the defaults, or the switch would save "off".
@@ -83,6 +161,8 @@ final class SliderOptionsType extends AbstractType
             'data_class' => null,
             'required' => false,
             'translation_domain' => 'content_blocks',
+            // Its own scope: a block field named `continuous` stays out of it.
+            'attr' => ['data-controller' => 'cb-condition'],
         ]);
     }
 

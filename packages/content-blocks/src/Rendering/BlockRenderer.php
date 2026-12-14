@@ -456,7 +456,12 @@ final class BlockRenderer implements BlockRendererInterface
      *     display: string,
      *     displays: array{desktop: string, tablet: string, mobile: string},
      *     accordion: array{single: bool, collapsed: bool},
-     *     slider: array{controls: string, autoplay: int, loop: bool}|null,
+     *     slider: array{
+     *         controls: string,
+     *         autoplay: int,
+     *         loop: bool,
+     *         continuous?: int,
+     *     }|null,
      *     deleted: bool,
      *     tab: array{
      *         title: ?string,

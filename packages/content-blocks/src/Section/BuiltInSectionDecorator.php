@@ -93,6 +93,9 @@ final class BuiltInSectionDecorator implements SectionDecoratorInterface
             if ($peek !== null) {
                 $styles['--cb-slide-peek-size'] = $peek . '%';
             }
+            if (($settings[SectionDisplay::SLIDER_CENTER] ?? false) === true) {
+                $classes[] = 'cb-section--slider-center';
+            }
         }
         $classes = [...$classes, ...ViewportVisibility::classes(ViewportVisibility::ofSection($settings))];
 

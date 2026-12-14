@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ContentBlocks\Section;
 
+use ContentBlocks\Slider\SliderConfig;
+
 /**
  * How a section shows its columns, per viewport: side by side, as a slider,
  * as tabs or as accordion panels. `display` is the desktop value.
@@ -41,6 +43,27 @@ final class SectionDisplay
     public const CONTROLS = ['both', 'arrows', 'dots', 'none'];
     public const MAX_PER_VIEW = 6;
     public const MAX_AUTOPLAY = 60;
+    /** Glides at a steady speed instead of stepping; replaces autoplay. */
+    public const SLIDER_CONTINUOUS = 'sliderContinuous';
+    /** Its speed, in pixels per second. */
+    public const SLIDER_SPEED = 'sliderSpeed';
+    public const MIN_SPEED = 5;
+    public const MAX_SPEED = 400;
+    public const DEFAULT_SPEED = 40;
+    /** Percent of the speed kept on hover; 0 stops it. */
+    public const SLIDER_HOVER_SPEED = 'sliderHoverSpeed';
+    /** `forward` (default) or `backward`. */
+    public const SLIDER_DIRECTION = 'sliderDirection';
+    /** The pause button shows whenever the slider moves on its own. */
+    public const SLIDER_HIDE_PAUSE = 'sliderHidePause';
+    /** What an arrow moves: `slide` (default) or `page`. */
+    public const SLIDER_STEP = 'sliderStep';
+    /** The active slide in the middle, the glimpse split on both sides. */
+    public const SLIDER_CENTER = 'sliderCenter';
+    /** Dragging with a mouse, as a finger swipes. */
+    public const SLIDER_DRAG = 'sliderDrag';
+    /** `dots` (default), `counter` or `progress`. */
+    public const SLIDER_INDICATOR = 'sliderIndicator';
 
     /** Grid setting: how many columns a row holds, per viewport. */
     public const COLUMNS_PER_ROW = 'columnsPerRow';
@@ -241,23 +264,57 @@ final class SectionDisplay
     }
 
     /**
+     * An option at its default is left out: a slider that sets none keeps
+     * the config it had.
+     *
      * @param array<string, mixed> $settings
      *
-     * @return array{controls: string, autoplay: int, loop: bool}
+     * @return array{
+     *     controls: string,
+     *     autoplay: int,
+     *     loop: bool,
+     *     continuous?: int,
+     *     hoverSpeed?: int,
+     *     direction?: string,
+     *     pauseButton?: false,
+     *     step?: string,
+     *     drag?: true,
+     *     indicator?: string,
+     * }
      */
     public static function sliderOptions(array $settings): array
     {
-        $controls = $settings[self::SLIDER_CONTROLS] ?? null;
-        $autoplay = $settings[self::SLIDER_AUTOPLAY] ?? 0;
-        if (\is_string($autoplay) && ctype_digit($autoplay)) {
-            $autoplay = (int) $autoplay;
+        return SliderConfig::build([
+            'controls' => $settings[self::SLIDER_CONTROLS] ?? null,
+            'autoplay' => $settings[self::SLIDER_AUTOPLAY] ?? null,
+            'loop' => $settings[self::SLIDER_LOOP] ?? null,
+            'continuous' => $settings[self::SLIDER_CONTINUOUS] ?? null,
+            'speed' => $settings[self::SLIDER_SPEED] ?? null,
+            'hoverSpeed' => $settings[self::SLIDER_HOVER_SPEED] ?? null,
+            'direction' => $settings[self::SLIDER_DIRECTION] ?? null,
+            'hidePause' => $settings[self::SLIDER_HIDE_PAUSE] ?? null,
+            'step' => $settings[self::SLIDER_STEP] ?? null,
+            'drag' => $settings[self::SLIDER_DRAG] ?? null,
+            'indicator' => $settings[self::SLIDER_INDICATOR] ?? null,
+        ]);
+    }
+
+    /**
+     * Pixels per second, 0 when the switch is off; a missing or unreadable
+     * speed is the default, an out-of-range one is brought in range.
+     */
+    public static function continuousSpeed(mixed $enabled, mixed $speed): int
+    {
+        if ($enabled !== true) {
+            return 0;
+        }
+        if (\is_string($speed) && ctype_digit($speed)) {
+            $speed = (int) $speed;
         }
 
-        return [
-            'controls' => \in_array($controls, self::CONTROLS, true) ? $controls : 'both',
-            'autoplay' => \is_int($autoplay) ? max(0, min($autoplay, self::MAX_AUTOPLAY)) : 0,
-            'loop' => ($settings[self::SLIDER_LOOP] ?? false) === true,
-        ];
+        return \is_int($speed)
+            ? max(self::MIN_SPEED, min($speed, self::MAX_SPEED))
+            : self::DEFAULT_SPEED;
     }
 
     private static function count(mixed $value): ?int

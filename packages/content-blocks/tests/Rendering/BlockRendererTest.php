@@ -979,7 +979,26 @@ final class BlockRendererTest extends TestCase
         $this->assertSame(1, substr_count($html, 'data-cb-slider='));
         $this->assertStringContainsString('&quot;controls&quot;:&quot;dots&quot;,&quot;autoplay&quot;:5,&quot;loop&quot;:false', $html);
         $this->assertStringContainsString('&quot;previous&quot;:&quot;cb.slider.previous&quot;', $html);
+        $this->assertStringContainsString('&quot;pause&quot;:&quot;cb.slider.pause&quot;', $html);
         $this->assertSame(1, substr_count($html, 'src="/_route/content_blocks_asset_slider"'));
+    }
+
+    public function testAContinuousSliderPassesItsSpeedToTheScript(): void
+    {
+        $area = $this->makeArea();
+        $section = $this->makeSection($area, 'two_cols', 0, 0, 98);
+        $section->setPublishedSettings([
+            'display' => 'slider',
+            'sliderContinuous' => true,
+            'sliderSpeed' => 30,
+            'sliderIndicator' => 'counter',
+        ]);
+        $this->makeColumn($section, 0, 0);
+
+        $html = $this->makeRenderer()->render($area, new RenderContext(RenderMode::PUBLIC));
+
+        $this->assertStringContainsString('&quot;loop&quot;:false,&quot;continuous&quot;:30', $html);
+        $this->assertStringContainsString('&quot;counter&quot;:&quot;cb.slider.counter&quot;', $html);
     }
 
     public function testAPageWithoutSliderLoadsNoScript(): void

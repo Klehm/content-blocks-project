@@ -15,7 +15,12 @@
         previous: 'cb.slider.previous'|trans({}, 'content_blocks'),
         next: 'cb.slider.next'|trans({}, 'content_blocks'),
         goto: 'cb.slider.goto'|trans({}, 'content_blocks'),
-    } })|json_encode }}"{% endif %}
+    }|merge((slider.autoplay ?? 0) > 0 or (slider.continuous ?? 0) > 0 ? {
+        pause: 'cb.slider.pause'|trans({}, 'content_blocks'),
+        play: 'cb.slider.play'|trans({}, 'content_blocks'),
+    } : {})|merge((slider.indicator ?? null) == 'counter' ? {
+        counter: 'cb.slider.counter'|trans({}, 'content_blocks'),
+    } : {}) })|json_encode }}"{% endif %}
     {% if tabPanel ?? null %}role="region" aria-labelledby="{{ tabPanel }}-label" data-cb-tab-panel="{{ tabPanel }}"{% endif %}
     {# The overlay compares it on a hot patch: a changed tab is a regrouping. #}
     {% if isPreview and (section.tab ?? null) %}data-cb-tab="{{ section.tab|filter((v, k) => k != 'settings')|json_encode }}"{% endif %}

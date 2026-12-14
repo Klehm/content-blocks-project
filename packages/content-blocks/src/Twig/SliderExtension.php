@@ -24,6 +24,12 @@ final class SliderExtension extends AbstractExtension
         'next' => 'cb.slider.next',
         'goto' => 'cb.slider.goto',
     ];
+    /** Only for a slider that moves on its own, or counts. */
+    private const MOTION_LABELS = [
+        'pause' => 'cb.slider.pause',
+        'play' => 'cb.slider.play',
+    ];
+    private const COUNTER_LABELS = ['counter' => 'cb.slider.counter'];
 
     public function __construct(
         private readonly ?TranslatorInterface $translator = null,
@@ -45,8 +51,16 @@ final class SliderExtension extends AbstractExtension
     {
         $view = BlockSlider::view($options);
         $labels = [];
+        $config = $view['config'];
+        $ids = self::LABELS;
+        if ($config['autoplay'] > 0 || ($config['continuous'] ?? 0) > 0) {
+            $ids += self::MOTION_LABELS;
+        }
+        if (($config['indicator'] ?? null) === 'counter') {
+            $ids += self::COUNTER_LABELS;
+        }
         if ($this->translator !== null) {
-            foreach (self::LABELS as $key => $id) {
+            foreach ($ids as $key => $id) {
                 $labels[$key] = $this->translator->trans($id, [], 'content_blocks');
             }
         }

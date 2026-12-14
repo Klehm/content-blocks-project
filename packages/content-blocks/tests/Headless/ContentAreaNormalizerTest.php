@@ -179,8 +179,16 @@ final class ContentAreaNormalizerTest extends TestCase
             'controls' => 'both',
             'autoplay' => 0,
             'loop' => false,
+            'continuous' => 0,
+            'hoverSpeed' => 25,
+            'direction' => 'forward',
+            'pauseButton' => true,
+            'step' => 'slide',
+            'drag' => false,
+            'indicator' => 'dots',
             'perView' => ['desktop' => 1, 'tablet' => 1, 'mobile' => 1],
             'peek' => false,
+            'center' => false,
             'peekSize' => null,
         ], $section['slider']);
         $this->assertNull($section['anchor']);

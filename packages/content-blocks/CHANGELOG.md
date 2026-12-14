@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No migration. A slider renders the same markup until an editor turns the new
+setting on.
+
+### Added
+
+- **Continuous scrolling for a slider.** A section shown as a slider
+  (`sliderContinuous`, `sliderSpeed`) and a block's carousel
+  (`SliderOptionsType`: `continuous`, `speed`) can glide at a steady speed,
+  5 to 400 pixels per second (40 by default), instead of stepping from slide
+  to slide. The slides no longer snap while they move; at the end the slider
+  rests, then goes back to the start (no infinite loop). Hover slows it to a
+  quarter, a swipe, a wheel, an arrow or a dot holds it 1.5 s, keyboard focus
+  stops it, and it never runs under `prefers-reduced-motion`, in a hidden tab,
+  off screen or in the builder. The arrows go to the next card in their
+  direction. It replaces autoplay, which the sidebar hides while it is on.
+  The config gets `continuous` only when on; the headless `slider` gets
+  `continuous` (0 when off).
+- **Speed on hover and direction for continuous scrolling.** *Speed on hover*
+  (`sliderHoverSpeed` / `hoverSpeed`, 0–100%, 25 by default; 0 stops it) and
+  *Direction* (`sliderDirection` / `direction`: `forward`, or `backward`,
+  which starts on the last slide).
+- **A pause button on a slider that moves on its own.** Autoplay and
+  continuous scrolling get a pause / play button among the controls (WCAG
+  2.2.2: on a phone nothing else stops the movement), hidden whenever nothing
+  moves. *Hide the pause button* (`sliderHidePause` / `hidePause`) removes it.
+- **More slider settings**, for sections and block carousels:
+  *The arrows move* one slide or a whole page (`sliderStep` / `step`);
+  *Position indicator* dots, counter (*2 / 5*) or progress bar
+  (`sliderIndicator` / `indicator`); *Drag with the mouse* (`sliderDrag` /
+  `drag`); *Center the active slide*, the glimpse split on both sides
+  (`sliderCenter` / `center`; a section needs the glimpse on). A block
+  carousel also gets *Space between slides* per viewport (`gap`, in px); a
+  section keeps its column gap.
+- `ContentBlocks\Slider\SliderConfig`: the one reader of slider options for
+  sections and blocks. An option at its default stays out of `data-cb-slider`,
+  so existing sliders render the same bytes; the headless `slider` lists them
+  all.
+
 ## [1.7.2] - 2026-12-14
 
 No migration. Stored content renders the same markup: the new settings

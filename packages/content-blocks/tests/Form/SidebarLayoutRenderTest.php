@@ -170,7 +170,9 @@ final class SidebarLayoutRenderTest extends TestCase
 
         foreach ([
             'display', 'displayTablet', 'displayMobile', 'accordionSingle', 'accordionCollapsed',
-            'sliderControls', 'sliderAutoplay', 'sliderLoop', 'reverseOnMobile', 'columnWidths',
+            'sliderControls', 'sliderAutoplay', 'sliderLoop', 'sliderContinuous', 'sliderSpeed',
+            'sliderHoverSpeed', 'sliderDirection', 'sliderHidePause', 'sliderStep', 'sliderCenter',
+            'sliderDrag', 'sliderIndicator', 'reverseOnMobile', 'columnWidths',
         ] as $field) {
             $this->assertGreaterThan(
                 0,
