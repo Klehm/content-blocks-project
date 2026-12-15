@@ -270,6 +270,77 @@ describe('cb-builder clipboard: paste', () => {
     });
 });
 
+describe('cb-builder clipboard: paste in place', () => {
+    let controller;
+
+    beforeEach(() => {
+        ({ controller } = setupController());
+        window.localStorage.setItem(CLIPBOARD_KEY, JSON.stringify(SECTION_ENTRY));
+        controller._applyDraftState = vi.fn();
+        controller._duplicateInPreview = vi.fn();
+        controller._swapDependents = vi.fn();
+    });
+
+    async function pasteAnswered(result) {
+        controller._jsonRequest = vi.fn().mockResolvedValue(result);
+        await controller.pasteClipboard();
+
+        return controller._duplicateInPreview.mock.calls[0]?.[0];
+    }
+
+    it('drops a pasted block after the selected one, no reload', async () => {
+        const message = await pasteAnswered({
+            scope: 'block', sectionId: 9, blockId: 11, hotReload: true, html: '<div></div>', afterBlockId: 7,
+        });
+
+        expect(message).toEqual({ type: 'cb:paste:apply', html: '<div></div>', afterBlockId: 7 });
+        expect(controller._applyDraftState).toHaveBeenCalledWith(true);
+        expect(controller._afterStructuralOp).not.toHaveBeenCalled();
+    });
+
+    it('drops a block pasted on a section at the end of its column', async () => {
+        const message = await pasteAnswered({
+            scope: 'block', sectionId: 9, blockId: 11, hotReload: true, html: '<div></div>', columnId: 5,
+        });
+
+        expect(message).toEqual({ type: 'cb:paste:apply', html: '<div></div>', columnId: 5 });
+    });
+
+    it('drops a pasted section after the selected one', async () => {
+        const message = await pasteAnswered({
+            scope: 'section', sectionId: 9, hotReload: true, html: '<section></section>', afterSectionId: 3,
+        });
+
+        expect(message).toEqual({ type: 'cb:paste:apply', html: '<section></section>', afterSectionId: 3 });
+    });
+
+    it('appends a section pasted with nothing selected', async () => {
+        const message = await pasteAnswered({
+            scope: 'section', sectionId: 9, hotReload: true, html: '<section></section>', afterSectionId: null,
+        });
+
+        expect(message).toEqual({ type: 'cb:paste:apply', html: '<section></section>', sectionId: 9 });
+    });
+
+    it('swaps the blocks that read the pasted one', async () => {
+        const result = {
+            scope: 'block', sectionId: 9, blockId: 11, hotReload: true, html: '<div></div>',
+            afterBlockId: 7, dependents: [{ id: 4, html: '<p></p>' }],
+        };
+        await pasteAnswered(result);
+
+        expect(controller._swapDependents).toHaveBeenCalledWith(result);
+    });
+
+    it('reloads when the server ships no markup', async () => {
+        const message = await pasteAnswered({ scope: 'block', sectionId: 9, blockId: 11, hotReload: false });
+
+        expect(message).toBeUndefined();
+        expect(controller._scrollPreviewTo).toHaveBeenCalledWith(9);
+        expect(controller._afterStructuralOp).toHaveBeenCalled();
+    });
+});
+
 describe('cb-builder clipboard: the shortcut', () => {
     let controller, sidebar;
 

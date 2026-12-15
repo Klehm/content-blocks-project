@@ -186,13 +186,21 @@ clears that cookie, so a post sent without the event came back 422.
 
 ## Hot reload and when it is refused
 
-Five flows patch the preview in place instead of reloading it: block insert,
-duplicate, reorder, and adding or deleting a section.
+Six flows patch the preview in place instead of reloading it: block insert,
+duplicate, paste, reorder, and adding or deleting a section.
 
 Insert and duplicate ship server-rendered markup **only when the block opts into
 hot reload** ([why it is opt-in](blocks.md#preview-hot-reload-is-opt-in)); a
 JS-dependent block returns no `html` and the builder falls back to a full reload
 so its scripts run. A section qualifies only when every one of its blocks does.
+
+Paste is a duplicate whose source is elsewhere: same opt-in rule, and the
+server names the node it placed the copy by (`afterBlockId`, `columnId`,
+`afterSectionId`, or none for the end of the area), which the overlay's
+`cb:paste:apply` follows. Focus stays on the selection, which the sidebar still
+shows. A pasted tab reloads (its group's nav is drawn server-side), and so does
+a block pasted where sections are hidden with nothing selected: the section it
+needed is new, so not in the preview.
 
 Reorder is different: it **moves the live node**, so the block's DOM and JS state
 survive. A re-render or a reload would discard both.

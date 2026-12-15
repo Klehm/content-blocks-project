@@ -91,8 +91,34 @@ export default class Clipboard {
         });
         if (warning !== null) this._notify(warning);
 
+        if (result.hotReload === true && typeof result.html === 'string') {
+            this._applyDraftState(true);
+            this._duplicateInPreview(this._pasteMessage(result));
+            this._swapDependents(result);
+
+            return;
+        }
         if (result.sectionId) this._scrollPreviewTo(result.sectionId);
         this._afterStructuralOp();
+    }
+
+    /**
+     * The anchor the server placed the copy by; none is the end of the area.
+     *
+     * @see docs/internals/frontend.md#hot-reload-and-when-it-is-refused
+     */
+    _pasteMessage(result) {
+        const message = { type: 'cb:paste:apply', html: result.html };
+        for (const key of ['afterBlockId', 'columnId', 'afterSectionId']) {
+            if (Number.isInteger(result[key])) {
+                message[key] = result[key];
+
+                return message;
+            }
+        }
+        message.sectionId = result.sectionId;
+
+        return message;
     }
 
     _notifyPasteRefusal(error) {

@@ -65,6 +65,10 @@ other mismatch.
 Entities come back attached to their parent but **not flushed** — persisting is
 the controller's job, as everywhere else in the package.
 
+The response then carries the copy's preview markup when it may be inserted
+in place, and the node it goes after: see
+[frontend.md](frontend.md#hot-reload-and-when-it-is-refused).
+
 Asset references stay plain storage paths, same reasoning as the section
 serializer: both ends of a copy live in the same app, so the pasted block points
 at the very same stored file rather than a copy of it.

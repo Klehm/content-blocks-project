@@ -25,6 +25,7 @@ use ContentBlocks\Event\BeforeContentInsertEvent;
 use ContentBlocks\Event\ContentInsertOrigin;
 use ContentBlocks\Form\Extension\BlockFormExtensionCollection;
 use ContentBlocks\Form\Type\BlockFormType;
+use ContentBlocks\Rendering\BlockRendererInterface;
 use ContentBlocks\SectionTemplate\SectionTemplateInstantiator;
 use ContentBlocks\SectionTemplate\SectionTemplateSerializer;
 use ContentBlocks\SectionTemplate\SectionTemplateSerializerInterface;
@@ -242,6 +243,96 @@ final class ClipboardControllerTest extends ControllerTestCase
         $this->assertSame($firstColumn, $pasted->getColumn());
         $this->assertSame(1, $pasted->getPreviewPosition(), 'at the end of the column');
         $this->assertSame(0, $existing->getPreviewPosition());
+    }
+
+    public function testAPastedBlockShipsItsMarkupAnchoredOnTheSelectedBlock(): void
+    {
+        $area = $this->makeArea(1);
+        $section = $this->makeSection($area, 10);
+        $column = $this->makeColumn($section, 100);
+        $first = $this->makeBlock($column, 1000, 0, ClipboardHotFixtureBlock::TYPE);
+
+        $body = $this->paste([$area, $first], $this->blockEnvelope(ClipboardHotFixtureBlock::TYPE), ['targetBlockId' => 1000]);
+
+        $this->assertTrue($body['hotReload']);
+        $this->assertSame('<div class="pasted-block"></div>', $body['html']);
+        $this->assertSame(1000, $body['afterBlockId']);
+        $this->assertArrayNotHasKey('columnId', $body);
+    }
+
+    public function testABlockPastedOnASectionIsAnchoredOnItsFirstColumn(): void
+    {
+        $area = $this->makeArea(1);
+        $section = $this->makeSection($area, 10, 0, Section::LAYOUT_TWO_COLS);
+        $this->makeColumn($section, 100, 0);
+        $this->makeColumn($section, 101, 1);
+
+        $body = $this->paste([$area, $section], $this->blockEnvelope(ClipboardHotFixtureBlock::TYPE), ['targetSectionId' => 10]);
+
+        $this->assertTrue($body['hotReload']);
+        $this->assertSame(100, $body['columnId']);
+    }
+
+    public function testAPastedSectionShipsItsMarkupAnchoredOnTheSelectedOne(): void
+    {
+        [$area, $sections] = $this->areaWithSections(2);
+
+        $body = $this->paste(
+            [$area, ...$sections],
+            $this->sectionEnvelope(ClipboardHotFixtureBlock::TYPE),
+            ['targetSectionId' => $sections[0]->getId()],
+        );
+
+        $this->assertTrue($body['hotReload']);
+        $this->assertSame('<section class="pasted-section"></section>', $body['html']);
+        $this->assertSame($sections[0]->getId(), $body['afterSectionId']);
+    }
+
+    // No anchor: the overlay appends it, as the server did.
+    public function testASectionPastedWithNothingSelectedHasNoAnchor(): void
+    {
+        [$area, $sections] = $this->areaWithSections(2);
+
+        $body = $this->paste([$area, ...$sections], $this->sectionEnvelope(ClipboardHotFixtureBlock::TYPE));
+
+        $this->assertTrue($body['hotReload']);
+        $this->assertNull($body['afterSectionId']);
+    }
+
+    public function testAPasteHoldingABlockThatOptsOutReloads(): void
+    {
+        [$area, $sections] = $this->areaWithSections(1);
+
+        $body = $this->paste([$area, ...$sections], $this->sectionEnvelope(), ['targetSectionId' => $sections[0]->getId()]);
+
+        $this->assertFalse($body['hotReload']);
+        $this->assertArrayNotHasKey('html', $body);
+    }
+
+    // A tab joins a group whose nav only a full render redraws.
+    public function testAPastedTabReloads(): void
+    {
+        [$area, $sections] = $this->areaWithSections(1);
+        $envelope = $this->sectionEnvelope(ClipboardHotFixtureBlock::TYPE);
+        $envelope['payload']['settings'] = ['tab' => true, 'tabTitle' => 'Copied'];
+
+        $body = $this->paste([$area, ...$sections], $envelope, ['targetSectionId' => $sections[0]->getId()]);
+
+        $this->assertFalse($body['hotReload']);
+    }
+
+    // The section the block needed is new: it is not in the preview.
+    public function testWithHiddenSectionsABlockPastedWithNothingSelectedReloads(): void
+    {
+        $area = $this->makeArea(1);
+
+        $body = $this->paste(
+            [$area],
+            $this->blockEnvelope(ClipboardHotFixtureBlock::TYPE),
+            structure: new BuilderStructure(BuilderStructure::SECTIONS_HIDDEN),
+        );
+
+        $this->assertFalse($body['hotReload']);
     }
 
     public function testAPastedBlockWithNothingSelectedIsRefusedRatherThanGuessed(): void
@@ -472,6 +563,7 @@ final class ClipboardControllerTest extends ControllerTestCase
     ): ClipboardController {
         $registry = new BlockTypeRegistry();
         $registry->register(new ClipboardFixtureBlock());
+        $registry->register(new ClipboardHotFixtureBlock());
 
         $factory = Forms::createFormFactoryBuilder()
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
@@ -501,7 +593,18 @@ final class ClipboardControllerTest extends ControllerTestCase
             new FixedBuilderStructureResolver($structure ?? new BuilderStructure()),
             new ContentManipulator($em, $registry),
             $this->events,
+            $this->renderer(),
+            $registry,
         );
+    }
+
+    private function renderer(): BlockRendererInterface
+    {
+        $renderer = $this->createMock(BlockRendererInterface::class);
+        $renderer->method('renderBlock')->willReturn('<div class="pasted-block"></div>');
+        $renderer->method('renderSection')->willReturn('<section class="pasted-section"></section>');
+
+        return $renderer;
     }
 
     private function makeCsrfManagerFor(bool $valid): CsrfTokenManagerInterface
@@ -565,7 +668,7 @@ final class ClipboardControllerTest extends ControllerTestCase
     }
 
     /** @return array<string, mixed> */
-    private function sectionEnvelope(): array
+    private function sectionEnvelope(string $type = ClipboardFixtureBlock::TYPE): array
     {
         return [
             'format' => ClipboardEnvelope::FORMAT,
@@ -577,14 +680,14 @@ final class ClipboardControllerTest extends ControllerTestCase
                 'settings' => null,
                 'columns' => [[
                     'preset' => 'col-12',
-                    'blocks' => [['type' => ClipboardFixtureBlock::TYPE, 'data' => ['title' => 'Copied']]],
+                    'blocks' => [['type' => $type, 'data' => ['title' => 'Copied']]],
                 ]],
             ],
         ];
     }
 
     /** @return array<string, mixed> */
-    private function blockEnvelope(): array
+    private function blockEnvelope(string $type = ClipboardFixtureBlock::TYPE): array
     {
         return [
             'format' => ClipboardEnvelope::FORMAT,
@@ -592,7 +695,7 @@ final class ClipboardControllerTest extends ControllerTestCase
             'contentVersion' => self::CURRENT_VERSION,
             'payload' => [
                 'format' => BlockSnapshotSerializerInterface::FORMAT,
-                'type' => ClipboardFixtureBlock::TYPE,
+                'type' => $type,
                 'data' => ['title' => 'Copied'],
             ],
         ];
@@ -659,5 +762,35 @@ final class ClipboardFixtureBlock extends AbstractBlockType
     public function supportsPreviewHotReload(): bool
     {
         return false;
+    }
+}
+
+final class ClipboardHotFixtureBlock extends AbstractBlockType
+{
+    public const TYPE = 'clip_hot_fixture';
+
+    public function getType(): string
+    {
+        return self::TYPE;
+    }
+
+    public function getLabel(): string
+    {
+        return 'Hot clipboard fixture';
+    }
+
+    public function buildForm(FormBuilderInterface $builder, array $data): void
+    {
+        $builder->add('title', TextType::class, ['required' => false, 'data' => $data['title'] ?? '']);
+    }
+
+    public function getDefaultData(): array
+    {
+        return ['title' => ''];
+    }
+
+    public function supportsPreviewHotReload(): bool
+    {
+        return true;
     }
 }

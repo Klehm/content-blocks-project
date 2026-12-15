@@ -98,6 +98,19 @@ async function paste(page) {
     await page.waitForTimeout(500);
 }
 
+/** Lost if the iframe reloads: a paste of hot-reloadable blocks must not. */
+async function stampReloadSentinel(page) {
+    await page.locator('.cb-shell__iframe').evaluate((el) => {
+        el.contentWindow.__cbReloadSentinel = 'alive';
+    });
+}
+
+function reloadSentinelSurvived(page) {
+    return page.locator('.cb-shell__iframe').evaluate(
+        (el) => el.contentWindow.__cbReloadSentinel === 'alive',
+    );
+}
+
 function readClipboard(page) {
     return page.evaluate((key) => window.localStorage.getItem(key), CLIPBOARD_KEY);
 }
@@ -108,15 +121,19 @@ test.describe('clipboard — copy / paste', () => {
         await addFullSection(page, frame);
         await addFirstBlock(page, frame, 'e2e-clipboard-title');
 
-        await selectBlock(page, frame);
+        const sourceId = await selectBlock(page, frame);
         await copy(page);
 
         // The acknowledgement is the only sign a copy happened — and the entry
         // is really in the browser's store, not in a variable.
         expect(await readClipboard(page)).toContain('content-blocks/clipboard-v1');
 
+        await stampReloadSentinel(page);
         await paste(page);
         await expect.poll(() => frame.locator('[data-cb-block-id]').count()).toBe(2);
+        expect(await reloadSentinelSurvived(page)).toBe(true);
+        // The selection stays where it was: the sidebar is its truth.
+        await expect(frame.locator('.cb-overlay-outline')).toHaveAttribute('data-cb-block-id', sourceId);
 
         // The copy carries the block's actual content — the replay filters
         // what a form refuses, it does not blank what it accepts.
@@ -143,10 +160,12 @@ test.describe('clipboard — copy / paste', () => {
         const targetFrame = await openBuilder(page, await createFreshPage(page));
         await addFullSection(page, targetFrame);
         await selectSection(page, targetFrame);
+        await stampReloadSentinel(page);
         await paste(page);
 
         // It landed in the selected section's first column, content and all.
         await expect.poll(() => targetFrame.locator('[data-cb-block-id]').count()).toBe(1);
+        expect(await reloadSentinelSurvived(page)).toBe(true);
         await expect(targetFrame.locator('[data-cb-block-id]').first()).toContainText('e2e-across-pages');
     });
 
@@ -158,9 +177,11 @@ test.describe('clipboard — copy / paste', () => {
 
         await selectSection(page, frame, 0);
         await copy(page);
+        await stampReloadSentinel(page);
         await paste(page);
 
         await expect.poll(() => frame.locator('[data-cb-section-id]').count()).toBe(3);
+        expect(await reloadSentinelSurvived(page)).toBe(true);
 
         // Position, not just count: the copy sits between the two originals,
         // and it brought its block along.
@@ -169,6 +190,31 @@ test.describe('clipboard — copy / paste', () => {
         );
         expect(blocksPerSection).toEqual([1, 1, 0]);
         await expect(frame.locator('[data-cb-section-id]').nth(1)).toContainText('e2e-section-copy');
+    });
+
+    test('pastes a section at the end of the area when nothing is selected', async ({ page }) => {
+        const url = await createFreshPage(page);
+        let frame = await openBuilder(page, url);
+        await addFullSection(page, frame);
+        await addFirstBlock(page, frame, 'e2e-section-end');
+        await selectSection(page, frame, 0);
+        await copy(page);
+
+        // A new builder session opens with nothing selected.
+        frame = await openBuilder(page, url);
+        await expect(frame.locator('[data-cb-section-id]')).toHaveCount(1);
+        await expect(page.locator('.cb-shell__sidebar')).not.toHaveAttribute('data-cb-sidebar-section-id', /.+/);
+        await stampReloadSentinel(page);
+        await paste(page);
+
+        await expect.poll(() => frame.locator('[data-cb-section-id]').count()).toBe(2);
+        expect(await reloadSentinelSurvived(page)).toBe(true);
+        await expect(frame.locator('[data-cb-section-id]').nth(1)).toContainText('e2e-section-end');
+        // Still ahead of the add-section tray.
+        const trayIsLast = await frame.locator('.cb-add-section-tray').evaluate(
+            (tray) => tray.previousElementSibling?.hasAttribute('data-cb-section-id') === true,
+        );
+        expect(trayIsLast).toBe(true);
     });
 
     test('refuses a tampered entry out loud, and forgets it', async ({ page }) => {
