@@ -1297,7 +1297,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks",
-                "reference": "c3b77c4001e53981779c35030c3b93d609aeb018"
+                "reference": "d747bd34cbabcefae38db3cf370810c5cdbe90a2"
             },
             "require": {
                 "doctrine/collections": "^1.8 || ^2.0 || ^3.0",
@@ -1342,8 +1342,8 @@
                     "bundle": "ContentBlocks\\ContentBlocksBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.7.x-dev",
-                    "dev-main": "1.7.x-dev"
+                    "dev-master": "1.8.x-dev",
+                    "dev-main": "1.8.x-dev"
                 }
             },
             "autoload": {
@@ -1392,10 +1392,10 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks-kit",
-                "reference": "03a90baffae2fca74ae0db53a7aa556f5b2a5c86"
+                "reference": "a1000434b5990bc106ea947ed954963ca75fc1cd"
             },
             "require": {
-                "klehm/content-blocks": "^1.7.2",
+                "klehm/content-blocks": "^1.8",
                 "php": ">=8.2",
                 "symfony/console": "^6.4 || ^7.0 || ^8.0",
                 "symfony/form": "^6.4 || ^7.0 || ^8.0",
@@ -1419,8 +1419,8 @@
                     "bundle": "ContentBlocks\\Kit\\ContentBlocksKitBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.7.x-dev",
-                    "dev-main": "1.7.x-dev"
+                    "dev-master": "1.8.x-dev",
+                    "dev-main": "1.8.x-dev"
                 }
             },
             "autoload": {

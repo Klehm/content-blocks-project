@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-15
+
+No change in the media package itself. Dependency tags for the render cache,
+`cb_fold` groups in the sidebar, the slider options grouped and
+`content_blocks.slider.hidden_options`, a paste without a preview reload
+(`klehm/content-blocks`); a gallery of one column, the image *Dimensions* and
+video *Playback* popovers (`klehm/content-blocks-kit`). The five packages are
+tagged together.
+
 ## [1.7.3] - 2026-12-14
 
 No change in the media package itself. Continuous scrolling and more slider
