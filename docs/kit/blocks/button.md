@@ -60,6 +60,7 @@ Rendered markup: `.cb-kit-button` with a `--<variant>` modifier. Style it by ove
 ## Notes
 
 - Restrict the `variant` / `size` choice lists per host to enforce a design system (see [Configuration](../configuration.md)).
+- *Full width* is set per viewport ([settings per viewport](../../guide/responsive-settings.md)): text width on desktop and full width on a phone, for instance. Full width everywhere keeps the `--block` class; on some viewports only, the button gets `--block-d`, `--block-t` and/or `--block-m`. A `fullWidth: true` stored before holds for every viewport, as it did.
 
 ---
 

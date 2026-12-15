@@ -231,6 +231,7 @@ further wiring, and nothing in the kit changes.
     notes: [
       'The `cb-gallery` controller is only needed for the **slider** layout; a pure grid is CSS-only.',
       'Use the `max_columns` option to restrict the `columns` choice list for a given host.',
+      'One column is one picture per row, or per view in the slider: a single framed image between the two arrows, each arrow moving one picture. A one-column grid stays one column on a phone (`cb-kit-gallery--cols-1`), where wider grids drop to two.',
       'Each linked image may open in a new tab (`newTab` on the entry).',
       'Item sources are resolved through [`ImageUrlResolverInterface`](../../guide/host-services.md#imageurlresolverinterface-responsive-images). A cell is fluid, so no display width is passed and a resolver returning candidates owns `sizes` itself.',
     ],

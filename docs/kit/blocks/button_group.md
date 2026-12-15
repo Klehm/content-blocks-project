@@ -61,12 +61,12 @@ content_blocks_kit:
 
 ## Front-end
 
-Rendered markup: `.cb-kit-btn-group` with an alignment modifier, and `--stack` when *Stack on mobile* is on; each entry is a `.cb-kit-btn`. Style it by overriding the `--cb-kit-*` custom properties (see [the kit stylesheet](../index.md#front-stylesheet-required)).
+Rendered markup: `.cb-kit-btn-group` with an alignment modifier, and `--stack-d` / `--stack-t` / `--stack` (mobile) on the viewports where the buttons stack; each entry is a `.cb-kit-btn`. Style it by overriding the `--cb-kit-*` custom properties (see [the kit stylesheet](../index.md#front-stylesheet-required)).
 
 ## Notes
 
 - The `max_items` option caps the number of buttons (3 by default).
-- *Stack on mobile* puts the buttons one under the other on small screens.
+- *Stack the buttons, full width* is set per viewport ([settings per viewport](../../guide/responsive-settings.md)): each button then takes the whole row. The data key stays `stackOnMobile`; a plain `true` stored before it had viewports means mobile only, as it always did.
 
 ---
 

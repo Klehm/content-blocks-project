@@ -10,6 +10,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Requires `klehm/content-blocks` ^1.7.4 (the `cb_fold` option). No migration:
 no field, name or stored value changes.
 
+### Added
+
+- **A gallery of one column.** *Columns* now starts at 1: one picture per
+  row in the grid, one per view in the slider, framed between the two arrows,
+  which move it one picture at a time (architect's plans, a portfolio piece
+  by piece). A one-column grid stays one column on a phone, where wider grids
+  drop to two. The default stays 3. The card keeps 2 as its floor: its
+  *list* layout is the one-per-row card.
+
+### Fixed
+
+- **A gallery slider caught vertical swipes.** Its track scrolled sideways
+  but, with nothing said about the other axis, also up and down as soon as a
+  picture stood a fraction of a pixel taller than it: on a phone, a vertical
+  swipe started on the gallery moved the gallery, not the page. The track no
+  longer scrolls vertically.
+
 ### Changed
 
 - **Image: the size fields open from a *Dimensions* link.** Size, custom
