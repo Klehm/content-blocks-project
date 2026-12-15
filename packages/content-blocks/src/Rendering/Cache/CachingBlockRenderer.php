@@ -50,19 +50,24 @@ final class CachingBlockRenderer implements BlockRendererInterface
         ?AreaBlocksInterface $areaBlocks = null,
         private readonly bool $enabled = true,
         ?\Closure $loadBlocks = null,
+        ?RenderCacheTags $tags = null,
     ) {
         $this->areaBlocks = $areaBlocks ?? new AreaBlocks();
         $this->loadBlocks = $loadBlocks ?? $this->fetchBlocks(...);
+        $this->tags = $tags ?? new RenderCacheTags();
     }
 
     private readonly AreaBlocksInterface $areaBlocks;
 
+    private readonly RenderCacheTags $tags;
+
     /** @var \Closure(list<int>): list<Block> */
     private readonly \Closure $loadBlocks;
 
+    /** Kept for hosts that called it: RenderCacheTags::area() is the API. */
     public static function tag(ContentArea|int $area): string
     {
-        return 'cb_area_' . ($area instanceof ContentArea ? (int) $area->getId() : $area);
+        return RenderCacheTags::area($area);
     }
 
     public function render(ContentArea $area, ?RenderContext $context = null): string
@@ -79,7 +84,9 @@ final class CachingBlockRenderer implements BlockRendererInterface
         $entry = $this->pool->get(
             $this->key($area, $context),
             function (ItemInterface $item, bool &$save) use ($area, $context, &$fresh): array {
-                $fresh = $this->inner->render($area, $context->withUncachedMarkers());
+                [$fresh, $dependencies] = $this->tags->collect(
+                    fn (): string => $this->inner->render($area, $context->withUncachedMarkers()),
+                );
                 $entry = self::split($fresh);
                 // Markers missing: a host renderer does not draw them, so an
                 // uncached block would be frozen in the page.
@@ -88,7 +95,7 @@ final class CachingBlockRenderer implements BlockRendererInterface
                     $item->expiresAfter($this->ttl);
                 }
                 if ($this->pool instanceof TagAwareCacheInterface) {
-                    $item->tag(self::tag($area));
+                    $item->tag([RenderCacheTags::area($area), ...$dependencies]);
                 }
 
                 return $entry;

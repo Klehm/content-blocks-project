@@ -103,7 +103,8 @@ they expire with the `ttl`.
 ::: warning The cache sees Publish, nothing else
 A script or a migration that writes `published_data` or published settings
 directly is not seen until the next Publish of that area, or a
-`cache:pool:clear`. So is a template edit in an environment where the
+`cache:pool:clear`. Data the page reads from elsewhere is not seen either,
+unless the render [is tagged with it](#what-else-the-render-depends-on). So is a template edit in an environment where the
 container is not rebuilt: keep the render cache off in development.
 :::
 
@@ -163,7 +164,80 @@ final class CurrencyKeyPart implements RenderCacheKeyPartInterface
 Something that differs for every visitor belongs in an uncached block, not in
 the key: a key per visitor stores one page per visitor.
 
+### What else the render depends on
+
+A block can show what another page or a feed owns: a carousel of pages, a
+product list synced from an ERP. A Publish of the area does not see those
+change. Tag the render with what it reads, and invalidate the tag when that
+changes: every cached page carrying it is rendered again on its next request.
+
+A resolver or a decorator injects `RenderCacheTags`:
+
+```php
+use ContentBlocks\Entity\Block;
+use ContentBlocks\Rendering\BlockDataResolverInterface;
+use ContentBlocks\Rendering\Cache\RenderCacheTags;
+use ContentBlocks\Rendering\RenderContext;
+
+final class PageCarouselResolver implements BlockDataResolverInterface
+{
+    public function __construct(
+        private readonly PageRepository $pages,
+        private readonly RenderCacheTags $cacheTags,
+    ) {
+    }
+
+    public function resolve(Block $block, RenderContext $context, array $data): array
+    {
+        if ($block->getType() !== 'page_carousel') {
+            return $data;
+        }
+        $pages = $this->pages->findForCarousel($data);
+        foreach ($pages as $page) {
+            // Invalidated by every Publish of that page: nothing else to do.
+            $this->cacheTags->add(RenderCacheTags::area($page->getContentArea()));
+        }
+
+        return ['pages' => $pages] + $data;
+    }
+}
+```
+
+A view does the same with `cb_cache_tag()`, which prints nothing:
+
+```twig
+{{ cb_cache_tag('catalog') }}
+```
+
+The host invalidates its own tags where the data changes, a sync job for
+instance:
+
+```php
+$this->cacheTags->invalidate('catalog');
+```
+
+- **An area's tag needs no listener.** `RenderCacheTags::area($area)` (Twig
+  `cb_cache_area_tag(area)`) is the tag every Publish of that area already
+  invalidates.
+- **Tags need a tag-aware pool** (`tags: true`). On another pool they are
+  ignored and `invalidate()` returns `false`: entries last until the `ttl`.
+- **Without the render cache** the service does nothing, so a resolver can
+  call it unconditionally.
+- **The `cb_` prefix is the package's.** A tag holding one of `{}()/\@:` is
+  refused at once.
+- **Only what renders while the page is stored counts.** The view of an
+  uncached block is redrawn on each request; tags it adds are not kept.
+
+::: warning A resolver runs only when the page is rendered
+On a hit, nothing renders: no resolver, no decorator, no view. A resolver with
+a side effect, such as one that collects JSON-LD for the page `<head>` or
+counts views, does nothing on those requests, and the `<head>` loses what it
+collected. Collect such data outside the area render (from your controller, on
+your own entities), or keep the block that needs it uncached.
+:::
+
 The main sandbox runs its browser suite with the render cache on, through
-`App\ContentBlocks\Block\VisitorBlock` (uncached) and
-`App\ContentBlocks\Cache\SandboxRenderCacheKey` (a key part), pinned by
-`render-cache.spec.js`.
+`App\ContentBlocks\Block\VisitorBlock` (uncached),
+`App\ContentBlocks\Cache\SandboxRenderCacheKey` (a key part) and
+`App\ContentBlocks\Block\PageTeaserResolver` (a tag, another page's area),
+pinned by `render-cache.spec.js`.

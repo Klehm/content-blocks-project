@@ -636,7 +636,11 @@ final class ContentBlocksBundle extends AbstractBundle
                 $config['ttl'],
                 null,
                 $config['enabled'],
+                null,
+                service(Rendering\Cache\RenderCacheTags::class),
             ]);
+        $services->set(Rendering\Cache\RenderCacheTags::class)
+            ->args([service($config['pool'])]);
         $services->set(Rendering\Cache\RenderCacheInvalidator::class)
             ->args([service($config['pool'])])
             ->tag('kernel.event_listener');

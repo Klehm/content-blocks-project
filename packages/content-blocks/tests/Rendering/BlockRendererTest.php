@@ -18,6 +18,7 @@ use ContentBlocks\Rendering\BlockDataResolverInterface;
 use ContentBlocks\Rendering\BlockRenderer;
 use ContentBlocks\Rendering\Cache\CachingBlockRenderer;
 use ContentBlocks\Rendering\Cache\RenderCacheKeyPartInterface;
+use ContentBlocks\Rendering\Cache\RenderCacheTags;
 use ContentBlocks\Rendering\CoreBlockDataResolver;
 use ContentBlocks\Rendering\RenderContext;
 use ContentBlocks\Rendering\RenderMode;
@@ -1272,6 +1273,7 @@ final class BlockRendererTest extends TestCase
      *     CachingBlockRenderer,
      *     \stdClass,
      *     \Symfony\Component\Cache\Adapter\TagAwareAdapter,
+     *     RenderCacheTags,
      * }
      */
     private function renderCacheFixture(bool $markers = true, array $keyParts = [], bool $blockGone = false): array
@@ -1339,12 +1341,17 @@ final class BlockRendererTest extends TestCase
         }
 
         $twig = $this->makeTwig([
-            'still.html.twig' => '<p>{{ data.title }} {{ visit() }}</p>',
+            // Prints nothing: what the page shows is unchanged.
+            'still.html.twig' => '<p>{{ data.title }} {{ visit() }}</p>'
+                . '{{ cb_cache_tag("catalog", cb_cache_area_tag(9)) }}',
             // The section is the lead one: a redrawn hole keeps it.
             'live.html.twig' => '<p>{{ data.title }}, visitor {{ visit() }}'
                 . '{{ block.aboveFold ? " (lead)" }}</p>',
         ]);
         $twig->addFunction(new \Twig\TwigFunction('visit', static fn (): int => $visit->n));
+        $pool = new \Symfony\Component\Cache\Adapter\TagAwareAdapter(new \Symfony\Component\Cache\Adapter\ArrayAdapter());
+        $tags = new RenderCacheTags($pool);
+        $twig->addExtension(new \ContentBlocks\Twig\RenderCacheExtension($tags));
         $renderer = new BlockRenderer(
             $twig,
             new RequestStack(),
@@ -1384,7 +1391,6 @@ final class BlockRendererTest extends TestCase
 
         $em = $this->createMock(\Doctrine\ORM\EntityManagerInterface::class);
 
-        $pool = new \Symfony\Component\Cache\Adapter\TagAwareAdapter(new \Symfony\Component\Cache\Adapter\ArrayAdapter());
         $caching = new CachingBlockRenderer(
             $inner,
             $renderer,
@@ -1394,9 +1400,10 @@ final class BlockRendererTest extends TestCase
             new RequestStack(),
             $keyParts,
             loadBlocks: static fn (array $ids): array => $blockGone ? [] : [$live],
+            tags: $tags,
         );
 
-        return [$area, $renderer, $caching, $visit, $pool];
+        return [$area, $renderer, $caching, $visit, $pool, $tags];
     }
 
     // The point of the cache: what it serves is what a render would give.
@@ -1514,6 +1521,39 @@ final class BlockRendererTest extends TestCase
         ));
 
         $this->assertFalse($pool->hasItem($key));
+    }
+
+    // A catalogue sync: the host invalidates what its views tagged.
+    public function testATagAViewAddedFreesThePage(): void
+    {
+        [$area, , $caching, $visit, , $tags] = $this->renderCacheFixture();
+        $public = new RenderContext(RenderMode::PUBLIC);
+
+        $caching->render($area, $public);
+        $visit->n = 2;
+        $this->assertTrue($tags->invalidate('something_else'));
+        $this->assertStringContainsString('Kept 1', $caching->render($area, $public));
+
+        $this->assertTrue($tags->invalidate('catalog'));
+        $this->assertStringContainsString('Kept 2', $caching->render($area, $public));
+    }
+
+    // A carousel of pages: publishing a page it shows renders it again.
+    public function testPublishingAnAreaTheRenderReadFreesIt(): void
+    {
+        [$area, , $caching, $visit, $pool] = $this->renderCacheFixture();
+        $public = new RenderContext(RenderMode::PUBLIC);
+
+        $caching->render($area, $public);
+        $visit->n = 2;
+
+        $invalidator = new \ContentBlocks\Rendering\Cache\RenderCacheInvalidator($pool);
+        $invalidator(new \ContentBlocks\Event\AfterContentAreaPublishEvent(
+            $this->makeArea(9),
+            \ContentBlocks\Publishing\PublishContext::everything(),
+        ));
+
+        $this->assertStringContainsString('Kept 2', $caching->render($area, $public));
     }
 
     // ---------- CSS and JS a block declares ----------
