@@ -1274,7 +1274,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks",
-                "reference": "c3b77c4001e53981779c35030c3b93d609aeb018"
+                "reference": "d747bd34cbabcefae38db3cf370810c5cdbe90a2"
             },
             "require": {
                 "doctrine/collections": "^1.8 || ^2.0 || ^3.0",
@@ -1319,8 +1319,8 @@
                     "bundle": "ContentBlocks\\ContentBlocksBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.7.x-dev",
-                    "dev-main": "1.7.x-dev"
+                    "dev-master": "1.8.x-dev",
+                    "dev-main": "1.8.x-dev"
                 }
             },
             "autoload": {
@@ -1369,7 +1369,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks-i18n",
-                "reference": "c3300f9a94e05a4b07815e3739803d802447458b"
+                "reference": "b4df5feb97274d689971832578487ca7f4b63207"
             },
             "require": {
                 "doctrine/dbal": "^3.6 || ^4.0",
@@ -1401,8 +1401,8 @@
                     "bundle": "ContentBlocks\\I18n\\ContentBlocksI18nBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.7.x-dev",
-                    "dev-main": "1.7.x-dev"
+                    "dev-master": "1.8.x-dev",
+                    "dev-main": "1.8.x-dev"
                 }
             },
             "autoload": {
@@ -1450,10 +1450,10 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks-kit",
-                "reference": "03a90baffae2fca74ae0db53a7aa556f5b2a5c86"
+                "reference": "a1000434b5990bc106ea947ed954963ca75fc1cd"
             },
             "require": {
-                "klehm/content-blocks": "^1.7.2",
+                "klehm/content-blocks": "^1.8",
                 "php": ">=8.2",
                 "symfony/console": "^6.4 || ^7.0 || ^8.0",
                 "symfony/form": "^6.4 || ^7.0 || ^8.0",
@@ -1477,8 +1477,8 @@
                     "bundle": "ContentBlocks\\Kit\\ContentBlocksKitBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.7.x-dev",
-                    "dev-main": "1.7.x-dev"
+                    "dev-master": "1.8.x-dev",
+                    "dev-main": "1.8.x-dev"
                 }
             },
             "autoload": {
@@ -1525,7 +1525,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks-media",
-                "reference": "ca6e58c670cf2a8309ad3f325a5d28e6819ad5d9"
+                "reference": "62c8f18f16250d59534fe6f158c1fb7f919f4025"
             },
             "require": {
                 "doctrine/dbal": "^3.6 || ^4.0",
@@ -1554,8 +1554,8 @@
                     "bundle": "ContentBlocks\\Media\\ContentBlocksMediaBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.7.x-dev",
-                    "dev-main": "1.7.x-dev"
+                    "dev-master": "1.8.x-dev",
+                    "dev-main": "1.8.x-dev"
                 }
             },
             "autoload": {
@@ -1602,7 +1602,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks-seo",
-                "reference": "e36b866abfff645f6ac65727efd6f202cfdb66fb"
+                "reference": "9f887597d78463f69493b39cdcb1bdb2124d63c7"
             },
             "require": {
                 "klehm/content-blocks": "^1.5",
@@ -1626,8 +1626,8 @@
                     "bundle": "ContentBlocks\\Seo\\ContentBlocksSeoBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.7.x-dev",
-                    "dev-main": "1.7.x-dev"
+                    "dev-master": "1.8.x-dev",
+                    "dev-main": "1.8.x-dev"
                 }
             },
             "autoload": {

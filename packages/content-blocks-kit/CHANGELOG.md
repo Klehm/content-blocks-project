@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Requires `klehm/content-blocks` ^1.7.4 (the `cb_fold` option). No migration:
+## [1.8.0] - 2026-12-15
+
+Requires `klehm/content-blocks` ^1.8 (the `cb_fold` option). No migration:
 no field, name or stored value changes.
 
 ### Added
