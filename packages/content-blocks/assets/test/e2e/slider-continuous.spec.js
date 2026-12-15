@@ -209,9 +209,15 @@ test('the section sidebar swaps autoplay for a speed, and the section glides on 
     await frame.locator('.cb-section-handle').first().click({ force: true });
     await expect(sidebar.locator('details.cb-panel--sub[open]')).toHaveCount(3);
     await reveal(row);
+    // Each switch saves: awaited, or a late one answers the speed's wait
+    // below and Publish runs while that save is still in flight.
+    saved = save();
     await row.locator('input[name$="[display]"][value="grid"]').check();
+    expect((await saved).ok()).toBe(true);
     await expect(sidebar.locator('details.cb-panel--sub').first()).toBeHidden();
+    saved = save();
     await row.locator('input[name$="[display]"][value="slider"]').check();
+    expect((await saved).ok()).toBe(true);
     await reveal(speed);
     saved = save();
     await speed.fill('80');

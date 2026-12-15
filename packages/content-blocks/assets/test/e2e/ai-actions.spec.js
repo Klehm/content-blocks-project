@@ -82,9 +82,14 @@ test.describe('AI actions', () => {
         await page.locator('.cb-ai-dialog input[value="add"]').check();
         await page.locator('.cb-ai-dialog__submit').click();
         await expect.poll(() => liveSections(frame)).toBe(4);
-        const headings = () => frame.locator('[data-cb-section-id]:not([data-cb-deleted]) h1, '
-            + '[data-cb-section-id]:not([data-cb-deleted]) h2').allTextContents();
-        const before = await headings();
+        const headings = frame.locator('[data-cb-section-id]:not([data-cb-deleted]) h1, '
+            + '[data-cb-section-id]:not([data-cb-deleted]) h2');
+        // A preview reload during the read destroys the frame: read again.
+        let before = [];
+        await expect.poll(async () => {
+            before = await headings.allTextContents().catch(() => []);
+            return before.length;
+        }).toBeGreaterThanOrEqual(2);
 
         // The second section's own toolbar: ✦ opens the dialog on it.
         const second = frame.locator('[data-cb-section-id]:not([data-cb-deleted])').nth(1);
@@ -97,11 +102,11 @@ test.describe('AI actions', () => {
         await expect(dialog).toBeHidden();
 
         // Same place, same neighbours; only that section changed.
-        await expect.poll(headings).toEqual([before[0], `✦ ${before[1]}`, ...before.slice(2)]);
+        await expect(headings).toHaveText([before[0], `✦ ${before[1]}`, ...before.slice(2)]);
         await expect.poll(() => liveSections(frame)).toBe(4);
 
         await page.locator('.cb-shell__history-btn--undo').click();
-        await expect.poll(headings).toEqual(before);
+        await expect(headings).toHaveText(before);
     });
 
     test('revises the whole page from what is there', async ({ page }) => {
