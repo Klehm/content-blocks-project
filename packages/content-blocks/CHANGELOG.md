@@ -7,6 +7,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No migration, and no change to what a slider renders.
+
+### Added
+
+- **`content_blocks.slider.hidden_options`**: the slider options editors are
+  not offered, for section sliders and block carousels alike, e.g.
+  `[drag, continuous, hidePause]`. Accepts `gap`, `peek`, `center`,
+  `controls`, `indicator`, `step`, `loop`, `drag`, `continuous`, `autoplay`,
+  `speed`, `hoverSpeed`, `direction`, `hidePause`; hiding `peek` hides
+  `center`, hiding `continuous` hides `speed`, `hoverSpeed` and `direction`.
+  UI only: a stored value keeps rendering and survives a save. One block can
+  hide more with the `hidden_options` option of `SliderOptionsType`.
+
+- **`cb_fold`: groups of fields inside a sidebar panel.** Neighbouring fields
+  sharing a `cb_fold` label become one group, one level under `cb_panel`
+  (also without a panel, and inside a compound field). `cb_fold_display`
+  picks `fold` (default: a title that opens in place, independent, remembered
+  for the session) or `popover` (a link opening the group in a panel attached
+  under it, closed by Escape, a click outside or in the preview). A closed
+  group says what it holds, and one whose fields are all hidden by a
+  condition is not drawn. Both option names are frozen. `reveal()` of the
+  e2e helpers opens either.
+
+### Fixed
+
+- **A per-viewport field of another translation domain showed its raw key.**
+  The rows of `ResponsiveType`, `ResponsiveBoxSpacingType` and
+  `SliderPerViewType` translated their label in `content_blocks` whatever the
+  field's `translation_domain`: the kit image's *Rounded corners* read
+  `cb_kit.block.image.field.border_radius`, one unbreakable word that gave the
+  sidebar a horizontal scrollbar. The label now uses the field's domain, and
+  a long label wraps instead of pushing the viewport switch off the row.
+
+### Changed
+
+- **The slider options are grouped.** In the section sidebar and in a block
+  carousel they fold into *Slides* (open at first), *Navigation* and *Motion*
+  instead of one list of sixteen fields; a folded group says what it holds,
+  and remembers being open for the session. The long help texts moved behind
+  an (i), and a few labels got shorter (*Controls*, *Slides visible*,
+  *Spacing (px)*). The fields, their names and their stored values are
+  unchanged; a test reaching a slider field that is not in *Slides* opens its
+  group first (`reveal()` does).
+
 ## [1.7.3] - 2026-12-14
 
 No migration. A slider renders the same markup until an editor turns a new

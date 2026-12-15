@@ -529,7 +529,10 @@ preset may set them. A section that changes gets `cb-section--responsive` plus
 
 A slider shows the columns in a row that scrolls and snaps, one column per
 slide, so a slide holds any blocks. Swiping works without JavaScript. The
-sidebar sets:
+options show under the display choice, in three groups that fold: **Slides**
+(open at first), **Navigation** and **Motion**. A folded group says what it
+holds in its header. To offer fewer of them, see
+[Hiding slider options](#hiding-slider-options). The sidebar sets:
 
 - **Slides visible at once** (`sliderPerView`), per viewport, 1 to 6; a blank
   viewport inherits the one above.
@@ -570,6 +573,36 @@ The space between slides is the section's column gap (*Style* tab).
   The sliver is `--cb-slide-peek` (default `12%` of the row) plus a gap.
 - **Glimpse size** (`sliderPeekSize`), 5 to 45% of the row, with the glimpse
   on. It wins over your `--cb-slide-peek`; left blank, yours applies.
+
+#### Hiding slider options
+
+Some fifteen options is more than most sites want their editors to weigh. Name the
+ones to leave out:
+
+```yaml
+content_blocks:
+    slider:
+        hidden_options: [drag, continuous, hidePause, indicator]
+```
+
+| Group | Options |
+|---|---|
+| Slides | `gap` (block carousels only), `peek`, `center` |
+| Navigation | `controls`, `indicator`, `step`, `loop`, `drag` |
+| Motion | `continuous`, `autoplay`, `speed`, `hoverSpeed`, `direction`, `hidePause` |
+
+The names are the block carousel's keys; the section's `sliderLoop`,
+`sliderDrag`… follow the same list. Hiding `peek` hides `center` (and the
+section's glimpse size), hiding `continuous` hides `speed`, `hoverSpeed` and
+`direction`. A group left empty is not drawn. The slides per view cannot be
+hidden, nor a block's *Show as a slider* switch.
+
+The list applies to section sliders and to every block carousel. It only
+changes the sidebars: a value already stored keeps rendering, and a save from
+a sidebar without the field leaves it untouched. The
+[content schema](./content-schema.md) follows, since it is read off the same
+forms. One block can hide more with the `hidden_options` option of
+`SliderOptionsType`.
 
 The arrows, dots and ARIA roles come from a small script the page loads only
 when a section needs it (`content_blocks_asset_slider`, a public route like the

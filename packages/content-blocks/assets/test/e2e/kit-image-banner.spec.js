@@ -51,6 +51,12 @@ test('a full image offers the fixed height, fills the row and changes height on 
     const width = form.locator('[name$="[customWidth]"]').first();
     await reveal(size);
     await expect(auto).toBeHidden();
+    // A per-viewport row names itself in the block's own translation domain:
+    // a raw key was one unbreakable word, wider than the sidebar.
+    await expect(form.locator('.cb-form-row__header > .cb-form-label', { hasText: 'cb_kit.' })).toHaveCount(0);
+    const overflow = await page.locator('.cb-shell__sidebar-content')
+        .evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
 
     await size.selectOption('full');
     await expect(auto).toBeVisible();

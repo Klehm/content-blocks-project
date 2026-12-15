@@ -124,6 +124,7 @@ final class ContentSchemaTest extends TestCase
                 new PaletteColorType($palette),
             ], []))
             ->addTypeExtension(new TranslatableFieldTypeExtension())
+            ->addTypeExtension(new \ContentBlocks\Form\Extension\SidebarLayoutTypeExtension())
             ->addTypeExtension(new CollectionFoldTypeExtension())
             ->getFormFactory();
 

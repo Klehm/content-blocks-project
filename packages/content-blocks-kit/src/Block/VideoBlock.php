@@ -73,25 +73,25 @@ class VideoBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
             ])
             // Autoplay is only allowed muted by browsers, so muting is
             // offered only when the editor has a choice.
-            ->add('autoplay', CheckboxType::class, [
+            ->add('autoplay', CheckboxType::class, self::playback() + [
                 'label' => 'cb_kit.block.video.field.autoplay',
                 'translation_domain' => 'content_blocks_kit',
                 'required' => false,
             ])
-            ->add('muted', CheckboxType::class, [
+            ->add('muted', CheckboxType::class, self::playback() + [
                 'label' => 'cb_kit.block.video.field.muted',
                 'translation_domain' => 'content_blocks_kit',
                 'required' => false,
                 'row_attr' => ['data-cb-condition' => 'autoplay:false'],
             ])
             // Without autoplay the controls are the only way to start it.
-            ->add('controls', CheckboxType::class, [
+            ->add('controls', CheckboxType::class, self::playback() + [
                 'label' => 'cb_kit.block.video.field.controls',
                 'translation_domain' => 'content_blocks_kit',
                 'required' => false,
                 'row_attr' => ['data-cb-condition' => 'autoplay:true'],
             ])
-            ->add('loop', CheckboxType::class, [
+            ->add('loop', CheckboxType::class, self::playback() + [
                 'label' => 'cb_kit.block.video.field.loop',
                 'translation_domain' => 'content_blocks_kit',
                 'required' => false,
@@ -134,6 +134,19 @@ class VideoBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
                 'row_attr' => ['data-cb-condition' => 'captions'],
                 'constraints' => [new Assert\Regex('/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/')],
             ]);
+    }
+
+    /**
+     * The playback switches open from one *Playback* link in the sidebar.
+     *
+     * @return array<string, mixed>
+     */
+    private static function playback(): array
+    {
+        return [
+            'cb_fold' => new TranslatableMessage('cb_kit.fold.playback', [], 'content_blocks_kit'),
+            'cb_fold_display' => 'popover',
+        ];
     }
 
     protected function choiceFields(): array

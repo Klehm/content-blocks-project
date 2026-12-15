@@ -16,6 +16,7 @@ use ContentBlocks\Palette\ConfigColorPaletteProvider;
 use ContentBlocks\Section\SectionStyle;
 use ContentBlocks\Section\SectionStyleProviderInterface;
 use ContentBlocks\Section\SectionStyleRegistry;
+use ContentBlocks\Slider\SliderFields;
 use ContentBlocks\Twig\UiIconExtension;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bridge\Twig\Extension\FormExtension;
@@ -184,6 +185,77 @@ final class SidebarLayoutRenderTest extends TestCase
         $this->assertCount(1, $this->q('.' . self::cls('cb-col-widths'), $layout));
     }
 
+    public function testTheSliderOptionsFoldIntoThreeGroupsTheFirstOpen(): void
+    {
+        $this->render($this->form());
+        $layout = $this->q(sprintf('.//details[@data-cb-panel="%s"]', SectionSettingsType::PANEL_LAYOUT), $this->tab(0))[0];
+        $groups = $this->q('.//details[contains(@class, "cb-panel--sub")]', $layout);
+
+        $this->assertSame(
+            [SliderFields::GROUP_SLIDES, SliderFields::GROUP_NAVIGATION, SliderFields::GROUP_MOTION],
+            $this->attrs($groups, 'data-cb-panel'),
+        );
+        $this->assertSame(['', null, null], $this->attrs($groups, 'open'));
+        // Independent: no shared `name`, a group key of its own each.
+        $this->assertSame([null, null, null], $this->attrs($groups, 'name'));
+        $this->assertCount(3, array_unique($this->attrs($groups, 'data-cb-panel-group')));
+
+        $names = fn (\DOMNode $group): array => array_values(array_unique(array_map(
+            static fn (?string $name): string => (string) preg_replace('/^section_settings\[(\w+)\].*$/', '$1', (string) $name),
+            $this->attrs($this->q('.//*[@name]', $group), 'name'),
+        )));
+        $this->assertSame(['sliderPerView', 'sliderPeek', 'sliderPeekSize', 'sliderCenter'], $names($groups[0]));
+        $this->assertSame(
+            ['sliderControls', 'sliderIndicator', 'sliderStep', 'sliderLoop', 'sliderDrag'],
+            $names($groups[1]),
+        );
+        $this->assertSame(
+            ['sliderContinuous', 'sliderAutoplay', 'sliderSpeed', 'sliderHoverSpeed', 'sliderDirection', 'sliderHidePause'],
+            $names($groups[2]),
+        );
+        // The rest of the panel stays out of the groups.
+        $this->assertCount(0, $this->q('.//*[starts-with(@name, "section_settings[columnsPerRow]")]', $groups[2]));
+        $tip = $this->q('.' . self::cls('cb-help-tip__bubble'), $this->byId('section_settings_sliderContinuous_help'));
+        $this->assertSame('cb.slider.options.continuous_tooltip', trim($tip[0]->textContent));
+    }
+
+    // `content_blocks.slider.hidden_options`.
+    public function testAHostHidesSliderOptionsAndAnEmptiedGroupIsNotDrawn(): void
+    {
+        $this->render($this->form(hiddenSliderOptions: [
+            'continuous', 'autoplay', 'hidePause', 'peek', 'drag', 'nonsense',
+        ]));
+        $groups = $this->q('//details[contains(@class, "cb-panel--sub")]');
+
+        $this->assertSame(
+            [SliderFields::GROUP_SLIDES, SliderFields::GROUP_NAVIGATION],
+            $this->attrs($groups, 'data-cb-panel'),
+        );
+        foreach ([
+            'sliderContinuous', 'sliderSpeed', 'sliderHoverSpeed', 'sliderDirection', 'sliderAutoplay',
+            'sliderHidePause', 'sliderPeek', 'sliderPeekSize', 'sliderCenter', 'sliderDrag',
+        ] as $field) {
+            $this->assertCount(0, $this->q(sprintf('//*[starts-with(@name, "section_settings[%s]")]', $field)), $field);
+        }
+        $this->assertCount(1, $this->q('//select[@name="section_settings[sliderControls]"]'));
+    }
+
+    public function testAHiddenSliderOptionKeepsItsStoredValue(): void
+    {
+        $form = $this->form(
+            hiddenSliderOptions: ['drag', 'continuous'],
+            data: ['display' => 'slider', 'sliderDrag' => true, 'sliderContinuous' => true, 'sliderSpeed' => 80],
+        );
+        $form->submit(['display' => 'slider', 'widthMode' => 'full', 'sliderLoop' => '1']);
+
+        $this->assertTrue($form->isValid());
+        $data = $form->getData();
+        $this->assertTrue($data['sliderLoop']);
+        $this->assertTrue($data['sliderDrag']);
+        $this->assertTrue($data['sliderContinuous']);
+        $this->assertSame(80, $data['sliderSpeed']);
+    }
+
     public function testAnInvalidDisplayOpensItsPanel(): void
     {
         $form = $this->form();
@@ -338,7 +410,7 @@ final class SidebarLayoutRenderTest extends TestCase
     /** @return \DOMNodeList<\DOMNode> */
     private function panels(\DOMNode $tab): \DOMNodeList
     {
-        return $this->q('.//details[contains(@class, "cb-panel")]', $tab);
+        return $this->q('.//details[contains(@class, "cb-panel")][not(contains(@class, "cb-panel--sub"))]', $tab);
     }
 
     private function byId(string $id): \DOMNode
@@ -387,6 +459,8 @@ final class SidebarLayoutRenderTest extends TestCase
     /**
      * @param list<array{label: string, color: string}> $palette
      * @param array{first: bool, style: ?string}|null    $tabGroup
+     * @param list<string>                               $hiddenSliderOptions
+     * @param array<string, mixed>                       $data
      */
     private function form(
         bool $withHostFields = false,
@@ -396,6 +470,8 @@ final class SidebarLayoutRenderTest extends TestCase
         bool $layout = true,
         array $palette = [],
         ?array $tabGroup = null,
+        array $hiddenSliderOptions = [],
+        array $data = [],
     ): FormInterface {
         $presets = $withPreset ? [new class () implements SectionStyleProviderInterface {
             public function getStyles(): array
@@ -407,13 +483,16 @@ final class SidebarLayoutRenderTest extends TestCase
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
             ->addTypeExtension(new SidebarLayoutTypeExtension())
             ->addTypeExtension(new IconChoiceTypeExtension())
-            ->addType(new SectionSettingsType(new SectionStyleRegistry($presets)))
+            ->addType(new SectionSettingsType(
+                new SectionStyleRegistry($presets),
+                hiddenSliderOptions: $hiddenSliderOptions,
+            ))
             ->addType(new PaletteColorType(new ColorPaletteRegistry([new ConfigColorPaletteProvider($palette)])));
         if ($withHostFields) {
             $builder->addTypeExtension(new HostSectionFields())->addTypeExtension(new HostStylingFields());
         }
 
-        return $builder->getFormFactory()->createNamed('section_settings', SectionSettingsType::class, [], [
+        return $builder->getFormFactory()->createNamed('section_settings', SectionSettingsType::class, $data, [
             'column_count' => 2,
             'cb_panels_exclusive' => $exclusive,
             'include_styling' => $styling,

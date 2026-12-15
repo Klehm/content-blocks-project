@@ -25,18 +25,47 @@ export default class extends Controller {
         this._onField = this._onField.bind(this);
         // `toggle` does not bubble: only a capturing listener sees it here.
         this.element.addEventListener('toggle', this._onToggle, true);
+        // `toggle` comes a task late: unplaced until then, so kept unseen.
+        this._onBeforeToggle = (event) => {
+            if (event.newState === 'open' && event.target.matches?.('.cb-fold-pop__panel')) {
+                event.target.style.visibility = 'hidden';
+            }
+        };
+        this.element.addEventListener('beforetoggle', this._onBeforeToggle, true);
         this.element.addEventListener('input', this._onField);
         this.element.addEventListener('change', this._onField);
+        this._onKeydown = this._onKeydown.bind(this);
+        this._replace = () => this._openPopover && this._placePopover(this._openPopover);
+        this._onBlur = this._onBlur.bind(this);
+        this.element.addEventListener('keydown', this._onKeydown);
+        window.addEventListener('resize', this._replace);
+        document.addEventListener('scroll', this._replace, true);
+        window.addEventListener('blur', this._onBlur);
+        this._summarizeSoon();
     }
 
     disconnect() {
+        clearTimeout(this._summaryTimer);
         this.element.removeEventListener('toggle', this._onToggle, true);
+        this.element.removeEventListener('beforetoggle', this._onBeforeToggle, true);
         this.element.removeEventListener('input', this._onField);
         this.element.removeEventListener('change', this._onField);
+        this.element.removeEventListener('keydown', this._onKeydown);
+        window.removeEventListener('resize', this._replace);
+        document.removeEventListener('scroll', this._replace, true);
+        window.removeEventListener('blur', this._onBlur);
     }
 
     foldTargetConnected(fold) {
         this._summarize(fold);
+        // The server cannot open a popover: an invalid field must be seen.
+        if (fold.classList.contains('cb-fold-pop--has-error')) {
+            try {
+                fold.querySelector(':scope > .cb-fold-pop__panel')?.showPopover?.();
+            } catch (_) {
+                // Not connected yet, or open already.
+            }
+        }
     }
 
     select(event) {
@@ -65,6 +94,8 @@ export default class extends Controller {
     _restoreFolds(saved) {
         const groups = new Map();
         for (const fold of this.foldTargets) {
+            // A popover group has no state to remember.
+            if (fold.tagName !== 'DETAILS') continue;
             const group = fold.dataset.cbPanelGroup ?? '';
             if (!groups.has(group)) groups.set(group, []);
             groups.get(group).push(fold);
@@ -80,6 +111,10 @@ export default class extends Controller {
 
     _onToggle(event) {
         const fold = event.target;
+        if (fold.matches?.('.cb-fold-pop__panel')) {
+            this._onPopoverToggle(fold, event.newState === 'open');
+            return;
+        }
         if (!this.foldTargets.includes(fold)) return;
         const group = fold.dataset.cbPanelGroup ?? '';
         const panels = { ...(this._read().panels ?? {}) };
@@ -94,8 +129,20 @@ export default class extends Controller {
     }
 
     _onField(event) {
-        const fold = event.target?.closest?.('details[data-cb-panel]');
-        if (fold && this.foldTargets.includes(fold)) this._summarize(fold);
+        // A fold inside a panel: both headers read this field.
+        let fold = event.target?.closest?.('[data-cb-panel]');
+        for (; fold; fold = fold.parentElement?.closest('[data-cb-panel]')) {
+            if (this.foldTargets.includes(fold)) this._summarize(fold);
+        }
+        this._summarizeSoon();
+    }
+
+    /** Once cb-condition has shown or hidden rows, in any fold. */
+    _summarizeSoon() {
+        clearTimeout(this._summaryTimer);
+        this._summaryTimer = setTimeout(() => {
+            this.foldTargets.forEach((fold) => this._summarize(fold));
+        }, 0);
     }
 
     /**
@@ -103,12 +150,17 @@ export default class extends Controller {
      * "40 · 12 · 0 · 12" instead of hiding it behind a click.
      */
     _summarize(fold) {
-        const out = fold.querySelector(':scope > summary .cb-panel__summary');
+        const out = fold.querySelector(
+            ':scope > summary .cb-panel__summary, :scope > .cb-fold-pop__trigger .cb-panel__summary',
+        );
         if (!out || out.hasAttribute('data-cb-summary-fixed')) return;
-        const body = fold.querySelector(':scope > .cb-panel__body');
+        const body = fold.querySelector(
+            ':scope > .cb-panel__body, :scope > .cb-fold-pop__panel > .cb-panel__body',
+        );
         const parts = [];
         for (const row of body?.children ?? []) {
-            if (row.hidden) continue;
+            // A fold of its own has its own header to say what it holds.
+            if (row.hidden || row.matches('[data-cb-panel]')) continue;
             const part = this._rowSummary(row);
             if (part !== '') parts.push(part);
         }
@@ -191,6 +243,61 @@ export default class extends Controller {
         if (select.value === '') return '';
 
         return (select.selectedOptions[0]?.text ?? select.value).trim();
+    }
+
+    // ---------- Popover groups (`cb_fold_display: popover`) ----------
+
+    _onPopoverToggle(panel, open) {
+        if (open) {
+            this._openPopover = panel;
+            this._placePopover(panel);
+            panel.style.visibility = '';
+        } else if (this._openPopover === panel) {
+            this._openPopover = null;
+        }
+    }
+
+    /** Under its link, the sidebar's width; above when there is more room. */
+    _placePopover(panel) {
+        const trigger = panel.closest('.cb-fold-pop')?.querySelector(':scope > .cb-fold-pop__trigger');
+        if (!trigger) return;
+        const margin = 8;
+        const gap = 10;
+        const link = trigger.getBoundingClientRect();
+        const host = this.element.getBoundingClientRect();
+        const width = Math.max(240, Math.min(host.width, window.innerWidth - 2 * margin));
+        const left = Math.max(margin, Math.min(host.left, window.innerWidth - width - margin));
+        panel.style.width = `${width}px`;
+        panel.style.maxHeight = 'none';
+        const height = panel.offsetHeight;
+        const below = window.innerHeight - link.bottom - gap - margin;
+        const above = link.top - gap - margin;
+        const under = height <= below || below >= above;
+        const room = Math.max(120, under ? below : above);
+        panel.style.maxHeight = `${room}px`;
+        panel.style.left = `${left}px`;
+        panel.style.top = `${under ? link.bottom + gap : Math.max(margin, link.top - gap - Math.min(height, room))}px`;
+        panel.dataset.cbPlacement = under ? 'below' : 'above';
+        panel.style.setProperty('--cb-fold-pop-arrow', `${link.left - left + 14}px`);
+    }
+
+    /** Escape closes the popover only: the builder's own handler stays out. */
+    _onKeydown(event) {
+        if (event.key === 'Escape' && this._openPopover) event.stopPropagation();
+    }
+
+    /** A click in the preview never reaches this document: close on it. */
+    _onBlur() {
+        setTimeout(() => {
+            const active = document.activeElement;
+            if (!this._openPopover || active?.tagName !== 'IFRAME') return;
+            if (this._openPopover.contains(active)) return;
+            try {
+                this._openPopover.hidePopover();
+            } catch (_) {
+                // Closed in the meantime.
+            }
+        }, 0);
     }
 
     // ---------- Memory ----------

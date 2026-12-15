@@ -426,6 +426,24 @@
 {%- endblock button_row %}
 
 
+{# A compound field whose children name a `cb_fold` draws them grouped;
+   the macros are only loaded then, so the theme still renders alone. #}
+{% block form_widget_compound -%}
+    <div {{ block('widget_container_attributes') }}>
+        {%- if form is rootform -%}
+            {{ form_errors(form) }}
+        {%- endif -%}
+        {%- if form|filter(c => (c.vars.cb_fold ?? null) is not empty)|length > 0 -%}
+            {%- import '@ContentBlocks/form/_sidebar.html.twig' as sidebar -%}
+            {{- sidebar.rows(form) -}}
+        {%- else -%}
+            {{- block('form_rows') -}}
+        {%- endif -%}
+        {{- form_rest(form) -}}
+    </div>
+{%- endblock form_widget_compound %}
+
+
 {# ---- Errors ---- #}
 
 {% block form_errors -%}

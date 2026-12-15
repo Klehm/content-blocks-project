@@ -695,6 +695,10 @@ content_blocks:
 
 `content_blocks.styling: false` hides the free styling fields in both sidebars (`{ block: false }` or `{ section: false }` for one). Section presets stay offered, so they become the only way to style a section. UI-only: stored values still render. See [docs/guide/styling.md](../../docs/guide/styling.md#a-builder-without-styling-fields).
 
+### Fewer slider options
+
+`content_blocks.slider.hidden_options: [drag, continuous, hidePause]` leaves slider options out of the section sidebar and of every block carousel. UI-only: stored values still render. See [docs/guide/host-services.md](../../docs/guide/host-services.md#hiding-slider-options).
+
 ### Conditional form fields (`cb-condition`)
 
 The sidebar's show/hide logic is a generic Stimulus controller you can reuse in your own block forms: attach `data-controller="cb-condition"` on a container (form type `attr`) and tag rows with `row_attr` → `data-cb-condition="field:value1|value2"` (checkboxes match `true`/`false`; `field` alone means "non-empty"). Combine conditions with **AND** by separating clauses with `;` (e.g. `size:custom;customHeightAuto:false`); each clause still **OR**s its values with `|`. The field name matches the last bracket segment of the input's `name`.

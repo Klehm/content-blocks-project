@@ -402,6 +402,99 @@ references an unknown function fails to compile, and hosts and the kit render
 few dozen per sidebar render over arrays of ~80 — which keeps it free of
 mutable state, so it needs no `ResetInterface` under worker mode.
 
+## Groups inside a panel
+
+The integrator's side is
+[Groups inside a panel](../guide/sidebar-fields.md#groups-inside-a-panel).
+
+**`cb_fold` is a third level, under the tab and the panel.** It came from the
+slider (below) and was made an option of `SidebarLayoutTypeExtension` so a
+host and the kit get the same grouping. A run of neighbouring fields sharing
+the value is one group; the `rows` macro of `_sidebar.html.twig` is the one
+place that draws it. Three callers reach it: the `panels` macro for the fields
+of a panel, the same macro for the flat fields between panels (kept together
+as one run, or a group would be cut at each field), and
+`form_widget_compound` of the theme for a compound field. That last one loads
+the macros only when a child names a fold, so `cb_form_theme` still renders
+alone where the `@ContentBlocks` namespace is not registered.
+
+**A fold is an ordinary fold to `cb-tabs`.** Same markup as a panel
+(`<details class="cb-panel cb-panel--sub">`), same target, so it gets a
+summary and its place in the session memory for free. It has no `name` and a
+group key of its own (`sub:<label>`), which makes folds independent where
+panels are exclusive. Two things `cb-tabs` had to learn: a panel's summary
+skips the groups inside it (they speak for themselves), and summaries are
+read again on the tick after any field event, because `cb-condition` hides
+rows on that same event and the two controllers run in no known order.
+
+**An empty group hides itself in CSS.** `:not(:has(> .cb-panel__body >
+:not([hidden])))`: when every row is hidden by its condition the header goes
+too, with no condition to carry on the group and none to keep in step with
+the rows.
+
+**The popover is the browser's.** `cb_fold_display: popover` draws a link
+(`popovertarget`) and a `<div popover>` holding the same rows, still inside
+the `<form>`, so submission, autosave and `cb-condition` do not know the
+difference. Native, because the top layer is the only thing that escapes the
+sidebar's scroll clipping, and because Escape then closes the popover and
+not the builder's modal `<dialog>` behind it, with no key handling of ours.
+What the platform does not do, `cb-tabs` does:
+
+- *Placement.* CSS anchor positioning was not relied on; `_placePopover()`
+  sets `left`/`top`/`width` from the link and the sidebar, under the link or
+  over it when there is more room, with the body scrolling past the room
+  left. `toggle` fires a task after the popover shows, so `beforetoggle`
+  hides it (`visibility`) until it is placed: without that it flashed in the
+  top left corner. Replaced on resize and on any scroll.
+- *Escape.* The keydown still bubbles to the builder's document handler
+  (which closes the Navigator); it is stopped while a popover is open.
+- *The preview.* A click in the iframe never reaches this document, so light
+  dismiss does not see it. On the window's `blur`, a popover closes when
+  focus went to an iframe that is not inside it (a rich-text editor in the
+  popover keeps it open).
+- *Errors.* The server cannot open a popover; a group marked
+  `cb-fold-pop--has-error` is shown on connect.
+
+A popover has no state to remember: it survives the Live re-render of a
+block form because its open state is not an attribute, so the morph has
+nothing to take back.
+
+**The kit declares it as options, the core as view vars.** `ImageBlock` and
+`VideoBlock` pass `cb_fold` like they pass `cb_translatable`; a bare form
+factory building them needs `SidebarLayoutTypeExtension`, as it already
+needed `TranslatableFieldTypeExtension`. The core's own types keep setting
+the var in `finishView()`, for the reason given under
+[Sidebar tabs and panels](#sidebar-tabs-and-panels).
+
+## Slider options in groups
+
+A slider grew to sixteen options, drawn as one flat list under the display
+choice (and again in every block carousel), each with a paragraph of help.
+Three things brought it back to a screen:
+
+**Three folds, inside the panel.** `SliderFields::GROUPS` maps each option to
+*Slides*, *Navigation* or *Motion*, and both forms (`SectionSettingsType`,
+`SliderOptionsType`) set it on their children as `cb_fold` in `finishView()`.
+A panel of their own was the other candidate and lost: the display choice
+gates these fields, and the rule is that a gating field shares its panel, so
+picking *Slider* must show something where the editor is looking. A popover
+lost too: fifteen fields would scroll inside it, and it would cover the
+sidebar while the editor watches the preview react.
+
+**Long help moved behind the (i).** `SliderFields::TOOLTIPS` names the
+options whose help is a short line plus a `cb_help_tooltip`.
+
+**`content_blocks.slider.hidden_options` removes fields, nothing else.**
+`SliderFields::hidden()` expands the list (an option whose master is gone
+goes with it) and both forms `remove()` the children. Like `styling: false`
+it is UI-only: a compound form writes its children into the array it was
+given, so a stored `drag: true` survives a save from a form without the field
+and still renders. Neutralising at render time was rejected: a config change
+would then alter published pages, which only Publish may do. `perView` and
+`enabled` are not hideable, and the config node is an enum so a typo fails at
+compile time. The names are the block's keys; `SliderFields::SECTION` maps
+each `slider*` setting to its option, so the one list covers both.
+
 ## Block decorators
 
 `BlockDecoratorInterface` is the block-side mirror of

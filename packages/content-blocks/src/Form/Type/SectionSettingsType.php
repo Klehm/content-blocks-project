@@ -15,6 +15,7 @@ use ContentBlocks\Section\SectionTabs;
 use ContentBlocks\Section\TabStyle;
 use ContentBlocks\Section\TabStyleRegistry;
 use ContentBlocks\Slider\SliderConfig;
+use ContentBlocks\Slider\SliderFields;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -151,6 +152,8 @@ final class SectionSettingsType extends AbstractType
         private readonly string $defaultWidthMode = 'full',
         private readonly ?TranslatorInterface $translator = null,
         private readonly TabStyleRegistry $tabStyles = new TabStyleRegistry(),
+        /** @var array<array-key, mixed> */
+        private readonly array $hiddenSliderOptions = [],
     ) {
     }
 
@@ -205,6 +208,27 @@ final class SectionSettingsType extends AbstractType
                 'label' => 'cb.section.settings.slider_per_view',
                 'row_attr' => ['data-cb-condition' => self::ANY_SLIDER],
             ])
+            ->add(SectionDisplay::SLIDER_PEEK, CheckboxType::class, [
+                'required' => false,
+                'label' => 'cb.section.settings.slider_peek',
+                'row_attr' => ['data-cb-condition' => self::ANY_SLIDER],
+            ])
+            ->add(SectionDisplay::SLIDER_PEEK_SIZE, IntegerType::class, [
+                'required' => false,
+                'label' => 'cb.section.settings.slider_peek_size',
+                'attr' => [
+                    'min' => SectionDisplay::MIN_PEEK,
+                    'max' => SectionDisplay::MAX_PEEK,
+                    'placeholder' => '12',
+                ],
+                'row_attr' => ['data-cb-condition' => self::PEEKING],
+            ])
+            ->add(SectionDisplay::SLIDER_CENTER, CheckboxType::class, [
+                'required' => false,
+                'label' => 'cb.slider.options.center',
+                'help' => 'cb.slider.options.center_help',
+                'row_attr' => ['data-cb-condition' => self::PEEKING],
+            ])
             ->add(SectionDisplay::SLIDER_CONTROLS, ChoiceType::class, [
                 'required' => true,
                 'choices' => [
@@ -233,11 +257,28 @@ final class SectionSettingsType extends AbstractType
                 'data' => SectionDisplay::sliderOptions($options['data'] ?? [])['step'] ?? 'slide',
                 'row_attr' => ['data-cb-condition' => self::ANY_SLIDER],
             ])
+            ->add(SectionDisplay::SLIDER_LOOP, CheckboxType::class, [
+                'required' => false,
+                'label' => 'cb.section.settings.slider_loop',
+                'row_attr' => ['data-cb-condition' => self::ANY_SLIDER],
+            ])
+            ->add(SectionDisplay::SLIDER_DRAG, CheckboxType::class, [
+                'required' => false,
+                'label' => 'cb.slider.options.drag',
+                'row_attr' => ['data-cb-condition' => self::ANY_SLIDER],
+            ])
             ->add(SectionDisplay::SLIDER_CONTINUOUS, CheckboxType::class, [
                 'required' => false,
                 'label' => 'cb.section.settings.slider_continuous',
                 'help' => 'cb.section.settings.slider_continuous_help',
                 'row_attr' => ['data-cb-condition' => self::ANY_SLIDER],
+            ])
+            ->add(SectionDisplay::SLIDER_AUTOPLAY, IntegerType::class, [
+                'required' => false,
+                'label' => 'cb.section.settings.slider_autoplay',
+                'help' => 'cb.section.settings.slider_autoplay_help',
+                'attr' => ['min' => 0, 'max' => SectionDisplay::MAX_AUTOPLAY, 'placeholder' => '0'],
+                'row_attr' => ['data-cb-condition' => self::STEPPING],
             ])
             ->add(SectionDisplay::SLIDER_SPEED, IntegerType::class, [
                 'required' => false,
@@ -268,50 +309,11 @@ final class SectionSettingsType extends AbstractType
                 'data' => SectionDisplay::sliderOptions($options['data'] ?? [])['direction'] ?? 'forward',
                 'row_attr' => ['data-cb-condition' => self::GLIDING],
             ])
-            ->add(SectionDisplay::SLIDER_AUTOPLAY, IntegerType::class, [
-                'required' => false,
-                'label' => 'cb.section.settings.slider_autoplay',
-                'help' => 'cb.section.settings.slider_autoplay_help',
-                'attr' => ['min' => 0, 'max' => SectionDisplay::MAX_AUTOPLAY, 'placeholder' => '0'],
-                'row_attr' => ['data-cb-condition' => self::STEPPING],
-            ])
             ->add(SectionDisplay::SLIDER_HIDE_PAUSE, CheckboxType::class, [
                 'required' => false,
                 'label' => 'cb.slider.options.hide_pause',
                 'help' => 'cb.slider.options.hide_pause_help',
                 'row_attr' => ['data-cb-condition' => self::ANY_SLIDER],
-            ])
-            ->add(SectionDisplay::SLIDER_LOOP, CheckboxType::class, [
-                'required' => false,
-                'label' => 'cb.section.settings.slider_loop',
-                'row_attr' => ['data-cb-condition' => self::ANY_SLIDER],
-            ])
-            ->add(SectionDisplay::SLIDER_DRAG, CheckboxType::class, [
-                'required' => false,
-                'label' => 'cb.slider.options.drag',
-                'row_attr' => ['data-cb-condition' => self::ANY_SLIDER],
-            ])
-            ->add(SectionDisplay::SLIDER_PEEK, CheckboxType::class, [
-                'required' => false,
-                'label' => 'cb.section.settings.slider_peek',
-                'help' => 'cb.section.settings.slider_peek_help',
-                'row_attr' => ['data-cb-condition' => self::ANY_SLIDER],
-            ])
-            ->add(SectionDisplay::SLIDER_PEEK_SIZE, IntegerType::class, [
-                'required' => false,
-                'label' => 'cb.section.settings.slider_peek_size',
-                'attr' => [
-                    'min' => SectionDisplay::MIN_PEEK,
-                    'max' => SectionDisplay::MAX_PEEK,
-                    'placeholder' => '12',
-                ],
-                'row_attr' => ['data-cb-condition' => self::PEEKING],
-            ])
-            ->add(SectionDisplay::SLIDER_CENTER, CheckboxType::class, [
-                'required' => false,
-                'label' => 'cb.slider.options.center',
-                'help' => 'cb.slider.options.center_help',
-                'row_attr' => ['data-cb-condition' => self::PEEKING],
             ])
             ->add(SectionTabs::SETTING, CheckboxType::class, [
                 'required' => false,
@@ -449,6 +451,14 @@ final class SectionSettingsType extends AbstractType
             ]);
         }
 
+        // Hidden from the editor only: a stored value keeps rendering.
+        $hidden = SliderFields::hidden($this->hiddenSliderOptions);
+        foreach (SliderFields::SECTION as $name => $option) {
+            if (\in_array($option, $hidden, true)) {
+                $builder->remove($name);
+            }
+        }
+
         // Columns locked: the layout keeps its stored values, unmapped.
         if (!$options['include_layout']) {
             foreach (array_keys(self::PANELS, self::PANEL_LAYOUT, true) as $name) {
@@ -528,6 +538,13 @@ final class SectionSettingsType extends AbstractType
             $child->vars['cb_group'] ??= self::GROUPS[$name] ?? self::TAB_STRUCTURE;
             if (isset(self::PANELS[$name])) {
                 $child->vars['cb_panel'] ??= self::PANELS[$name];
+            }
+            $option = SliderFields::SECTION[$name] ?? null;
+            if ($option !== null) {
+                $child->vars['cb_fold'] ??= SliderFields::GROUPS[$option];
+                if (isset(SliderFields::TOOLTIPS[$option])) {
+                    $child->vars['cb_help_tooltip'] ??= SliderFields::TOOLTIPS[$option];
+                }
             }
         }
         foreach (['display', SectionDisplay::SETTING_TABLET, SectionDisplay::SETTING_MOBILE] as $name) {

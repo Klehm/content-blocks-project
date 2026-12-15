@@ -6,6 +6,7 @@ namespace ContentBlocks\Tests\Slider;
 
 use ContentBlocks\Form\Type\SliderOptionsType;
 use ContentBlocks\Slider\BlockSlider;
+use ContentBlocks\Slider\SliderFields;
 use ContentBlocks\Twig\SliderExtension;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Form\Forms;
@@ -175,6 +176,67 @@ final class BlockSliderTest extends TestCase
         $this->assertSame('cb-condition', $view->vars['attr']['data-controller']);
         $this->assertSame('continuous:true', $view['speed']->vars['row_attr']['data-cb-condition']);
         $this->assertSame('continuous:false', $view['autoplay']->vars['row_attr']['data-cb-condition']);
+    }
+
+    public function testTheOptionsAreGroupedForTheSidebar(): void
+    {
+        $view = Forms::createFormFactory()->create(SliderOptionsType::class, null)->createView();
+
+        $groups = [];
+        foreach ($view->children as $name => $child) {
+            $groups[$child->vars['cb_fold'] ?? ''][] = $name;
+        }
+        $this->assertSame([
+            '' => ['enabled'],
+            SliderFields::GROUP_SLIDES => ['perView', 'gap', 'peek', 'center'],
+            SliderFields::GROUP_NAVIGATION => ['controls', 'indicator', 'step', 'loop', 'drag'],
+            SliderFields::GROUP_MOTION => ['continuous', 'autoplay', 'speed', 'hoverSpeed', 'direction', 'hidePause'],
+        ], $groups);
+        $this->assertSame('cb.slider.options.peek_tooltip', $view['peek']->vars['cb_help_tooltip']);
+        // Every option is in a group, and every hideable one exists.
+        $this->assertSame([], array_diff(SliderFields::HIDEABLE, array_keys(SliderFields::GROUPS)));
+        $this->assertSame(
+            [],
+            array_diff(array_keys(SliderOptionsType::DEFAULTS), array_keys(SliderFields::GROUPS), ['enabled']),
+        );
+    }
+
+    public function testTheHostAndTheBlockHideOptionsAndStoredValuesStay(): void
+    {
+        $factory = Forms::createFormFactoryBuilder()
+            ->addType(new SliderOptionsType(['drag', 'continuous']))
+            ->getFormFactory();
+        $form = $factory->create(
+            SliderOptionsType::class,
+            ['drag' => true, 'continuous' => true, 'speed' => 90, 'gap' => ['desktop' => 8]],
+            ['hidden_options' => ['gap', 'peek', 'unknown']],
+        );
+
+        foreach (['drag', 'continuous', 'speed', 'hoverSpeed', 'direction', 'gap', 'peek', 'center'] as $name) {
+            $this->assertFalse($form->has($name), $name);
+        }
+        foreach (['enabled', 'perView', 'controls', 'indicator', 'step', 'loop', 'autoplay', 'hidePause'] as $name) {
+            $this->assertTrue($form->has($name), $name);
+        }
+
+        $form->submit(['perView' => ['desktop' => '3', 'tablet' => '', 'mobile' => ''], 'loop' => '1']);
+        $data = $form->getData();
+        $this->assertTrue($data['loop']);
+        $this->assertTrue($data['drag']);
+        $this->assertTrue($data['continuous']);
+        $this->assertSame(90, $data['speed']);
+        $this->assertSame(['desktop' => 8], $data['gap']);
+        $this->assertSame(90, BlockSlider::view($data)['config']['continuous']);
+    }
+
+    public function testHidingAnOptionHidesTheOnesThatHangOnIt(): void
+    {
+        $this->assertSame(['peek', 'center'], SliderFields::hidden(['peek']));
+        $this->assertSame(
+            ['continuous', 'speed', 'hoverSpeed', 'direction'],
+            SliderFields::hidden(['continuous', 'continuous']),
+        );
+        $this->assertSame([], SliderFields::hidden(['perView', 'enabled', 12, 'nope']));
     }
 
     private function choiceValue(\Symfony\Component\Form\FormInterface $form, bool $value): string

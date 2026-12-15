@@ -73,6 +73,7 @@ final class SafeLinkTest extends TestCase
         $factory = Forms::createFormFactoryBuilder()
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
             ->addTypeExtension(new \ContentBlocks\Form\Extension\TranslatableFieldTypeExtension())
+            ->addTypeExtension(new \ContentBlocks\Form\Extension\SidebarLayoutTypeExtension())
             ->getFormFactory();
         $builder = $factory->createBuilder(FormType::class, $block->getDefaultData());
         $block->buildForm($builder, $block->getDefaultData());
