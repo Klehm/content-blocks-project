@@ -7,12 +7,15 @@ namespace ContentBlocks\Form\Type;
 use ContentBlocks\Section\SectionDisplay;
 use ContentBlocks\Slider\BlockSlider;
 use ContentBlocks\Slider\SliderConfig;
+use ContentBlocks\Slider\SliderFields;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -43,6 +46,11 @@ final class SliderOptionsType extends AbstractType
         BlockSlider::GAP => ['desktop' => null, 'tablet' => null, 'mobile' => null],
     ];
 
+    /** @param array<array-key, mixed> $hiddenSliderOptions */
+    public function __construct(private readonly array $hiddenSliderOptions = [])
+    {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $domain = ['translation_domain' => 'content_blocks'];
@@ -54,6 +62,15 @@ final class SliderOptionsType extends AbstractType
             ->add(BlockSlider::PER_VIEW, SliderPerViewType::class, $domain + [
                 'label' => 'cb.section.settings.slider_per_view',
             ])
+            ->add(BlockSlider::GAP, ResponsiveType::class, $domain + [
+                'label' => 'cb.slider.options.gap',
+                'entry_type' => IntegerType::class,
+                'entry_options' => ['attr' => [
+                    'min' => 0,
+                    'max' => BlockSlider::MAX_GAP,
+                    'placeholder' => '16',
+                ]],
+            ])
             ->add(BlockSlider::PEEK, ResponsiveType::class, $domain + [
                 'label' => 'cb.slider.options.peek',
                 'help' => 'cb.slider.options.peek_help',
@@ -64,15 +81,6 @@ final class SliderOptionsType extends AbstractType
                 'required' => false,
                 'label' => 'cb.slider.options.center',
                 'help' => 'cb.slider.options.center_help',
-            ])
-            ->add(BlockSlider::GAP, ResponsiveType::class, $domain + [
-                'label' => 'cb.slider.options.gap',
-                'entry_type' => IntegerType::class,
-                'entry_options' => ['attr' => [
-                    'min' => 0,
-                    'max' => BlockSlider::MAX_GAP,
-                    'placeholder' => '16',
-                ]],
             ])
             ->add(BlockSlider::CONTROLS, ChoiceType::class, $domain + [
                 'label' => 'cb.section.settings.slider_controls',
@@ -95,10 +103,25 @@ final class SliderOptionsType extends AbstractType
                 'choices' => SectionSettingsType::STEP_CHOICES,
                 'choice_translation_domain' => 'content_blocks',
             ])
+            ->add(BlockSlider::LOOP, CheckboxType::class, $domain + [
+                'required' => false,
+                'label' => 'cb.section.settings.slider_loop',
+            ])
+            ->add(BlockSlider::DRAG, CheckboxType::class, $domain + [
+                'required' => false,
+                'label' => 'cb.slider.options.drag',
+            ])
             ->add(BlockSlider::CONTINUOUS, CheckboxType::class, $domain + [
                 'required' => false,
                 'label' => 'cb.section.settings.slider_continuous',
                 'help' => 'cb.section.settings.slider_continuous_help',
+            ])
+            ->add(BlockSlider::AUTOPLAY, IntegerType::class, $domain + [
+                'required' => false,
+                'label' => 'cb.section.settings.slider_autoplay',
+                'help' => 'cb.section.settings.slider_autoplay_help',
+                'attr' => ['min' => 0, 'max' => SectionDisplay::MAX_AUTOPLAY, 'placeholder' => '0'],
+                'row_attr' => ['data-cb-condition' => BlockSlider::CONTINUOUS . ':false'],
             ])
             ->add(BlockSlider::SPEED, IntegerType::class, $domain + [
                 'required' => false,
@@ -127,26 +150,16 @@ final class SliderOptionsType extends AbstractType
                 'choice_translation_domain' => 'content_blocks',
                 'row_attr' => ['data-cb-condition' => BlockSlider::CONTINUOUS . ':true'],
             ])
-            ->add(BlockSlider::AUTOPLAY, IntegerType::class, $domain + [
-                'required' => false,
-                'label' => 'cb.section.settings.slider_autoplay',
-                'help' => 'cb.section.settings.slider_autoplay_help',
-                'attr' => ['min' => 0, 'max' => SectionDisplay::MAX_AUTOPLAY, 'placeholder' => '0'],
-                'row_attr' => ['data-cb-condition' => BlockSlider::CONTINUOUS . ':false'],
-            ])
             ->add(BlockSlider::HIDE_PAUSE, CheckboxType::class, $domain + [
                 'required' => false,
                 'label' => 'cb.slider.options.hide_pause',
                 'help' => 'cb.slider.options.hide_pause_help',
-            ])
-            ->add(BlockSlider::LOOP, CheckboxType::class, $domain + [
-                'required' => false,
-                'label' => 'cb.section.settings.slider_loop',
-            ])
-            ->add(BlockSlider::DRAG, CheckboxType::class, $domain + [
-                'required' => false,
-                'label' => 'cb.slider.options.drag',
             ]);
+
+        // Hidden from the editor only: a stored value keeps rendering.
+        foreach (SliderFields::hidden([...$this->hiddenSliderOptions, ...$options['hidden_options']]) as $name) {
+            $builder->remove($name);
+        }
 
         // Missing keys read as the defaults, or the switch would save "off".
         $builder->addModelTransformer(new CallbackTransformer(
@@ -163,7 +176,23 @@ final class SliderOptionsType extends AbstractType
             'translation_domain' => 'content_blocks',
             // Its own scope: a block field named `continuous` stays out of it.
             'attr' => ['data-controller' => 'cb-condition'],
+            // Options this block leaves out, on top of the host's.
+            'hidden_options' => [],
         ]);
+        $resolver->setAllowedTypes('hidden_options', 'array');
+    }
+
+    /** Groups and tooltips as view vars: a bare factory still builds it. */
+    public function finishView(FormView $view, FormInterface $form, array $options): void
+    {
+        foreach ($view->children as $name => $child) {
+            if (isset(SliderFields::GROUPS[$name])) {
+                $child->vars['cb_fold'] ??= SliderFields::GROUPS[$name];
+            }
+            if (isset(SliderFields::TOOLTIPS[$name])) {
+                $child->vars['cb_help_tooltip'] ??= SliderFields::TOOLTIPS[$name];
+            }
+        }
     }
 
     public function getBlockPrefix(): string

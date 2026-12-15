@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Requires `klehm/content-blocks` ^1.7.4 (the `cb_fold` option). No migration:
+no field, name or stored value changes.
+
+### Changed
+
+- **Image: the size fields open from a *Dimensions* link.** Size, custom
+  width, the heights per screen, proportions and fit sit in a popover
+  attached to the link, which says what is set (*Medium · Original · Cover*)
+  while closed. Alignment, link, caption and corners stay in the sidebar.
+- **Video: the playback switches open from a *Playback* link** (autoplay,
+  muted, controls, loop), the same way.
+- **A test building these blocks from a bare form factory** now needs
+  `ContentBlocks\Form\Extension\SidebarLayoutTypeExtension` registered,
+  beside `TranslatableFieldTypeExtension`; without it the factory refuses
+  the options `cb_fold` and `cb_fold_display`.
+
 ## [1.7.3] - 2026-12-14
 
 Still requires `klehm/content-blocks` ^1.7.2. No migration.

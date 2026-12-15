@@ -139,6 +139,35 @@ The markup is printed as is, so it must come from your code, never from an edito
 <button type="button" title="Hatching">{{ cb_ui_icon('hatching') }}</button>
 ```
 
+## Groups inside a panel
+
+A panel, or a compound field, that grows past a handful of fields can gather the ones that go together under a title of their own. `cb_fold` names the group: neighbouring fields sharing the same value become one group, standing where the first of them does. A group is one level below `cb_panel`, and works without a panel too.
+
+```php
+$motion = ['cb_fold' => 'Motion'];
+$builder
+    ->add('autoplay', IntegerType::class, $motion + ['required' => false])
+    ->add('speed', IntegerType::class, $motion + ['required' => false]);
+```
+
+It is labelled like a tab or a panel: a translation key of the `content_blocks` domain, a `TranslatableMessage` of your own domain, or plain text. `cb_fold_display` picks how the group shows:
+
+| `cb_fold_display` | What the editor sees | Use it for |
+|---|---|---|
+| `fold` (default) | A title that opens in place. Groups are independent, the first one of a run is open, and each remembers being open for the session. | Many fields, or fields an editor tunes while watching the preview. The slider options of a section and of `SliderOptionsType` are three folds. |
+| `popover` | A link that opens the group in a panel attached under it (over it when the room is above). It closes on Escape, on a click outside or in the preview, and with its × button. | A short set of related values: the kit's image *Dimensions*, its video *Playback*. |
+
+```php
+$size = ['cb_fold' => 'Dimensions', 'cb_fold_display' => 'popover'];
+$builder
+    ->add('width', IntegerType::class, $size)
+    ->add('height', IntegerType::class, $size);
+```
+
+Either way the group says what it holds beside its title while closed, like a panel does, and it disappears while every field in it is hidden by a `data-cb-condition`. A field that gates the group's fields from outside still follows the rule above: same panel, same tab. A group holding an invalid field opens on its own.
+
+The fields stay ordinary children of the form: nothing changes in what is submitted, stored or validated, and `data-cb-condition` reaches across a group. Keep a popover short, since it covers the sidebar below its link; past six or seven fields a fold reads better.
+
 ## Long help
 
 A long help pushes every field below it down the sidebar. `cb_help_tooltip` keeps the `help` line short and puts the rest behind an **(i)** button after it, shown on hover and on keyboard focus:
@@ -165,7 +194,7 @@ It only sets the starting state. An entry added, or duplicated, afterwards opens
 
 ## Your own tests
 
-The core's fields carry their tab, panel and icons as view variables set by their parent type, so a test building `BlockFormType`, `SectionSettingsType` or `StylingType` with a bare `Forms::createFormFactoryBuilder()` keeps working. Your own fields that use the options need the matching extensions registered in that factory:
+The core's fields carry their tab, panel, group and icons as view variables set by their parent type, so a test building `BlockFormType`, `SectionSettingsType` or `StylingType` with a bare `Forms::createFormFactoryBuilder()` keeps working. Your own fields that use the options need the matching extensions registered in that factory:
 
 ```php
 Forms::createFormFactoryBuilder()
@@ -174,5 +203,7 @@ Forms::createFormFactoryBuilder()
     ->addTypeExtension(new \ContentBlocks\Form\Extension\CollectionFoldTypeExtension())
     // …
 ```
+
+In a Playwright test, a field inside a closed fold or popover is not visible: open it first, as `reveal()` does in `assets/test/e2e/helpers/sidebar.js` (it clicks the closed `<details>` up the tree and calls `showPopover()` on a `.cb-fold-pop__panel`).
 
 A working example of every option lives in the sandbox: `apps/content-blocks-sandbox/src/ContentBlocks/Form/SectionOrnamentExtension.php`, covered by `assets/test/e2e/sidebar-layout.spec.js`.

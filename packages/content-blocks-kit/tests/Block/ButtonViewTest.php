@@ -39,6 +39,7 @@ final class ButtonViewTest extends TestCase
         $builder = Forms::createFormFactoryBuilder()
             ->addExtension(new \Symfony\Component\Form\Extension\Validator\ValidatorExtension(\Symfony\Component\Validator\Validation::createValidator()))
             ->addTypeExtension(new \ContentBlocks\Form\Extension\TranslatableFieldTypeExtension())
+            ->addTypeExtension(new \ContentBlocks\Form\Extension\SidebarLayoutTypeExtension())
             ->addTypeExtension(new \ContentBlocks\Form\Extension\CollectionFoldTypeExtension())
             ->getFormFactory()
             ->createBuilder(FormType::class, $data);

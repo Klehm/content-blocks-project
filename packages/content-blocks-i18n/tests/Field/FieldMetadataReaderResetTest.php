@@ -58,6 +58,7 @@ final class FieldMetadataReaderResetTest extends TestCase
         $factory = Forms::createFormFactoryBuilder()
             ->addType(new BlockFormType(new BlockFormExtensionCollection([[$extension, ['*']]])))
             ->addTypeExtension(new TranslatableFieldTypeExtension())
+            ->addTypeExtension(new \ContentBlocks\Form\Extension\SidebarLayoutTypeExtension())
             ->getFormFactory();
 
         return new FieldMetadataReader(CatalogFactory::registry(), $factory);

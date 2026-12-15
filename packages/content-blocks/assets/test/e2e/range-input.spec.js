@@ -1,5 +1,6 @@
 import { test, expect } from './helpers/test.js';
 import { launchBuilder } from './helpers/builder.js';
+import { reveal } from './helpers/sidebar.js';
 
 /**
  * Regression: moving the slider must update the editable number input AND
@@ -46,7 +47,8 @@ test('slider moves update the number input and persist across the Live morph', a
     const sidebar = page.locator('aside[data-cb-builder-target="sidebar"]');
     // The width/height RangeType fields reveal only for the "custom" size
     // (gated by cb-condition); select it so the range widget under test shows.
-    await sidebar.locator('select[name="content_block[size]"]').selectOption('custom');
+    // The size fields sit behind the *Dimensions* link (a popover group).
+    await (await reveal(sidebar.locator('select[name="content_block[size]"]'))).selectOption('custom');
     const wrap = sidebar.locator('.cb-form-range-wrap').first();
     const slider = wrap.locator('input[type=range]');
     const number = wrap.locator('input[type=number]');

@@ -46,6 +46,7 @@ final class VideoEmbedUrlTest extends TestCase
         $factory = Forms::createFormFactoryBuilder()
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
             ->addTypeExtension(new \ContentBlocks\Form\Extension\TranslatableFieldTypeExtension())
+            ->addTypeExtension(new \ContentBlocks\Form\Extension\SidebarLayoutTypeExtension())
             ->getFormFactory();
         $block = new VideoBlock();
         $builder = $factory->createBuilder(FormType::class, $block->getDefaultData());

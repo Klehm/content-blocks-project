@@ -60,6 +60,7 @@ final class CatalogFactory
         return Forms::createFormFactoryBuilder()
             ->addType(new BlockFormType(new BlockFormExtensionCollection()))
             ->addTypeExtension(new TranslatableFieldTypeExtension())
+            ->addTypeExtension(new \ContentBlocks\Form\Extension\SidebarLayoutTypeExtension())
             ->getFormFactory();
     }
 }

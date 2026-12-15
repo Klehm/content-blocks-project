@@ -97,7 +97,7 @@
 {% block cb_responsive_box_spacing_row %}
     <div class="cb-form-row">
         <div class="cb-form-row__header">
-            <label class="cb-form-label">{{ form.vars.label|trans({}, 'content_blocks') }}</label>
+            <label class="cb-form-label">{{ form.vars.translation_domain is same as(false) ? form.vars.label : form.vars.label|trans(form.vars.label_translation_parameters|default({}), form.vars.translation_domain|default('content_blocks')) }}</label>
             <div class="cb-viewport-tabs" data-controller="cb-viewport-tabs" data-cb-viewport-tabs-active-value="desktop">
                 {# Matches the topbar viewport switcher. #}
                 {% set viewports = [
@@ -136,7 +136,7 @@
 {% block cb_responsive_length_row %}
     <div class="cb-form-row">
         <div class="cb-form-row__header">
-            <label class="cb-form-label">{{ form.vars.label|trans({}, 'content_blocks') }}</label>
+            <label class="cb-form-label">{{ form.vars.translation_domain is same as(false) ? form.vars.label : form.vars.label|trans(form.vars.label_translation_parameters|default({}), form.vars.translation_domain|default('content_blocks')) }}</label>
             <div class="cb-viewport-tabs" data-controller="cb-viewport-tabs" data-cb-viewport-tabs-active-value="desktop">
                 {% set viewports = [
                     { key: 'desktop', icon: '▭', label: 'cb.styling.viewport.desktop' },
@@ -251,7 +251,7 @@
 {% block cb_slider_per_view_row %}
     <div class="cb-form-row"{% for attrName, attrValue in row_attr %} {{ attrName }}="{{ attrValue }}"{% endfor %}>
         <div class="cb-form-row__header">
-            <label class="cb-form-label">{{ form.vars.label|trans({}, 'content_blocks') }}</label>
+            <label class="cb-form-label">{{ form.vars.translation_domain is same as(false) ? form.vars.label : form.vars.label|trans(form.vars.label_translation_parameters|default({}), form.vars.translation_domain|default('content_blocks')) }}</label>
             {{ include('@ContentBlocks/form/_viewport_tabs.html.twig') }}
         </div>
         <div class="cb-responsive-length">
@@ -272,7 +272,7 @@
     {% set fields = { desktop: form, tablet: form.parent.textAlignTablet ?? null, mobile: form.parent.textAlignMobile ?? null } %}
     <div class="cb-form-row"{% for attrName, attrValue in row_attr %} {{ attrName }}="{{ attrValue }}"{% endfor %}>
         <div class="cb-form-row__header">
-            <span class="cb-form-label">{{ form.vars.label|trans({}, 'content_blocks') }}</span>
+            <span class="cb-form-label">{{ form.vars.translation_domain is same as(false) ? form.vars.label : form.vars.label|trans(form.vars.label_translation_parameters|default({}), form.vars.translation_domain|default('content_blocks')) }}</span>
             {{ include('@ContentBlocks/form/_viewport_tabs.html.twig') }}
         </div>
         {% for vp, field in fields|filter(f => f is not null) %}

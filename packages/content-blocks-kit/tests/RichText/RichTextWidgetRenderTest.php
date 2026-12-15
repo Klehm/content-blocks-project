@@ -111,6 +111,7 @@ final class RichTextWidgetRenderTest extends TestCase
         $factory = Forms::createFormFactoryBuilder()
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
             ->addTypeExtension(new TranslatableFieldTypeExtension())
+            ->addTypeExtension(new \ContentBlocks\Form\Extension\SidebarLayoutTypeExtension())
             ->addType(new RichTextEditorType(new RichTextEditorRegistry([
                 new TinyMceEditor($palette, $urls),
                 new CkEditor($palette, $urls),

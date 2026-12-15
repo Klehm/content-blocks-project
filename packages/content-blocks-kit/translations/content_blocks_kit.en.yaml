@@ -1,4 +1,7 @@
 cb_kit:
+    fold:
+        dimensions: "Dimensions"
+        playback: "Playback"
     link:
         unsafe_scheme: "Only http(s), mailto: and tel: links, or a relative path, are allowed."
     block:

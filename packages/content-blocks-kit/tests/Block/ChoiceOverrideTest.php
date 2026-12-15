@@ -262,6 +262,7 @@ final class ChoiceOverrideTest extends TestCase
         $factory = Forms::createFormFactoryBuilder()
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
             ->addTypeExtension(new TranslatableFieldTypeExtension())
+            ->addTypeExtension(new \ContentBlocks\Form\Extension\SidebarLayoutTypeExtension())
             ->getFormFactory();
 
         $builder = $factory->createBuilder(FormType::class, null, ['data_class' => null]);

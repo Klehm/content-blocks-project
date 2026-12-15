@@ -134,6 +134,7 @@ final class TranslatableFieldsTest extends TestCase
         return Forms::createFormFactoryBuilder()
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
             ->addTypeExtension(new TranslatableFieldTypeExtension())
+            ->addTypeExtension(new \ContentBlocks\Form\Extension\SidebarLayoutTypeExtension())
             // `rich_text` renders through a type that takes the editor
             // registry; outside a container it has to be handed over. An
             // empty one is enough here — resolving an editor happens when the

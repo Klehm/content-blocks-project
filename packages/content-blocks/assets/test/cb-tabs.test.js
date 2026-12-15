@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import Controller from '../controllers/cb-tabs_controller.js';
 
 /**
@@ -36,7 +36,7 @@ function setup(extra = '', { storageKey = '' } = {}) {
     const element = document.querySelector('.cb-sidebar-tabs');
     const tabs = Array.from(element.querySelectorAll('.cb-sidebar-tabs__tab'));
     const panels = Array.from(element.querySelectorAll('.cb-sidebar-tabs__panel'));
-    const folds = Array.from(element.querySelectorAll('details[data-cb-panel]'));
+    const folds = Array.from(element.querySelectorAll('[data-cb-panel]'));
 
     const controller = new Controller();
     Object.defineProperty(controller, 'element', { value: element });
@@ -334,5 +334,120 @@ describe('cb-tabs — panel summaries', () => {
 
         expect(summaryOf(folds[0])).toBe('24');
         expect(summaryOf(element.querySelector('[data-cb-panel="Columns"]'))).toBe('2 columns');
+    });
+
+    // `cb_fold`: a fold inside a panel (the slider's option groups).
+    it('a fold inside a panel speaks for itself, and both follow an edit', () => {
+        const inner = fold('Motion', '<div class="cb-form-row"><input name="s[speed]" value="40"></div>', {
+            group: 'sub:Motion',
+        });
+        const { folds } = setup(fold('Layout', `<div class="cb-form-row"><input name="s[cols]" value="3"></div>${inner}`));
+        const [outer, sub] = folds;
+
+        expect(summaryOf(outer)).toBe('3');
+        expect(summaryOf(sub)).toBe('40');
+
+        const input = sub.querySelector('input');
+        input.value = '80';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+
+        expect(summaryOf(sub)).toBe('80');
+        expect(summaryOf(outer)).toBe('3');
+    });
+
+    it('reads the summaries again once a condition has hidden a row', () => {
+        vi.useFakeTimers();
+        const html = fold('Slides', '<div class="cb-form-row"><input name="s[peek]" value="12"></div>')
+            + fold('Motion', '<div class="cb-form-row"><input name="s[speed]" value="40"></div>');
+        const { element, folds } = setup(html);
+        expect(summaryOf(folds[1])).toBe('40');
+
+        // cb-condition hides the row on the same event, after or before us.
+        folds[1].querySelector('.cb-form-row').hidden = true;
+        folds[0].querySelector('input').dispatchEvent(new Event('change', { bubbles: true }));
+        expect(summaryOf(folds[1])).toBe('40');
+        vi.runAllTimers();
+
+        expect(summaryOf(folds[1])).toBeNull();
+        expect(element.isConnected).toBe(true);
+        vi.useRealTimers();
+    });
+
+    // `cb_fold_display: popover`: a link, its panel in the top layer.
+    const popover = (label, body) => `
+        <div class="cb-fold-pop" data-cb-panel="${label}" data-cb-fold-popover>
+            <button type="button" class="cb-fold-pop__trigger"><span class="cb-panel__summary"></span></button>
+            <div class="cb-fold-pop__panel" popover><div class="cb-panel__body">${body}</div></div>
+        </div>`;
+
+    it('a popover group gets its summary on the link, and follows an edit', () => {
+        const { folds } = setup(popover('Size', '<div class="cb-form-row"><input name="s[width]" value="300"></div>'));
+
+        expect(summaryOf(folds[0])).toBe('300');
+        const input = folds[0].querySelector('input');
+        input.value = '480';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(summaryOf(folds[0])).toBe('480');
+    });
+
+    it('places an opened popover under its link, at the sidebar width', () => {
+        const { controller, element, folds } = setup(popover('Size', '<input name="s[w]">'));
+        const panel = folds[0].querySelector('.cb-fold-pop__panel');
+        const rect = (r) => () => ({ ...r, right: r.left + r.width, bottom: r.top + r.height });
+        element.getBoundingClientRect = rect({ left: 16, top: 0, width: 308, height: 900 });
+        folds[0].querySelector('.cb-fold-pop__trigger').getBoundingClientRect = rect({
+            left: 16, top: 400, width: 120, height: 24,
+        });
+
+        const toggle = new Event('toggle');
+        toggle.newState = 'open';
+        panel.dispatchEvent(toggle);
+
+        expect(panel.style.left).toBe('16px');
+        expect(panel.style.width).toBe('308px');
+        expect(panel.style.top).toBe('434px');
+        expect(panel.dataset.cbPlacement).toBe('below');
+        expect(controller._openPopover).toBe(panel);
+    });
+
+    it('while a popover is open, Escape stays out of the builder; closed, it passes', () => {
+        const { element, folds } = setup(popover('Size', '<input name="s[w]">'));
+        const panel = folds[0].querySelector('.cb-fold-pop__panel');
+        let seen = 0;
+        document.body.addEventListener('keydown', () => { seen += 1; });
+        const press = () => element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        const toggle = (state) => {
+            const event = new Event('toggle');
+            event.newState = state;
+            panel.dispatchEvent(event);
+        };
+
+        toggle('open');
+        press();
+        expect(seen).toBe(0);
+        toggle('closed');
+        press();
+        expect(seen).toBe(1);
+    });
+
+    it('a popover holding an invalid field opens on its own', () => {
+        const html = popover('Size', '<input name="s[w]">').replace('cb-fold-pop"', 'cb-fold-pop cb-fold-pop--has-error"');
+        document.body.innerHTML = `<div class="cb-sidebar-tabs">${html}</div>`;
+        const fold = document.querySelector('.cb-fold-pop');
+        const panel = fold.querySelector('.cb-fold-pop__panel');
+        panel.showPopover = vi.fn();
+        const controller = new Controller();
+        Object.defineProperty(controller, 'element', { value: document.querySelector('.cb-sidebar-tabs') });
+
+        controller.foldTargetConnected(fold);
+
+        expect(panel.showPopover).toHaveBeenCalledOnce();
+    });
+
+    it('does not mistake a popover group for a fold to restore', () => {
+        window.sessionStorage.setItem('cb-sidebar:block', JSON.stringify({ panels: { '': 'Size' } }));
+        const { folds } = setup(popover('Size', '<input name="s[w]">'), { storageKey: 'block' });
+
+        expect(folds[0].open).toBeUndefined();
     });
 });

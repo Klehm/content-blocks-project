@@ -52,12 +52,39 @@ test('a video block renders a native player from a pasted path', async ({ page }
     const form = page.locator('.cb-shell__sidebar');
     const muted = form.locator('input[type=checkbox][name$="[muted]"]');
     const controls = form.locator('input[type=checkbox][name$="[controls]"]');
+    // The playback switches open from one link (`cb_fold_display: popover`),
+    // in a panel attached under it; Escape closes the panel, not the builder.
+    const link = form.locator('.cb-fold-pop__trigger');
+    const panel = form.locator('.cb-fold-pop__panel');
+    await expect(link).toHaveText(/Lecture|Playback/);
+    await expect(muted).toBeHidden();
+    await link.click();
     await expect(muted).toBeVisible();
     await expect(controls).toBeHidden();
+    // Under the link, or over it when the room is above.
+    await expect(panel).toHaveAttribute('data-cb-placement', /below|above/);
+    const [linkBox, panelBox] = [await link.boundingBox(), await panel.boundingBox()];
+    const distance = (await panel.getAttribute('data-cb-placement')) === 'below'
+        ? panelBox.y - (linkBox.y + linkBox.height)
+        : linkBox.y - (panelBox.y + panelBox.height);
+    expect(distance).toBeGreaterThanOrEqual(0);
+    expect(distance).toBeLessThan(20);
+    expect(Math.abs(panelBox.x - linkBox.x)).toBeLessThan(8);
+    await page.keyboard.press('Escape');
+    await expect(muted).toBeHidden();
+    await expect(page.locator('.cb-shell')).toBeVisible();
 
+    await link.click();
     await form.locator('input[type=checkbox][name$="[autoplay]"]').check();
     await expect(muted).toBeHidden();
     await expect(controls).toBeVisible();
+    // Open through the save's re-render, and the link says what is set.
+    await expect(frame.locator('video.cb-kit-video__player')).toHaveAttribute('autoplay', '');
+    await expect(panel).toBeVisible();
+    await expect(link.locator('.cb-panel__summary')).toHaveAttribute('data-cb-summary', /\S/);
+    // A click in the preview never reaches this document: it closes too.
+    await page.mouse.click(900, 600);
+    await expect(panel).toBeHidden();
 
     await expect(player).toHaveAttribute('autoplay', '');
     await expect(player).toHaveAttribute('muted', '');

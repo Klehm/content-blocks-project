@@ -179,6 +179,15 @@ test('the section sidebar swaps autoplay for a speed, and the section glides on 
     const continuous = sidebar.locator('input[type=checkbox][name$="[sliderContinuous]"]');
     const speed = sidebar.locator('input[name$="[sliderSpeed]"]');
     const autoplay = sidebar.locator('input[name$="[sliderAutoplay]"]');
+    // Three folds, only shown for a slider: Slides open, the rest one click
+    // away, each saying what it holds while shut.
+    const groups = sidebar.locator('details.cb-panel--sub');
+    await expect(groups).toHaveCount(3);
+    await expect(groups.nth(0)).toHaveAttribute('open', '');
+    await expect(sidebar.locator('input[name$="[sliderPerView][desktop]"]')).toBeVisible();
+    await expect(continuous).toBeHidden();
+    await expect(groups.nth(1).locator('.cb-panel__summary'))
+        .toHaveAttribute('data-cb-summary', /^(Flèches et points|Arrows and dots) · /);
     await reveal(continuous);
     await expect(autoplay).toBeVisible();
     await expect(speed).toBeHidden();
@@ -191,9 +200,19 @@ test('the section sidebar swaps autoplay for a speed, and the section glides on 
     await expect(sidebar.locator('input[name$="[sliderHoverSpeed]"]')).toBeVisible();
     await expect(sidebar.locator('[name$="[sliderDirection]"]')).toBeVisible();
     // Dots shown by default: their style is offered; centering needs a glimpse.
-    await expect(sidebar.locator('[name$="[sliderIndicator]"]')).toBeVisible();
+    await expect(await reveal(sidebar.locator('[name$="[sliderIndicator]"]'))).toBeVisible();
     await expect(sidebar.locator('input[name$="[sliderCenter]"]')).toBeHidden();
     await expect(sidebar.locator('input[name$="[sliderDrag]"]')).toBeVisible();
+    // A reloaded sidebar keeps the folds as the editor left them.
+    await frame.locator('[data-cb-block-id]').first().dispatchEvent('click');
+    await expect(sidebar).toHaveAttribute('data-cb-sidebar-block-id', /\d+/);
+    await frame.locator('.cb-section-handle').first().click({ force: true });
+    await expect(sidebar.locator('details.cb-panel--sub[open]')).toHaveCount(3);
+    await reveal(row);
+    await row.locator('input[name$="[display]"][value="grid"]').check();
+    await expect(sidebar.locator('details.cb-panel--sub').first()).toBeHidden();
+    await row.locator('input[name$="[display]"][value="slider"]').check();
+    await reveal(speed);
     saved = save();
     await speed.fill('80');
     await speed.blur();

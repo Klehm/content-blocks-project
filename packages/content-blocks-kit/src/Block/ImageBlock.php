@@ -75,26 +75,26 @@ class ImageBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
             ])
             // The width is custom only; a fixed height also fits a full image
             // (a banner), and hides under "auto height": clauses ANDed.
-            ->add('size', ChoiceType::class, [
+            ->add('size', ChoiceType::class, self::dimensions() + [
                 'label' => 'cb_kit.block.image.field.size',
                 'translation_domain' => 'content_blocks_kit',
                 'choices' => $this->choices('size'),
                 'constraints' => [$this->choiceConstraint('size')],
             ])
-            ->add('customWidth', RangeType::class, [
+            ->add('customWidth', RangeType::class, self::dimensions() + [
                 'label' => 'cb_kit.block.image.field.width',
                 'translation_domain' => 'content_blocks_kit',
                 'required' => false,
                 'row_attr' => ['data-cb-condition' => 'size:custom'],
                 'attr' => ['min' => 16, 'max' => 1920, 'step' => 1],
             ])
-            ->add('customHeightAuto', CheckboxType::class, [
+            ->add('customHeightAuto', CheckboxType::class, self::dimensions() + [
                 'label' => 'cb_kit.block.image.field.height_auto',
                 'translation_domain' => 'content_blocks_kit',
                 'required' => false,
                 'row_attr' => ['data-cb-condition' => 'size:full|custom'],
             ])
-            ->add('customHeight', RangeType::class, [
+            ->add('customHeight', RangeType::class, self::dimensions() + [
                 'label' => 'cb_kit.block.image.field.height',
                 'translation_domain' => 'content_blocks_kit',
                 'required' => false,
@@ -103,7 +103,7 @@ class ImageBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
             ]);
         // Blank inherits the wider viewport's height.
         foreach (['customHeightTablet' => 'tablet', 'customHeightMobile' => 'mobile'] as $name => $viewport) {
-            $builder->add($name, IntegerType::class, [
+            $builder->add($name, IntegerType::class, self::dimensions() + [
                 'label' => 'cb_kit.block.image.field.height_' . $viewport,
                 'translation_domain' => 'content_blocks_kit',
                 'required' => false,
@@ -114,13 +114,13 @@ class ImageBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
         }
         $builder
             // Ignored under a fixed custom height, which already pins the box.
-            ->add('ratio', ChoiceType::class, [
+            ->add('ratio', ChoiceType::class, self::dimensions() + [
                 'label' => 'cb_kit.block.image.field.ratio',
                 'translation_domain' => 'content_blocks_kit',
                 'choices' => $this->choices('ratio'),
                 'constraints' => [$this->choiceConstraint('ratio')],
             ])
-            ->add('fit', ChoiceType::class, [
+            ->add('fit', ChoiceType::class, self::dimensions() + [
                 'label' => 'cb_kit.block.image.field.fit',
                 'translation_domain' => 'content_blocks_kit',
                 'choices' => $this->choices('fit'),
@@ -159,6 +159,19 @@ class ImageBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
                 'required' => false,
             ] + self::radiusOptions());
         self::readOlderRadius($builder->get('borderRadius'));
+    }
+
+    /**
+     * The size fields open from one *Dimensions* link in the sidebar.
+     *
+     * @return array<string, mixed>
+     */
+    private static function dimensions(): array
+    {
+        return [
+            'cb_fold' => new TranslatableMessage('cb_kit.fold.dimensions', [], 'content_blocks_kit'),
+            'cb_fold_display' => 'popover',
+        ];
     }
 
     protected function choiceFields(): array

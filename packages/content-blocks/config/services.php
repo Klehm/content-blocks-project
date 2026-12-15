@@ -71,6 +71,8 @@ return static function (ContainerConfigurator $container): void {
         // Whether each sidebar offers the free styling fields.
         ->set('content_blocks.styling.block', true)
         ->set('content_blocks.styling.section', true)
+        // Slider options left out of the section and block sidebars.
+        ->set('content_blocks.slider.hidden_options', [])
         // Read by ConfiguredBuilderStructureResolver.
         ->set('content_blocks.structure.sections', 'editable')
         ->set('content_blocks.structure.columns', true)
@@ -115,6 +117,7 @@ return static function (ContainerConfigurator $container): void {
         // BlockComponent and SectionSidebarController.
         ->bind('bool $blockStyling', '%content_blocks.styling.block%')
         ->bind('bool $sectionStyling', '%content_blocks.styling.section%')
+        ->bind('array $hiddenSliderOptions', '%content_blocks.slider.hidden_options%')
         ->bind('string $structureSections', '%content_blocks.structure.sections%')
         ->bind('bool $structureColumns', '%content_blocks.structure.columns%')
         ->bind('array $schemaBlockPurposes', '%content_blocks.schema.block_purposes%')

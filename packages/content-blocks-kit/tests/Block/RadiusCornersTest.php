@@ -66,6 +66,7 @@ final class RadiusCornersTest extends TestCase
         $factory = Forms::createFormFactoryBuilder()
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
             ->addTypeExtension(new TranslatableFieldTypeExtension())
+            ->addTypeExtension(new \ContentBlocks\Form\Extension\SidebarLayoutTypeExtension())
             ->addTypeExtension(new CollectionFoldTypeExtension())
             ->getFormFactory();
         $builder = $factory->createBuilder(FormType::class, $data, ['data_class' => null]);

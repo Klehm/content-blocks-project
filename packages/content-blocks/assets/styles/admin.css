@@ -2469,6 +2469,139 @@ body:has(.cb-builder-dialog[open]) {
   margin-bottom: 0;
 }
 
+/* A fold inside a panel or a compound field (`cb_subpanel`): quieter,
+   and gone while every row in it is hidden by a condition. */
+.cb-panel--sub,
+.cb-panel--sub:not(:has(+ .cb-panel)) {
+  border: 0;
+  margin-bottom: 0;
+}
+.cb-panel--sub:not(:has(> .cb-panel__body > :not([hidden]))) {
+  display: none;
+}
+.cb-panel--sub > .cb-panel__header {
+  padding: 0.45rem 0.125rem;
+  color: var(--cb-muted);
+  font-size: 0.78rem;
+}
+.cb-panel--sub[open] > .cb-panel__header {
+  color: var(--cb-text);
+}
+.cb-panel--sub[data-cb-filled] > .cb-panel__header::after {
+  content: none;
+}
+.cb-panel--sub > .cb-panel__body {
+  padding: 0.25rem 0 0.75rem 0.875rem;
+}
+.cb-panel--sub:has(+ :not(.cb-panel--sub)) {
+  margin-bottom: var(--cb-form-gap, 0.75rem);
+}
+
+/* A group behind a link (`cb_fold_display: popover`): the panel is a native
+   popover, placed under its link by cb-tabs. */
+.cb-fold-pop {
+  margin-bottom: var(--cb-form-gap, 0.75rem);
+}
+.cb-fold-pop:not(:has(.cb-panel__body > :not([hidden]))) {
+  display: none;
+}
+.cb-fold-pop__trigger {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0.3rem 0.125rem;
+  border: 0;
+  background: none;
+  color: var(--cb-accent);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.cb-fold-pop__trigger:hover .cb-fold-pop__label {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cb-fold-pop__trigger:focus-visible {
+  outline: 2px solid var(--cb-accent-soft);
+  outline-offset: 2px;
+  border-radius: var(--cb-radius-xs);
+}
+.cb-fold-pop__icon,
+.cb-fold-pop__label {
+  flex: none;
+}
+.cb-fold-pop--has-error .cb-fold-pop__trigger {
+  color: var(--cb-danger);
+}
+.cb-fold-pop__panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cb-radius-sm);
+  background: var(--cb-panel);
+  color: var(--cb-text);
+  box-shadow: 0 10px 30px rgba(var(--cb-shadow-rgb), 0.22), 0 0 0 1px var(--cb-line);
+  overflow: visible;
+}
+.cb-fold-pop__panel:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+/* The corner that attaches the panel to its link. */
+.cb-fold-pop__panel::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: var(--cb-fold-pop-arrow, 20px);
+  width: 10px;
+  height: 10px;
+  background: var(--cb-panel);
+  box-shadow: -1px -1px 0 var(--cb-line);
+  transform: rotate(45deg);
+}
+.cb-fold-pop__panel[data-cb-placement="above"]::before {
+  top: auto;
+  bottom: -5px;
+  box-shadow: 1px 1px 0 var(--cb-line);
+}
+.cb-fold-pop__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1rem 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.cb-fold-pop__close {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cb-radius-xs);
+  background: none;
+  color: var(--cb-muted);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.cb-fold-pop__close:hover,
+.cb-fold-pop__close:focus-visible {
+  color: var(--cb-accent);
+  outline: 0;
+}
+.cb-fold-pop__panel > .cb-panel__body {
+  min-height: 0;
+  padding: 0.5rem 1rem 1rem;
+  overflow-y: auto;
+}
+
 /* ---- Block edit form: heading ----
    Which block is being edited; its SVG sits in a tinted chip. */
 

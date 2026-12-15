@@ -69,6 +69,14 @@
     justify-content: space-between;
     gap: 0.5rem;
 }
+/* A long label wraps; it never pushes the viewport switch off the row. */
+.cb-shell .cb-form-row__header > .cb-form-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.cb-shell .cb-form-row__header > .cb-viewport-tabs {
+    flex: none;
+}
 .cb-shell .cb-form-row[hidden] {
     display: none;
 }

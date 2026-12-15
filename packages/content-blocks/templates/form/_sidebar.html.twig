@@ -22,7 +22,7 @@
 {# One collapsible panel: `summary` is filled by cb-tabs from the fields,
    unless the caller passes a fixed one. #}
 {% macro panel_open(label, group, options = {}) %}
-    <details class="cb-panel{{ (options.error ?? false) ? ' cb-panel--has-error' : '' }}"
+    <details class="cb-panel{{ (options.sub ?? false) ? ' cb-panel--sub' : '' }}{{ (options.error ?? false) ? ' cb-panel--has-error' : '' }}"
              data-cb-tabs-target="fold"
              data-cb-panel="{{ label }}"
              data-cb-panel-group="{{ group }}"
@@ -41,6 +41,75 @@
     </details>
 {% endmacro %}
 
+{# A group shown as a link that opens an attached popover
+   (`cb_fold_display: popover`); cb-tabs places it and fills the summary. #}
+{% macro popover_open(label, id, options = {}) %}
+    <div class="cb-fold-pop{{ (options.error ?? false) ? ' cb-fold-pop--has-error' : '' }}"
+         data-cb-tabs-target="fold"
+         data-cb-panel="{{ label }}"
+         data-cb-fold-popover>
+        <button type="button" class="cb-fold-pop__trigger" popovertarget="{{ id }}" aria-haspopup="dialog">
+            <svg class="cb-fold-pop__icon" viewBox="0 0 16 16" width="14" height="14" fill="none"
+                 stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                <path d="M2 5h5M11 5h3M2 11h3M9 11h5"/><circle cx="9" cy="5" r="2"/><circle cx="7" cy="11" r="2"/>
+            </svg>
+            <span class="cb-fold-pop__label">{{ label }}</span>
+            <span class="cb-panel__summary"></span>
+        </button>
+        <div class="cb-fold-pop__panel" popover id="{{ id }}" role="dialog" aria-label="{{ label }}">
+            <div class="cb-fold-pop__head">
+                <span class="cb-fold-pop__title">{{ label }}</span>
+                <button type="button" class="cb-fold-pop__close" popovertarget="{{ id }}"
+                        popovertargetaction="hide"
+                        aria-label="{{ 'cb.form.close'|trans({}, 'content_blocks') }}">×</button>
+            </div>
+            <div class="cb-panel__body">
+{% endmacro %}
+
+{% macro popover_close() %}
+            </div>
+        </div>
+    </div>
+{% endmacro %}
+
+{# Rows in order; a run sharing `cb_fold` is one group under that title: a
+   fold (the first one open), or a popover with `cb_fold_display`. #}
+{% macro rows(children) %}
+    {% import _self as self %}
+    {% set current = null %}
+    {% set popover = false %}
+    {% set opened = false %}
+    {% for child in children %}
+        {% if not child.rendered %}
+            {% set raw = child.vars.cb_fold ?? null %}
+            {% set label = raw is empty ? null : raw|trans({}, 'content_blocks') %}
+            {% if label is not same as(current) %}
+                {% if current is not null %}{{ popover ? self.popover_close() : self.panel_close() }}{% endif %}
+                {% if label is not null %}
+                    {# By text: a translatable label is an object per field. #}
+                    {% set invalid = children|filter(c => (c.vars.cb_fold ?? null) is not empty
+                        and c.vars.cb_fold|trans({}, 'content_blocks') == label
+                        and not c.vars.valid)|length > 0 %}
+                    {% set popover = (child.vars.cb_fold_display ?? 'fold') == 'popover' %}
+                    {% if popover %}
+                        {{ self.popover_open(label, child.vars.id ~ '_fold', { error: invalid }) }}
+                    {% else %}
+                        {{ self.panel_open(label, 'sub:' ~ label, {
+                            sub: true,
+                            open: invalid or not opened,
+                            error: invalid,
+                        }) }}
+                        {% set opened = true %}
+                    {% endif %}
+                {% endif %}
+                {% set current = label %}
+            {% endif %}
+            {{ form_row(child) }}
+        {% endif %}
+    {% endfor %}
+    {% if current is not null %}{{ popover ? self.popover_close() : self.panel_close() }}{% endif %}
+{% endmacro %}
+
 {# A panel stands where its first field does; an invalid one opens first.
    `slots`: label => {before, after, invalid}, for hand-rendered rows. #}
 {% macro panels(children, group, options = {}) %}
@@ -51,7 +120,13 @@
     {% for child in children %}
         {% set raw = child.vars.cb_panel ?? null %}
         {% if raw is empty %}
-            {% set order = order|merge([{ flat: child }]) %}
+            {# Neighbours stay together, so a `cb_fold` run is one group. #}
+            {% set last = order|last %}
+            {% if last and last.flat is defined %}
+                {% set order = order|slice(0, order|length - 1)|merge([{ flat: last.flat|merge([child]) }]) %}
+            {% else %}
+                {% set order = order|merge([{ flat: [child] }]) %}
+            {% endif %}
         {% else %}
             {% set label = raw|trans({}, 'content_blocks') %}
             {% if buckets[label] is not defined %}
@@ -75,7 +150,7 @@
 
     {% for item in order %}
         {% if item.flat is defined %}
-            {{ form_row(item.flat) }}
+            {{ self.rows(item.flat) }}
         {% else %}
             {{ self.panel_open(item.panel, group, {
                 name: name,
@@ -84,9 +159,7 @@
             }) }}
                 {{ slots[item.panel].before ?? '' }}
                 {# A field may have been drawn in a sibling's row. #}
-                {% for child in buckets[item.panel] %}
-                    {{ child.rendered ? '' : form_row(child) }}
-                {% endfor %}
+                {{ self.rows(buckets[item.panel]) }}
                 {{ slots[item.panel].after ?? '' }}
             {{ self.panel_close() }}
         {% endif %}

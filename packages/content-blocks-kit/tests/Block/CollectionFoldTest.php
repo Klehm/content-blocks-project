@@ -38,6 +38,7 @@ final class CollectionFoldTest extends TestCase
                 ]),
             )], []))
             ->addTypeExtension(new TranslatableFieldTypeExtension())
+            ->addTypeExtension(new \ContentBlocks\Form\Extension\SidebarLayoutTypeExtension())
             ->addTypeExtension(new CollectionFoldTypeExtension())
             ->getFormFactory();
 

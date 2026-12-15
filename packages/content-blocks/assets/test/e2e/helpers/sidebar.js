@@ -3,7 +3,7 @@
  * and folded collection entries: a spec reaching a field opens all three.
  */
 
-/** Opens the tab, every closed panel, then every folded entry. */
+/** Opens the tab, every closed panel or popover, then every folded entry. */
 export async function reveal(locator) {
     await locator.first().evaluate((node) => {
         const panel = node.closest('[role="tabpanel"][data-cb-tab]');
@@ -19,6 +19,9 @@ export async function reveal(locator) {
         folds.forEach((fold) => {
             if (!fold.open) fold.querySelector(':scope > summary').click();
         });
+        // A group behind a link (`cb_fold_display: popover`).
+        const popover = node.closest('.cb-fold-pop__panel');
+        if (popover && !popover.matches(':popover-open')) popover.showPopover();
         const entries = [];
         for (let entry = node.closest('.cb-form-collection__item--collapsed'); entry;
             entry = entry.parentElement?.closest('.cb-form-collection__item--collapsed')) {

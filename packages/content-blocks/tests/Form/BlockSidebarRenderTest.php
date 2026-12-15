@@ -20,6 +20,7 @@ use Symfony\Bridge\Twig\Extension\FormExtension;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
 use Symfony\Bridge\Twig\Form\TwigRendererEngine;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormRenderer;
@@ -100,6 +101,42 @@ final class BlockSidebarRenderTest extends TestCase
         $this->assertSame([], $this->texts('//*[starts-with(@name, "content_block[styling]")]'));
     }
 
+    // `cb_fold` on fields with no panel, and inside a compound field.
+    public function testNeighboursSharingAFoldAreOneGroupAsAFoldOrAPopover(): void
+    {
+        $this->render(includeStyling: false, folds: true);
+        $names = fn (string $xpath): array => array_map(
+            static fn (\DOMNode $n): string => $n instanceof \DOMElement ? $n->getAttribute('name') : '',
+            iterator_to_array($this->dom->query($xpath . '//input[@name]') ?: []),
+        );
+
+        $pop = '//div[@data-cb-fold-popover][@data-cb-panel="Size"]';
+        $this->assertSame(['content_block[width]', 'content_block[height]'], $names($pop));
+        $this->assertSame(['Size'], $this->texts($pop . '/button/span[contains(@class, "cb-fold-pop__label")]'));
+        $panel = $this->dom->query($pop . '/div[@popover]')?->item(0);
+        $this->assertInstanceOf(\DOMElement::class, $panel);
+        $this->assertSame('content_block_width_fold', $panel->getAttribute('id'));
+        $this->assertCount(2, $this->texts($pop . '//button[@popovertarget="content_block_width_fold"]'));
+        $this->assertCount(1, $this->texts($pop . '[@data-cb-tabs-target="fold"]'), 'cb-tabs fills its summary');
+
+        $fold = '//details[contains(@class, "cb-panel--sub")][@data-cb-panel="More"]';
+        $this->assertSame(['content_block[lead]', 'content_block[note]'], $names($fold));
+        $this->assertCount(1, $this->texts($fold . '[@open]'), 'the first fold opens');
+        // A field between two groups stays out of both.
+        $this->assertSame([], $this->texts('//*[@data-cb-panel="Size" or @data-cb-panel="More"]//input[@name="content_block[caption]"]'));
+
+        $inner = '//details[@data-cb-panel="Frame"]//details[contains(@class, "cb-panel--sub")][@data-cb-panel="Inner"]';
+        $this->assertSame(['content_block[frame][inset]'], $names($inner));
+        $this->assertCount(1, $this->texts('//details[@data-cb-panel="Frame"]//input[@name="content_block[frame][colour]"]'));
+    }
+
+    public function testWithoutAFoldTheFieldsRenderAsBefore(): void
+    {
+        $this->render(includeStyling: false);
+
+        $this->assertSame([], $this->texts('//*[@data-cb-fold-popover] | //details[contains(@class, "cb-panel--sub")]'));
+    }
+
     /**
      * @return list<string>
      */
@@ -113,10 +150,10 @@ final class BlockSidebarRenderTest extends TestCase
         return $out;
     }
 
-    private function render(bool $includeStyling, bool $responsive = false): void
+    private function render(bool $includeStyling, bool $responsive = false, bool $folds = false): void
     {
-        $blockType = new class ($responsive) extends AbstractBlockType {
-            public function __construct(private readonly bool $responsive)
+        $blockType = new class ($responsive, $folds) extends AbstractBlockType {
+            public function __construct(private readonly bool $responsive, private readonly bool $folds)
             {
             }
 
@@ -133,6 +170,19 @@ final class BlockSidebarRenderTest extends TestCase
             public function buildForm(FormBuilderInterface $builder, array $data): void
             {
                 $builder->add('title', TextType::class, ['required' => false]);
+                if ($this->folds) {
+                    $size = ['required' => false, 'cb_fold' => 'Size', 'cb_fold_display' => 'popover'];
+                    $builder
+                        ->add('width', TextType::class, $size)
+                        ->add('height', TextType::class, $size)
+                        ->add('caption', TextType::class, ['required' => false])
+                        ->add('lead', TextType::class, ['required' => false, 'cb_fold' => 'More'])
+                        ->add('note', TextType::class, ['required' => false, 'cb_fold' => 'More'])
+                        ->add('frame', FormType::class, ['required' => false, 'cb_panel' => 'Frame']);
+                    $builder->get('frame')
+                        ->add('colour', TextType::class, ['required' => false])
+                        ->add('inset', TextType::class, ['required' => false, 'cb_fold' => 'Inner']);
+                }
                 if ($this->responsive) {
                     $builder->add('width', ResponsiveType::class, [
                         'entry_type' => ChoiceType::class,
