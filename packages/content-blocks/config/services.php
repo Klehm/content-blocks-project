@@ -226,6 +226,11 @@ return static function (ContainerConfigurator $container): void {
     $services->set(ContentBlocks\Twig\ColorToneExtension::class)
         ->tag('twig.extension');
 
+    // Without the render cache it does nothing; the cache gives it its pool.
+    $services->set(ContentBlocks\Rendering\Cache\RenderCacheTags::class);
+    $services->set(ContentBlocks\Twig\RenderCacheExtension::class)
+        ->tag('twig.extension');
+
     // `assets.packages` needs framework.assets; without, paths stay as written.
     $services->set(ContentBlocks\Rendering\BlockAssetUrls::class)
         ->args([

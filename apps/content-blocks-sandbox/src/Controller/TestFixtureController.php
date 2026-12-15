@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\SectionTemplate;
+use ContentBlocks\Rendering\Cache\RenderCacheTags;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -29,6 +30,7 @@ final class TestFixtureController
         private readonly EntityManagerInterface $em,
         #[Autowire('%kernel.debug%')]
         private readonly bool $debug,
+        private readonly RenderCacheTags $cacheTags,
     ) {
     }
 
@@ -86,6 +88,20 @@ final class TestFixtureController
         $this->em->flush();
 
         return new JsonResponse(['id' => $id]);
+    }
+
+    /**
+     * Invalidates a render cache tag, as a host's sync job would after the
+     * data a block shows changed outside the builder.
+     */
+    #[Route('/test-fixtures/render-cache/invalidate/{tag}', name: 'app_test_fixture_invalidate_tag', methods: ['POST'])]
+    public function invalidateTag(string $tag): JsonResponse
+    {
+        if (!$this->debug) {
+            return new JsonResponse(['error' => 'Not available'], Response::HTTP_NOT_FOUND);
+        }
+
+        return new JsonResponse(['invalidated' => $this->cacheTags->invalidate($tag)]);
     }
 
     /**

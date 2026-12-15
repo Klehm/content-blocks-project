@@ -1,0 +1,6 @@
+{# The tag a host's sync would invalidate; render-cache.spec.js does. #}
+{{- cb_cache_tag('sandbox_teasers') -}}
+<p class="demo-page-teaser">
+    {%- if data.title is defined %}{{ data.title }}, revision {{ data.revision }}
+    {%- else %}Aucune page{% endif -%}
+</p>

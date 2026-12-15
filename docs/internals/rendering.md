@@ -132,6 +132,19 @@ against the markers it found and does not save on a mismatch: an uncached
 block frozen in a cached page would be a silent bug. A hit whose block has
 gone (a write outside Publish) renders the page whole.
 
+**Dependency tags.** A block can read what another area or the host owns (a
+carousel of pages, a synced catalogue): the revision says nothing of it.
+`RenderCacheTags` is a stack of frames: the miss runs the render inside
+`collect()`, and `add()` writes to every open frame, so an area rendered
+inside another tags the outer page too. Outside a frame (preview, headless,
+a hole redrawn on a hit, the cache off) `add()` is a no-op, which is why it is
+registered without the cache and gets the pool only with it. An area's own
+`cb_area_{id}` is the tag offered for another page: Publish invalidates it
+already, so a carousel needs no listener. Tags are checked on `add()`, since
+Symfony's reserved characters would otherwise throw from inside the pool's
+callback, mid-render. A hit runs no resolver: a side-effecting one (JSON-LD
+for the `<head>`) silently does nothing then, said in the guide.
+
 **What it does not see.** A write to published fields outside Publish, and in
 development a template edit (the container, hence the token, is not rebuilt).
 Hence off by default, and off in the sandbox demo: `CB_RENDER_CACHE`, read at

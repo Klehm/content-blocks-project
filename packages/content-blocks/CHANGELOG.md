@@ -11,6 +11,19 @@ No migration, and no change to what a slider renders.
 
 ### Added
 
+- **Dependency tags for the render cache.** A resolver, a decorator or a
+  view tags the cached render with what it reads beyond its area
+  (`RenderCacheTags::add()`, Twig `cb_cache_tag()`), and the host
+  invalidates the tag when that changes (`RenderCacheTags::invalidate()`).
+  `RenderCacheTags::area($area)` (Twig `cb_cache_area_tag()`) is the tag a
+  Publish of that area already invalidates: a carousel of pages tags the
+  pages it shows and is rendered again when one is published, with no
+  listener. Needs a tag-aware pool; does nothing while the cache is off.
+  `CachingBlockRenderer::tag()` stays and returns the same tag.
+- **The caching guide warns about side-effecting resolvers.** On a cache hit
+  nothing renders, so a resolver collecting JSON-LD for the `<head>` is not
+  called.
+
 - **`content_blocks.slider.hidden_options`**: the slider options editors are
   not offered, for section sliders and block carousels alike, e.g.
   `[drag, continuous, hidePause]`. Accepts `gap`, `peek`, `center`,

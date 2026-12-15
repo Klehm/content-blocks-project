@@ -23,7 +23,7 @@ final class RenderCacheInvalidator
     public function __invoke(AfterContentAreaPublishEvent $event): void
     {
         if ($this->pool instanceof TagAwareCacheInterface && $event->area->getId() !== null) {
-            $this->pool->invalidateTags([CachingBlockRenderer::tag($event->area)]);
+            $this->pool->invalidateTags([RenderCacheTags::area($event->area)]);
         }
     }
 }
