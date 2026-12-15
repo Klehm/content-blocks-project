@@ -639,6 +639,7 @@
 .cb-section--display-slider:not(.cb-section--responsive) > .cb-row {
     flex-wrap: nowrap;
     overflow-x: auto;
+    overflow-y: hidden;
     scroll-snap-type: x mandatory;
     overscroll-behavior-x: contain;
 }
@@ -654,6 +655,7 @@
     .cb-section--responsive.cb-section--display-slider > .cb-row {
         flex-wrap: nowrap;
         overflow-x: auto;
+        overflow-y: hidden;
         scroll-snap-type: x mandatory;
         overscroll-behavior-x: contain;
     }
@@ -670,6 +672,7 @@
     .cb-section--t-slider > .cb-row {
         flex-wrap: nowrap;
         overflow-x: auto;
+        overflow-y: hidden;
         scroll-snap-type: x mandatory;
         overscroll-behavior-x: contain;
     }
@@ -686,6 +689,7 @@
     .cb-section--m-slider > .cb-row {
         flex-wrap: nowrap;
         overflow-x: auto;
+        overflow-y: hidden;
         scroll-snap-type: x mandatory;
         overscroll-behavior-x: contain;
     }
@@ -725,6 +729,7 @@
         gap: var(--cb-slide-gap);
         flex-wrap: nowrap;
         overflow-x: auto;
+        overflow-y: hidden;
         scroll-snap-type: x mandatory;
         overscroll-behavior-x: contain;
     }
@@ -743,6 +748,7 @@
         gap: var(--cb-slide-gap);
         flex-wrap: nowrap;
         overflow-x: auto;
+        overflow-y: hidden;
         scroll-snap-type: x mandatory;
         overscroll-behavior-x: contain;
     }
@@ -761,6 +767,7 @@
         gap: var(--cb-slide-gap);
         flex-wrap: nowrap;
         overflow-x: auto;
+        overflow-y: hidden;
         scroll-snap-type: x mandatory;
         overscroll-behavior-x: contain;
     }

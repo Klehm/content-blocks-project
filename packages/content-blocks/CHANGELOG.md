@@ -32,6 +32,16 @@ No migration, and no change to what a slider renders.
 
 ### Fixed
 
+- **A slider row caught vertical swipes on a phone.** A row that scrolls
+  sideways (a section shown as a slider, on any viewport, and a block
+  carousel's `.cb-slider__track`) had `overflow-x: auto` and nothing on the
+  other axis, which the browser then turns to `auto` too: a child a fraction
+  of a pixel taller than the row (a 244.1 px card in a 244 px row) made the
+  row a vertical scroller, and a vertical swipe started on it moved the row
+  instead of the page. These rows now have `overflow-y: hidden`. A scroll
+  container already clipped both axes, so no shadow or focus ring is cut
+  that was not before.
+
 - **A per-viewport field of another translation domain showed its raw key.**
   The rows of `ResponsiveType`, `ResponsiveBoxSpacingType` and
   `SliderPerViewType` translated their label in `content_blocks` whatever the

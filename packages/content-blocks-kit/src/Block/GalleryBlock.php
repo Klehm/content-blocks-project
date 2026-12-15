@@ -102,10 +102,10 @@ class GalleryBlock extends AbstractKitBlock implements BlockPreviewHintInterface
 
     protected function choiceFields(): array
     {
-        // `columns` is capped by the `max_columns` option, so it is computed
-        // rather than a static map — hence choiceFields() is instance-level.
+        // Capped by `max_columns`, hence computed. 1 is one picture per row,
+        // or per view in the slider (plans framed between two arrows).
         $columnChoices = [];
-        foreach (range(2, max(2, (int) $this->option('max_columns'))) as $n) {
+        foreach (range(1, max(1, (int) $this->option('max_columns'))) as $n) {
             $columnChoices[(string) $n] = $n;
         }
 
