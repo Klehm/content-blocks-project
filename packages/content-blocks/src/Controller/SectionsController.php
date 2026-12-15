@@ -19,6 +19,7 @@ use ContentBlocks\History\ActionJournal;
 use ContentBlocks\History\JournalScope;
 use ContentBlocks\Rendering\BlockRendererInterface;
 use ContentBlocks\Rendering\PreviewDependents;
+use ContentBlocks\Rendering\PreviewHotReload;
 use ContentBlocks\Rendering\RenderContext;
 use ContentBlocks\Section\SectionClonerInterface;
 use ContentBlocks\Section\SectionLayoutRegistry;
@@ -282,7 +283,7 @@ final class SectionsController
             // `sourceId` tells the overlay which node to anchor the copy after.
             $response = ['id' => $copy->getId(), 'sourceId' => $section->getId()];
 
-            if ($this->sectionSupportsHotReload($copy)) {
+            if ((new PreviewHotReload($this->blockTypeRegistry))->section($copy)) {
                 $response['hotReload'] = true;
                 $response['html'] = $this->blockRenderer->renderSection($copy, RenderContext::forPreview());
                 $response = $this->withDependents($response, $copy);
@@ -314,28 +315,6 @@ final class SectionsController
         }
 
         return $response + $this->dependents->payload($blocks);
-    }
-
-    /**
-     * One JS-dependent block forces a full iframe reload so its init pass
-     * runs. An empty section trivially qualifies.
-     */
-    private function sectionSupportsHotReload(Section $section): bool
-    {
-        foreach ($section->getColumns() as $column) {
-            foreach ($column->getBlocks() as $block) {
-                if ($block->isDeleted()) {
-                    continue;
-                }
-                $type = $block->getType();
-                if (!$this->blockTypeRegistry->has($type)
-                    || !$this->blockTypeRegistry->get($type)->supportsPreviewHotReload()) {
-                    return false;
-                }
-            }
-        }
-
-        return true;
     }
 
     #[Route('/section/{id}', name: 'content_blocks_section_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]

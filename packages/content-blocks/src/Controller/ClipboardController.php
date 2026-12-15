@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ContentBlocks\Controller;
 
+use ContentBlocks\BlockType\BlockTypeRegistry;
 use ContentBlocks\Builder\AppendTarget;
 use ContentBlocks\Builder\BuilderStructure;
 use ContentBlocks\Builder\BuilderStructureResolverInterface;
@@ -26,7 +27,12 @@ use ContentBlocks\Event\ContentInsertOrigin;
 use ContentBlocks\Event\InsertedContent;
 use ContentBlocks\History\ActionJournal;
 use ContentBlocks\History\JournalScope;
+use ContentBlocks\Rendering\BlockRendererInterface;
+use ContentBlocks\Rendering\PreviewDependents;
+use ContentBlocks\Rendering\PreviewHotReload;
+use ContentBlocks\Rendering\RenderContext;
 use ContentBlocks\Section\RestoredStructure;
+use ContentBlocks\Section\SectionTabs;
 use ContentBlocks\SectionTemplate\IncompatibleTemplateException;
 use ContentBlocks\SectionTemplate\SectionTemplateSerializerInterface;
 use ContentBlocks\SectionTemplate\UnsupportedTemplateFormatException;
@@ -69,6 +75,9 @@ final class ClipboardController
         private readonly BuilderStructureResolverInterface $structure = new ConfiguredBuilderStructureResolver(),
         private readonly ?ContentManipulatorInterface $content = null,
         private readonly ?EventDispatcherInterface $events = null,
+        private readonly ?BlockRendererInterface $renderer = null,
+        private readonly ?BlockTypeRegistry $blockTypes = null,
+        private readonly ?PreviewDependents $dependents = null,
     ) {
     }
 
@@ -239,7 +248,58 @@ final class ClipboardController
             'skippedBlockCount' => $result->skippedBlockCount,
             'skippedBlockTypes' => $result->skippedBlockTypes,
             'droppedFields' => $result->droppedFields,
-        ]);
+        ] + $this->hotReload($result->entity, $targetSection, $targetBlock));
+    }
+
+    /**
+     * The pasted markup and the node it goes after, or `hotReload: false`.
+     * No anchor at all means the end of the area.
+     *
+     * @see docs/internals/frontend.md#hot-reload-and-when-it-is-refused
+     *
+     * @return array<string, mixed>
+     */
+    private function hotReload(Section|Block $pasted, ?Section $targetSection, ?Block $targetBlock): array
+    {
+        if ($this->renderer === null || $this->blockTypes === null) {
+            return ['hotReload' => false];
+        }
+        $policy = new PreviewHotReload($this->blockTypes);
+        $context = RenderContext::forPreview();
+
+        if ($pasted instanceof Section) {
+            // A tab joins a group whose nav the server draws.
+            $isTab = SectionTabs::fromSettings($pasted->getEffectiveSettings(preferDraft: true)) !== null;
+            if ($isTab || !$policy->section($pasted)) {
+                return ['hotReload' => false];
+            }
+            $blocks = [];
+            foreach ($pasted->getColumns() as $column) {
+                array_push($blocks, ...$column->getBlocks()->toArray());
+            }
+
+            return [
+                'hotReload' => true,
+                'html' => $this->renderer->renderSection($pasted, $context),
+                'afterSectionId' => $targetSection?->getId(),
+            ] + ($this->dependents?->payload($blocks, $context) ?? []);
+        }
+
+        $column = $pasted->getColumn();
+        $anchor = match (true) {
+            $targetBlock !== null => ['afterBlockId' => $targetBlock->getId()],
+            // Hidden sections: the column may be new, not in the preview.
+            $targetSection !== null && $column?->getSection() === $targetSection => ['columnId' => $column->getId()],
+            default => null,
+        };
+        if ($anchor === null || !$policy->block($pasted)) {
+            return ['hotReload' => false];
+        }
+
+        return [
+            'hotReload' => true,
+            'html' => $this->renderer->renderBlock($pasted, $context),
+        ] + $anchor + ($this->dependents?->payload([$pasted], $context) ?? []);
     }
 
     /**

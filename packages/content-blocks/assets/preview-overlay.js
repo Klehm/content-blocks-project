@@ -861,17 +861,17 @@
      *
      * @see docs/internals/frontend.md#hot-reload-and-when-it-is-refused
      */
-    function insertBlock(columnId, html) {
+    function insertBlock(columnId, html, { focus = true } = {}) {
         const column = document.querySelector(`[data-cb-column-id="${columnId}"]`);
         if (!column) {
             // Column not in the DOM — let the parent fall back to a reload.
             postToParent('cb:reorder:desync');
-            return;
+            return null;
         }
         const tpl = document.createElement('template');
         tpl.innerHTML = html.trim();
         const newEl = tpl.content.firstElementChild;
-        if (!newEl) return;
+        if (!newEl) return null;
 
         // A new block always lands at the end of its column, before the +Block
         // button (its only non-block sibling).
@@ -888,10 +888,12 @@
             detail: { blockId: parseInt(newEl.getAttribute('data-cb-block-id'), 10) },
         }));
 
-        focusElement(newEl, 'block');
+        if (focus) focusElement(newEl, 'block');
         if (hasViewportOrder(Array.from(column.querySelectorAll('[data-cb-block-id]')))) {
             postToParent('cb:reorder:desync');
         }
+
+        return newEl;
     }
 
     /**
@@ -903,12 +905,12 @@
         if (!source) {
             // The source vanished — the DOM drifted from the server's model.
             postToParent('cb:reorder:desync');
-            return;
+            return null;
         }
         const tpl = document.createElement('template');
         tpl.innerHTML = html.trim();
         const newEl = tpl.content.firstElementChild;
-        if (!newEl) return;
+        if (!newEl) return null;
 
         source.after(newEl);
         ensureAssets(newEl);
@@ -920,6 +922,8 @@
         if (hasViewportOrder(Array.from(source.parentElement.querySelectorAll(':scope > [data-cb-block-id]')))) {
             postToParent('cb:reorder:desync');
         }
+
+        return newEl;
     }
 
     /**
@@ -930,12 +934,12 @@
         const source = document.querySelector(`[data-cb-section-id="${sourceId}"]`);
         if (!source || hasTabGroups()) {
             postToParent('cb:reorder:desync');
-            return;
+            return null;
         }
         const tpl = document.createElement('template');
         tpl.innerHTML = html.trim();
         const newEl = tpl.content.firstElementChild;
-        if (!newEl) return;
+        if (!newEl) return null;
 
         source.after(newEl);
         ensureAssets(newEl);
@@ -949,36 +953,69 @@
         if (source.parentElement?.classList.contains('cb-content-area--ordered')) {
             postToParent('cb:reorder:desync');
         }
+
+        return newEl;
     }
 
     /**
      * Appends a new, empty section ahead of the add-section tray. Two trays
      * mean two editable areas, and no way to tell which one grew.
      */
-    function insertSection(sectionId, html) {
+    function insertSection(sectionId, html, { focus = true } = {}) {
         const trays = document.querySelectorAll('.cb-add-section-tray');
         const tray = trays.length === 1 ? trays[0] : null;
         const area = tray && tray.closest('.cb-content-area');
         if (!area) {
             postToParent('cb:reorder:desync');
-            return;
+            return null;
         }
         const tpl = document.createElement('template');
         tpl.innerHTML = html.trim();
         const newEl = tpl.content.firstElementChild;
         if (!newEl || newEl.getAttribute('data-cb-section-id') !== String(sectionId)) {
             postToParent('cb:reorder:desync');
-            return;
+            return null;
         }
 
         tray.before(newEl);
         ensureAssets(newEl);
         syncEmptyState(area);
-        focusElement(newEl, 'section');
+        // A pasted section may hold blocks; an added one is empty.
+        newEl.querySelectorAll('[data-cb-block-id]').forEach((block) => {
+            block.dispatchEvent(new CustomEvent('cb:block:rendered', {
+                bubbles: true,
+                detail: { blockId: parseInt(block.getAttribute('data-cb-block-id'), 10) },
+            }));
+        });
+        if (focus) focusElement(newEl, 'section');
         newEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         if (area.classList.contains('cb-content-area--ordered')) {
             postToParent('cb:reorder:desync');
         }
+
+        return newEl;
+    }
+
+    /**
+     * A paste: a duplicate whose source is elsewhere, anchored on the
+     * selection. Focus stays on that selection, which the sidebar shows.
+     */
+    function insertPasted(data) {
+        const { html } = data;
+        let el = null;
+        if (Number.isFinite(data.afterBlockId)) {
+            el = insertBlockAfter(data.afterBlockId, html);
+        } else if (Number.isFinite(data.columnId)) {
+            el = insertBlock(data.columnId, html, { focus: false });
+        } else if (Number.isFinite(data.afterSectionId)) {
+            el = insertSectionAfter(data.afterSectionId, html);
+        } else if (Number.isFinite(data.sectionId)) {
+            // Scrolls itself.
+            insertSection(data.sectionId, html, { focus: false });
+        } else {
+            postToParent('cb:reorder:desync');
+        }
+        el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     /**
@@ -1711,6 +1748,12 @@
             && Number.isFinite(data.sectionId)
             && typeof data.html === 'string') {
             insertSection(data.sectionId, data.html);
+            return;
+        }
+
+        // Hot paste: the copy lands after the selection, or at the end.
+        if (data.type === 'cb:paste:apply' && typeof data.html === 'string') {
+            insertPasted(data);
             return;
         }
 

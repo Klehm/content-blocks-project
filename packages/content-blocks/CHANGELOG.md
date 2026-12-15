@@ -51,6 +51,13 @@ No migration, and no change to what a slider renders.
   unchanged; a test reaching a slider field that is not in *Slides* opens its
   group first (`reveal()` does).
 
+- **A paste no longer reloads the preview.** Like a duplicate, it drops the
+  copy in place, after the selection or at the end of the area, and the
+  selection stays where it was. It still reloads when a pasted block opts out
+  of hot reload, for a pasted tab, and for a block pasted where sections are
+  hidden with nothing selected. The paste response gains `hotReload`, and
+  with it `html`, the node it went after and `dependents`.
+
 ## [1.7.3] - 2026-12-14
 
 No migration. A slider renders the same markup until an editor turns a new
