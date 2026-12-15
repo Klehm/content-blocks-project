@@ -842,8 +842,8 @@ npm run test:e2e:encore
 npm test
 ```
 
-**On a dev machine, keep the load down.** Both Playwright configs cap local runs
-at 4 workers (`workers: process.env.CI ? undefined : 4`; CI keeps the default).
+**On a dev machine, keep the load down.** Both Playwright configs run 4 workers
+(`workers: 4`, CI included: its default would be 2 on 4 vCPU).
 Run heavy suites (Playwright, Lighthouse, benchmarks) under a memory and CPU
 cap, one at a time, never in parallel with each other:
 

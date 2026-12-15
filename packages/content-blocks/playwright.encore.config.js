@@ -17,8 +17,9 @@ export default defineConfig({
     testDir: './assets/test/e2e-encore',
     timeout: 30000,
     retries: process.env.CI ? 2 : 1,
-    // A dev machine also runs its editor and browser: CI keeps the default.
-    workers: process.env.CI ? undefined : 4,
+    // Playwright's default is half the cores: 2 on a 4-vCPU CI runner. Four
+    // is also the cap a dev machine can take beside its editor and browser.
+    workers: 4,
     use: {
         baseURL: ORIGIN,
         headless: true,
