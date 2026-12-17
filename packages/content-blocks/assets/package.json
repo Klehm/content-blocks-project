@@ -85,6 +85,12 @@
                 "name": "cb-tree",
                 "fetch": "eager",
                 "enabled": true
+            },
+            "cb-link": {
+                "main": "controllers/cb-link_controller.js",
+                "name": "cb-link",
+                "fetch": "eager",
+                "enabled": true
             }
         },
         "importmap": {

@@ -33,6 +33,11 @@ content_blocks:
             alert: highlights
             card: highlights
 
+    # Link fields suggest the sandbox's pages (App\ContentBlocks\Link) and,
+    # here for the demo, the other content areas too.
+    links:
+        areas: true
+
     # Named colors offered by the palette color picker (background colors of
     # sections and blocks). Editors can still switch to "Custom…" for a free
     # color picker.

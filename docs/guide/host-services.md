@@ -148,6 +148,13 @@ The controller appends ordering (`updatedAt DESC` then `id DESC`) and pagination
 
 The replace itself writes to the **draft** state on the target: existing sections are soft-deleted and clones of the source's sections are inserted. The user then publishes (commits the swap) or discards (restores the original content).
 
+### `LinkProviderInterface` — pages a link field suggests
+
+Link fields suggest your own pages as the editor types, and store the page
+picked as a reference resolved at each render, so a renamed slug moves every
+link to it. Autoconfigured: implement it, nothing to alias. Without one, link
+fields are plain URL inputs. See [Links to your pages](./links.md).
+
 ### File storage
 
 _(Only needed if your blocks accept uploads.)_

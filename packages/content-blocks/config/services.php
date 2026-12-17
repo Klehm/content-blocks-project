@@ -494,6 +494,17 @@ return static function (ContainerConfigurator $container): void {
         ->autoconfigure(false)
         ->tag('content_blocks.block_data_resolver', ['priority' => 256]);
 
+    // Last in the chain, after i18n: it resolves the locale's token.
+    // See docs/internals/links.md#resolved-at-render
+    $services->set(ContentBlocks\Link\LinkTokenResolver::class)
+        ->autoconfigure(false)
+        ->tag('content_blocks.block_data_resolver', [
+            'priority' => ContentBlocks\Link\LinkTokenResolver::PRIORITY,
+        ]);
+    $services->set(ContentBlocks\Link\LinkResolver::class);
+    $services->set(ContentBlocks\Link\LinkProviderRegistry::class)
+        ->args([tagged_iterator('content_blocks.link_provider')]);
+
     $services->set(ContentBlocks\Rendering\BlockDataResolverCollection::class)
         ->args([tagged_iterator('content_blocks.block_data_resolver')])
         ->public();

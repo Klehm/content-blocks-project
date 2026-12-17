@@ -398,6 +398,16 @@ cb:
             error_refused: "Refusé : %message%"
             retry: "Réessayer"
             units: "o|Ko|Mo|Go"
+    link:
+        placeholder: "URL, ou rechercher une page…"
+        clear: "Retirer le lien"
+        broken: "Cible introuvable"
+        empty: "Aucune page trouvée"
+        failed: "Suggestions indisponibles"
+        invalid: "Cette référence de lien n'est pas valide."
+        not_found: "La page liée est introuvable."
+        provider:
+            area: "Zones de contenu"
     upload:
         file: "Fichier image"
         drop_hint: "Déposez une image ici"

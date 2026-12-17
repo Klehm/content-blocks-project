@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The link fields take a page reference.** `button`, `button_group`,
+  `card`, `gallery`, `image` and `breadcrumb` use the core's `LinkType` when
+  it exists: with a host link provider, the editor picks a page instead of
+  typing its URL. Stored URLs are untouched. On an older core they stay
+  plain URL fields.
+- **`SafeLinkConstraint(references: true)`** lets a `cb-link:` reference
+  through; the default still refuses it.
+
 ## [1.8.0] - 2026-12-15
 
 Requires `klehm/content-blocks` ^1.8 (the `cb_fold` option). No migration:

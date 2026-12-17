@@ -605,6 +605,56 @@
     </div>
 {%- endblock cb_section_anchor_widget %}
 
+{# ---------- Link field (LinkType) ----------
+   A URL, or a reference picked from suggestions: docs/guide/links.md #}
+{% block cb_link_widget -%}
+    {%- if not link_enabled|default(false) -%}
+        {{- block('form_widget_simple') -}}
+    {%- else -%}
+        {%- set list_id = id ~ '_links' -%}
+        <div class="cb-link{{ link ? ' cb-link--picked' }}"
+             data-controller="cb-link"
+             data-i18n-cb-link-empty="{{ 'cb.link.empty'|trans({}, 'content_blocks') }}"
+             data-i18n-cb-link-failed="{{ 'cb.link.failed'|trans({}, 'content_blocks') }}">
+            {# Rendered server-side too, so a Live morph keeps it. #}
+            <div class="cb-link__chip{{ link and link.broken ? ' cb-link__chip--broken' }}"
+                 data-cb-link-target="chip"
+                 {%- if not link %} hidden{% endif %}>
+                <span class="cb-link__chip-text">
+                    <span class="cb-link__chip-label" data-cb-link-target="chipLabel">{{ link.label ?? '' }}</span>
+                    <span class="cb-link__chip-hint" data-cb-link-target="chipHint">
+                        {%- if link and link.broken -%}
+                            {{ 'cb.link.broken'|trans({}, 'content_blocks') }}
+                        {%- else -%}
+                            {{ link.url ?? '' }}
+                        {%- endif -%}
+                    </span>
+                </span>
+                <button type="button"
+                        class="cb-link__clear"
+                        data-action="cb-link#clear"
+                        aria-label="{{ 'cb.link.clear'|trans({}, 'content_blocks') }}"
+                        title="{{ 'cb.link.clear'|trans({}, 'content_blocks') }}">×</button>
+            </div>
+            {%- set attr = attr|merge({
+                'class': (attr.class|default('') ~ ' cb-link__input')|trim,
+                'role': 'combobox',
+                'aria-autocomplete': 'list',
+                'aria-expanded': 'false',
+                'aria-controls': list_id,
+                'placeholder': attr.placeholder|default('cb.link.placeholder'|trans({}, 'content_blocks')),
+                'data-cb-link-target': 'input',
+                'data-action': 'input->cb-link#search focus->cb-link#open keydown->cb-link#keydown blur->cb-link#close',
+            }) -%}
+            {%- if link %}{% set attr = attr|merge({hidden: 'hidden'}) %}{% endif -%}
+            {{- block('form_widget_simple') -}}
+            {# Built by the controller; Live leaves it alone. #}
+            <ul class="cb-link__list" id="{{ list_id }}" role="listbox"
+                data-cb-link-target="list" data-live-ignore hidden></ul>
+        </div>
+    {%- endif -%}
+{%- endblock cb_link_widget %}
+
 {# ---------- Image upload field (ImageUploadType) ----------
    The whole widget is a drop zone, and only file drags are intercepted. #}
 

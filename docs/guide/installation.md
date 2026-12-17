@@ -86,7 +86,8 @@ The block, for reference (and to add by hand on a Flex-less install):
             "cb-collection-sort":       { "enabled": true, "fetch": "eager" },
             "cb-condition":             { "enabled": true, "fetch": "eager" },
             "cb-file-upload":           { "enabled": true, "fetch": "eager" },
-            "cb-tree":                  { "enabled": true, "fetch": "eager" }
+            "cb-tree":                  { "enabled": true, "fetch": "eager" },
+            "cb-link":                  { "enabled": true, "fetch": "eager" }
         }
     },
     "entrypoints": []

@@ -4,8 +4,15 @@ declare(strict_types=1);
 
 namespace ContentBlocks\Kit\Tests\Security;
 
+use ContentBlocks\Form\Type\LinkType;
 use ContentBlocks\Kit\Block\ButtonBlock;
 use ContentBlocks\Kit\Security\SafeLink;
+use ContentBlocks\Kit\Security\SafeLinkConstraint;
+use ContentBlocks\Link\LinkContext;
+use ContentBlocks\Link\LinkProviderInterface;
+use ContentBlocks\Link\LinkProviderRegistry;
+use ContentBlocks\Link\LinkResolver;
+use ContentBlocks\Link\ResolvedLink;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
@@ -67,10 +74,62 @@ final class SafeLinkTest extends TestCase
         $this->assertFalse($this->submitButton('javascript:alert(1)'));
     }
 
-    private function submitButton(string $url): bool
+    // Resolved before any view: one left over is never printed.
+    public function testAReferenceIsNotALinkTheViewPrints(): void
+    {
+        $this->assertSame('', SafeLink::filter('cb-link:page:1'));
+    }
+
+    public function testTheConstraintLetsAReferenceThroughOnlyWhenAsked(): void
+    {
+        $validator = Validation::createValidator();
+
+        $this->assertCount(1, $validator->validate('cb-link:page:1', new SafeLinkConstraint()));
+        $this->assertCount(0, $validator->validate('cb-link:page:1', new SafeLinkConstraint(references: true)));
+        $this->assertCount(1, $validator->validate('javascript:x', new SafeLinkConstraint(references: true)));
+    }
+
+    public function testTheButtonFormTakesAReferenceToAKnownPage(): void
+    {
+        $this->assertTrue($this->submitButton('cb-link:page:42', withPages: true));
+        $this->assertFalse($this->submitButton('cb-link:page:99', withPages: true));
+        $this->assertFalse($this->submitButton('javascript:alert(1)', withPages: true));
+    }
+
+    public function testWithoutAProviderAReferenceIsRefused(): void
+    {
+        $this->assertFalse($this->submitButton('cb-link:page:42'));
+    }
+
+    private function submitButton(string $url, bool $withPages = false): bool
     {
         $block = new ButtonBlock();
-        $factory = Forms::createFormFactoryBuilder()
+        $builder = Forms::createFormFactoryBuilder();
+        if ($withPages) {
+            $providers = new LinkProviderRegistry([new class () implements LinkProviderInterface {
+                public function getKey(): string
+                {
+                    return 'page';
+                }
+
+                public function getLabel(): string
+                {
+                    return 'Pages';
+                }
+
+                public function search(string $query, LinkContext $context, int $limit): array
+                {
+                    return [];
+                }
+
+                public function resolveMany(array $ids, LinkContext $context): array
+                {
+                    return \in_array('42', $ids, true) ? ['42' => new ResolvedLink('/about')] : [];
+                }
+            }]);
+            $builder->addType(new LinkType($providers, new LinkResolver($providers)));
+        }
+        $factory = $builder
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
             ->addTypeExtension(new \ContentBlocks\Form\Extension\TranslatableFieldTypeExtension())
             ->addTypeExtension(new \ContentBlocks\Form\Extension\SidebarLayoutTypeExtension())
