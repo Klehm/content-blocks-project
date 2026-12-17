@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ContentBlocks\Kit\RichText;
 
+use ContentBlocks\Link\LinkProviderRegistry;
 use ContentBlocks\Palette\ColorPaletteRegistry;
 use Symfony\Component\Asset\Packages;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -25,6 +26,8 @@ abstract class AbstractRichTextEditor implements RichTextEditorInterface
         // Null when the host has no asset component installed. Only an
         // `asset:` value needs it, so its absence is reported then, not here.
         private readonly ?Packages $assets = null,
+        // Null on a core older than link references (^1.9).
+        private readonly ?LinkProviderRegistry $links = null,
     ) {
     }
 
@@ -93,6 +96,8 @@ abstract class AbstractRichTextEditor implements RichTextEditorInterface
             // toolbar list keeps its array shape.
             'config' => $this->encode((object) $this->resolveAssets($options['config'] ?? [])),
             'palette' => $this->encode($this->paletteColors()),
+            // '1' offers the host's pages in the editor's link dialog.
+            'links' => $this->links !== null && !$this->links->isEmpty() ? '1' : '',
         ];
     }
 

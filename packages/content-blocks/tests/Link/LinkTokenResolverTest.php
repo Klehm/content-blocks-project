@@ -62,6 +62,17 @@ final class LinkTokenResolverTest extends TestCase
         $this->assertSame(['url' => '', 'other' => '', 'malformed' => ''], $resolved);
     }
 
+    public function testALinkInRichTextIsResolvedOrUnwrapped(): void
+    {
+        $resolved = $this->resolver()->resolve(new Block(), RenderContext::forPublic(), [
+            'content' => '<p><a href="cb-link:page:42">About</a> and '
+                . '<a href="cb-link:page:99">gone</a></p>',
+        ]);
+
+        $this->assertSame('<p><a href="/about">About</a> and gone</p>', $resolved['content']);
+        $this->assertCount(1, $this->pages->resolveCalls);
+    }
+
     public function testDataWithoutReferencesIsLeftAloneAndAsksNothing(): void
     {
         $data = ['url' => 'https://example.com', 'n' => 3];

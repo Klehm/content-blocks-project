@@ -31,6 +31,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class LinkController
 {
     public const LIMIT = 10;
+    public const MAX_LIMIT = 50;
     private const MAX_QUERY = 200;
 
     public function __construct(
@@ -61,6 +62,8 @@ final class LinkController
         $query = $request->query->get('q');
         $query = mb_substr(trim(\is_string($query) ? $query : ''), 0, self::MAX_QUERY);
         $only = $request->query->get('provider');
+        // A rich-text link dialog has no search box: it asks for a longer list.
+        $limit = max(1, min(self::MAX_LIMIT, $request->query->getInt('limit', self::LIMIT)));
         $context = new LinkContext(RenderMode::PREVIEW, $request->getLocale(), $area);
 
         $groups = [];
@@ -69,7 +72,7 @@ final class LinkController
                 continue;
             }
             try {
-                $suggestions = \array_slice($provider->search($query, $context, self::LIMIT), 0, self::LIMIT);
+                $suggestions = \array_slice($provider->search($query, $context, $limit), 0, $limit);
             } catch (\Throwable $e) {
                 $this->logger?->error('Link provider "{provider}" search failed: {message}', [
                     'provider' => $key,

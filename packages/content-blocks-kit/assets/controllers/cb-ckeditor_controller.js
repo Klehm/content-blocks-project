@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import {
     adoptDetachedUi,
+    fetchLinkGroups,
     loadStylesheet,
     mergeConfig,
     parseJsonValue,
@@ -153,6 +154,50 @@ export function uploadAdapterPlugin(target) {
     };
 }
 
+/** CKEditor's own default, which `link.allowedProtocols` replaces whole. */
+const DEFAULT_LINK_PROTOCOLS = ['https?', 'ftps?', 'mailto'];
+
+/**
+ * Lets a `cb-link:` href through the editing view, which would show `#`.
+ * Added to the host's list when it has one. Exported for tests.
+ */
+export function allowLinkReferences(config) {
+    const own = config.link?.allowedProtocols;
+    const protocols = Array.isArray(own) ? own : DEFAULT_LINK_PROTOCOLS;
+
+    return {
+        ...config,
+        link: {
+            ...(config.link ?? {}),
+            allowedProtocols: [...protocols.filter((p) => p !== 'cb-link'), 'cb-link'],
+        },
+    };
+}
+
+/**
+ * One `LinkUI` links-list provider per group. A reference has no page to
+ * open from the editor, so `navigate` swallows it. Exported for tests.
+ */
+export function buildLinksProviders(groups) {
+    return (groups ?? [])
+        .filter((group) => group.items?.length)
+        .map((group, order) => {
+            const items = group.items.map((item) => ({
+                id: item.token,
+                href: item.token,
+                label: item.label,
+            }));
+
+            return {
+                label: group.label,
+                order,
+                getListItems: () => items,
+                getItem: (href) => items.find((item) => item.href === href) ?? null,
+                navigate: () => true,
+            };
+        });
+}
+
 export default class extends Controller {
     static targets = ['textarea'];
     static values = {
@@ -163,6 +208,7 @@ export default class extends Controller {
         uploadUrl: String,
         config: String,
         palette: String,
+        links: String,
     };
 
     async connect() {
@@ -177,7 +223,8 @@ export default class extends Controller {
             if (!this.hasTextareaTarget) return; // disconnected while loading
 
             const uploads = Boolean(this.uploadUrlValue);
-            const config = mergeConfig(
+            const groups = this.linksValue ? fetchLinkGroups(textarea) : null;
+            let config = mergeConfig(
                 buildCkEditorConfig(ckeditor, {
                     palette: parseJsonValue(this.paletteValue, null),
                     uploads,
@@ -191,6 +238,8 @@ export default class extends Controller {
                 prefix: 'cb-rich-text',
                 detail: { config, editor: 'ckeditor', element: this.element },
             });
+
+            if (groups) config = allowLinkReferences(config);
 
             // After the merge, so trimming `plugins` does not silently lose
             // uploads — `options.uploads: false` is for that.
@@ -242,6 +291,15 @@ export default class extends Controller {
 
             this._detachedUi.sweep();
             this._editor = editor;
+
+            if (groups && editor.plugins.has('LinkUI')) {
+                const ui = editor.plugins.get('LinkUI');
+                const providers = buildLinksProviders(await groups);
+                if (this._editor !== editor) return; // disconnected meanwhile
+                for (const provider of providers) {
+                    ui.registerLinksListProvider?.(provider);
+                }
+            }
         } catch (e) {
             // Leave the plain textarea visible as fallback.
             console.error('[cb-ckeditor]', e);

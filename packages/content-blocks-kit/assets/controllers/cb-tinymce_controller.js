@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import {
     adoptDetachedUi,
+    fetchLinkGroups,
     mergeConfig,
     parseJsonValue,
     readAreaId,
@@ -85,6 +86,22 @@ export function buildTinyMceConfig({ palette, uploads }) {
     };
 }
 
+/**
+ * TinyMCE `link_list` from the link groups: one submenu per provider, or the
+ * items alone when there is one. Exported for tests.
+ */
+export function buildLinkList(groups) {
+    const menu = (group) => (group.items ?? []).map((item) => ({
+        title: item.hint ? `${item.label} (${item.hint})` : item.label,
+        value: item.token,
+    }));
+    const filled = (groups ?? []).filter((group) => group.items?.length);
+
+    return filled.length === 1
+        ? menu(filled[0])
+        : filled.map((group) => ({ title: group.label, menu: menu(group) }));
+}
+
 export default class extends Controller {
     static targets = ['textarea'];
     static values = {
@@ -94,6 +111,7 @@ export default class extends Controller {
         uploadUrl: String,
         config: String,
         palette: String,
+        links: String,
     };
 
     async connect() {
@@ -120,6 +138,12 @@ export default class extends Controller {
                 prefix: 'cb-rich-text',
                 detail: { config, editor: 'tinymce', element: this.element },
             });
+
+            // A host list wins; ours is fetched each time the dialog opens.
+            if (this.linksValue && config.link_list === undefined) {
+                config.link_list = (success) => fetchLinkGroups(textarea)
+                    .then((groups) => success(buildLinkList(groups)));
+            }
 
             const editors = await tinymce.init({
                 ...config,

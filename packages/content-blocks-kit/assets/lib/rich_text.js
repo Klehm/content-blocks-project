@@ -135,6 +135,30 @@ export function readAreaId(element) {
 }
 
 /**
+ * The host's link targets, grouped by provider, from the endpoint the link
+ * field searches. Never throws: no list is a plain link dialog.
+ *
+ * @returns {Promise<Array<{key: string, label: string, items: Array}>>}
+ */
+export async function fetchLinkGroups(element, { limit = 50 } = {}) {
+    const area = readAreaId(element);
+    if (!area) return [];
+    const base = element.closest('[data-cb-api-base]')?.dataset.cbApiBase
+        ?? '/_content-blocks';
+    const url = `${base}/area/${encodeURIComponent(area)}/links?q=&limit=${limit}`;
+
+    try {
+        const response = await fetch(url, { headers: { Accept: 'application/json' } });
+        if (!response.ok) return [];
+        const groups = (await response.json())?.groups;
+
+        return Array.isArray(groups) ? groups : [];
+    } catch (_) {
+        return [];
+    }
+}
+
+/**
  * Same contract as `cb-file-upload`, and shared by both editors — so an image
  * dropped in either lands in the same storage through the same validation.
  */

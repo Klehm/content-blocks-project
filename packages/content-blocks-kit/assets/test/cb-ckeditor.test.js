@@ -1,6 +1,8 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import Controller, {
+    allowLinkReferences,
     buildCkEditorConfig,
+    buildLinksProviders,
     buildColorGrid,
     createEditor,
     createUploadAdapter,
@@ -54,9 +56,9 @@ function stubCkEditor({ createImpl } = {}) {
     return { ckeditor, editor };
 }
 
-function mount({ scriptUrl = '', styleUrl = '', uploadUrl = '', config = '', palette = '' } = {}) {
+function mount({ scriptUrl = '', styleUrl = '', uploadUrl = '', config = '', palette = '', links = '' } = {}) {
     document.body.innerHTML = `
-        <dialog open data-cb-csrf-token="tok-123">
+        <dialog open data-cb-csrf-token="tok-123" data-cb-area-id="7">
             <div id="wrapper"><textarea id="content">&lt;p&gt;hi&lt;/p&gt;</textarea></div>
         </dialog>`;
 
@@ -72,6 +74,7 @@ function mount({ scriptUrl = '', styleUrl = '', uploadUrl = '', config = '', pal
     Object.defineProperty(controller, 'uploadUrlValue', { value: uploadUrl });
     Object.defineProperty(controller, 'configValue', { value: config });
     Object.defineProperty(controller, 'paletteValue', { value: palette });
+    Object.defineProperty(controller, 'linksValue', { value: links });
 
     return { controller, textarea };
 }
@@ -433,5 +436,68 @@ describe('cb-ckeditor connect', () => {
         await controller.disconnect();
 
         expect(editor.destroy).toHaveBeenCalledOnce();
+    });
+});
+
+const GROUPS = [
+    { key: 'page', label: 'Pages', items: [{ token: 'cb-link:page:1', label: 'Home' }] },
+    { key: 'empty', label: 'Empty', items: [] },
+];
+
+describe('allowLinkReferences', () => {
+    it('adds the reference scheme to CKEditor\'s own default list', () => {
+        expect(allowLinkReferences({}).link.allowedProtocols)
+            .toEqual(['https?', 'ftps?', 'mailto', 'cb-link']);
+    });
+
+    it('adds it to the host\'s list instead, once', () => {
+        const config = { link: { allowedProtocols: ['https?', 'cb-link'], addTargetToExternalLinks: true } };
+
+        expect(allowLinkReferences(config).link).toEqual({
+            allowedProtocols: ['https?', 'cb-link'],
+            addTargetToExternalLinks: true,
+        });
+    });
+});
+
+describe('buildLinksProviders', () => {
+    it('makes one links-list provider per provider with targets', () => {
+        const [pages, ...rest] = buildLinksProviders(GROUPS);
+
+        expect(rest).toEqual([]);
+        expect(pages.label).toBe('Pages');
+        expect(pages.getListItems())
+            .toEqual([{ id: 'cb-link:page:1', href: 'cb-link:page:1', label: 'Home' }]);
+        expect(pages.getItem('cb-link:page:1').label).toBe('Home');
+        expect(pages.getItem('https://example.com/')).toBeNull();
+        // A reference opens nothing from the editor's link preview.
+        expect(pages.navigate()).toBe(true);
+    });
+});
+
+describe('cb-ckeditor link list', () => {
+    it('lets references through and registers the providers on LinkUI', async () => {
+        const { ckeditor, editor } = stubCkEditor();
+        const linkUi = { registerLinksListProvider: vi.fn() };
+        editor.plugins = { has: (name) => name === 'LinkUI', get: () => linkUi };
+        vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ groups: GROUPS }) })));
+        const { controller } = mount({ links: '1' });
+
+        await controller.connect();
+
+        expect(ckeditor.createArgs[0].link.allowedProtocols).toContain('cb-link');
+        expect(linkUi.registerLinksListProvider).toHaveBeenCalledOnce();
+        expect(linkUi.registerLinksListProvider.mock.calls[0][0].label).toBe('Pages');
+    });
+
+    it('leaves the link config alone without link providers', async () => {
+        const { ckeditor } = stubCkEditor();
+        const fetch = vi.fn();
+        vi.stubGlobal('fetch', fetch);
+
+        await mount().controller.connect();
+
+        expect(ckeditor.createArgs[0].link).toBeUndefined();
+        expect(fetch).not.toHaveBeenCalled();
     });
 });

@@ -93,6 +93,18 @@ final class LinkControllerTest extends ControllerTestCase
         $this->assertSame(1, $spy->context?->area?->getId());
     }
 
+    public function testALongerListCanBeAskedWithinBounds(): void
+    {
+        $spy = new SpyLinkProvider();
+        $count = fn (string $limit): int => \count(
+            $this->json($this->controller([$spy]), '', ['limit' => $limit])['groups'][0]['items'],
+        );
+
+        $this->assertSame(30, $count('30'));
+        $this->assertSame(LinkController::MAX_LIMIT, $count('500'));
+        $this->assertSame(1, $count('0'));
+    }
+
     public function testTheAreaMustBeEditable(): void
     {
         $deny = $this->createMock(AccessCheckerInterface::class);

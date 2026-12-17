@@ -32,7 +32,7 @@ final class LinkTokenResolver implements BlockDataResolverInterface
 
     public function resolve(Block $block, RenderContext $context, array $data): array
     {
-        $references = self::collect($data);
+        $references = LinkTokens::collect($data);
         if ($references === []) {
             return $data;
         }
@@ -62,46 +62,11 @@ final class LinkTokenResolver implements BlockDataResolverInterface
             );
         }
 
-        return self::replace($data, $resolved);
-    }
+        return LinkTokens::replace($data, static function (LinkReference $reference) use ($resolved): ?string {
+            $link = $resolved[$reference->key()] ?? null;
 
-    /**
-     * @param array<array-key, mixed> $data
-     *
-     * @return list<LinkReference>
-     */
-    public static function collect(array $data): array
-    {
-        $references = [];
-        array_walk_recursive($data, static function (mixed $value) use (&$references): void {
-            $reference = LinkReference::parse($value);
-            if ($reference !== null) {
-                $references[] = $reference;
-            }
+            return $link === null ? null : $reference->url($link->url);
         });
-
-        return $references;
-    }
-
-    /**
-     * @param array<array-key, mixed> $data
-     * @param array<string, ResolvedLink|null> $resolved
-     *
-     * @return array<array-key, mixed>
-     */
-    private static function replace(array $data, array $resolved): array
-    {
-        foreach ($data as $key => $value) {
-            if (\is_array($value)) {
-                $data[$key] = self::replace($value, $resolved);
-            } elseif (LinkReference::isToken($value)) {
-                $reference = LinkReference::parse($value);
-                $link = $reference === null ? null : $resolved[$reference->key()] ?? null;
-                $data[$key] = $link === null || $reference === null ? '' : $reference->url($link->url);
-            }
-        }
-
-        return $data;
     }
 
     /**
@@ -119,7 +84,7 @@ final class LinkTokenResolver implements BlockDataResolverInterface
                         ? ($block->getDraftData() ?? $block->getPublishedData())
                         : $block->getPublishedData();
                     if (\is_array($data)) {
-                        array_push($references, ...self::collect($data));
+                        array_push($references, ...LinkTokens::collect($data));
                     }
                 }
             }

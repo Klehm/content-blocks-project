@@ -10,6 +10,8 @@ use ContentBlocks\Kit\RichText\CkEditor;
 use ContentBlocks\Kit\RichText\RichTextEditorInterface;
 use ContentBlocks\Kit\RichText\RichTextEditorRegistry;
 use ContentBlocks\Kit\RichText\TinyMceEditor;
+use ContentBlocks\Link\LinkProviderInterface;
+use ContentBlocks\Link\LinkProviderRegistry;
 use ContentBlocks\Palette\ColorPaletteProviderInterface;
 use ContentBlocks\Palette\ColorPaletteRegistry;
 use ContentBlocks\Palette\PaletteColor;
@@ -93,12 +95,31 @@ final class RichTextEditorTest extends TestCase
         // The form theme renders whatever keys it is given, so this is the
         // contract a host-written adapter can rely on being enough.
         $this->assertSame(
-            ['script-url', 'style-url', 'script-integrity', 'style-integrity', 'upload-url', 'config', 'palette'],
+            ['script-url', 'style-url', 'script-integrity', 'style-integrity', 'upload-url', 'config', 'palette', 'links'],
             array_keys($values),
         );
         foreach ($values as $key => $value) {
             $this->assertIsString($value, sprintf('%s must render as a string', $key));
         }
+    }
+
+    #[DataProvider('shippedEditors')]
+    public function testTheLinkDialogListsTargetsOnlyWhenAProviderAnswers(string $name): void
+    {
+        $class = $name === 'tinymce' ? TinyMceEditor::class : CkEditor::class;
+        $links = fn (array $providers): string => (new $class(
+            $this->palette(),
+            $this->urlGenerator(),
+            null,
+            new LinkProviderRegistry($providers),
+        ))->buildView([])->values['links'];
+
+        $pages = $this->createStub(LinkProviderInterface::class);
+        $pages->method('getKey')->willReturn('page');
+
+        $this->assertSame('1', $links([$pages]));
+        $this->assertSame('', $links([]));
+        $this->assertSame('', $this->editor($name)->buildView([])->values['links']);
     }
 
     public function testDefaultsLoadFromTheCdnWithUploadsWired(): void
