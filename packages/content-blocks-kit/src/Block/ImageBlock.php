@@ -10,13 +10,12 @@ use ContentBlocks\BlockType\BlockPreviewHintInterface;
 use ContentBlocks\BlockType\BlockPurposeInterface;
 use ContentBlocks\Form\Type\ImageUploadType;
 use ContentBlocks\Form\Type\Styling\ResponsiveBoxSpacingType;
-use ContentBlocks\Kit\Security\SafeLinkConstraint;
+use ContentBlocks\Kit\Form\LinkField;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\RangeType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
-use Symfony\Component\Form\Extension\Core\Type\UrlType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -132,14 +131,11 @@ class ImageBlock extends AbstractKitBlock implements BlockPreviewHintInterface, 
                 'choices' => $this->choices('align'),
                 'constraints' => [$this->choiceConstraint('align')],
             ])
-            ->add('url', UrlType::class, [
+            ->add('url', LinkField::type(), LinkField::options([
                 'cb_translatable' => true,
                 'label' => 'cb_kit.block.image.field.link',
                 'translation_domain' => 'content_blocks_kit',
-                'required' => false,
-                'default_protocol' => null,
-                'constraints' => [new Assert\Length(max: 1024), new SafeLinkConstraint()],
-            ])
+            ]))
             ->add('newTab', CheckboxType::class, [
                 'label' => 'cb_kit.block.button.field.new_tab',
                 'translation_domain' => 'content_blocks_kit',

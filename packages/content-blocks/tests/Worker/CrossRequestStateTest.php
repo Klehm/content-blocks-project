@@ -55,6 +55,8 @@ final class CrossRequestStateTest extends TestCase
             'Indexes the injected upgraders in the constructor; holds services only.',
         \ContentBlocks\Form\Extension\BlockFormExtensionCollection::class =>
             'Materializes its tagged iterator in the constructor; holds services only.',
+        \ContentBlocks\Link\LinkProviderRegistry::class =>
+            'Indexes the tagged link providers by key on first use; holds services only.',
     ];
 
     public function testNoUndeclaredCrossRequestState(): void

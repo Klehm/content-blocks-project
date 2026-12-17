@@ -182,6 +182,16 @@ final class FieldMetadataReader implements ResetInterface
             return 'html';
         }
 
+        // A type built on one, the core's LinkType on UrlType: after the
+        // rich-text check, which a type on TextareaType would otherwise lose.
+        for ($resolved = $builder->getType()->getParent(); $resolved !== null; $resolved = $resolved->getParent()) {
+            foreach (self::WIDGETS as $class => $widget) {
+                if ($resolved->getInnerType() instanceof $class) {
+                    return $widget;
+                }
+            }
+        }
+
         return 'text';
     }
 }

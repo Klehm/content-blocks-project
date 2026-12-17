@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No migration. A host with a `controllers.json` written by hand adds
+`cb-link` to it; without it, link fields stay plain URL inputs.
+
+### Added
+
+- **Link fields suggest your pages and store a reference.** A service
+  implementing `LinkProviderInterface` (autoconfigured) feeds the
+  suggestions of `LinkType`, a URL field the editor can also pick a page in.
+  The pick is stored as `cb-link:{provider}:{id}[#fragment]` and built into
+  a URL at each render, in the render's mode and locale, by a block data
+  resolver last in the chain: a renamed slug moves every link to it. One
+  `resolveMany()` call per provider per page. A reference that does not
+  resolve renders as `''`. New: `LinkType`, the `cb-link` Stimulus
+  controller, the `content_blocks_link_suggestions` route, `LinkReference`,
+  `LinkContext`, `LinkSuggestion`, `ResolvedLink`, `LinkCacheTags`.
+- **Render cache tags for link targets.** Every render holding a reference
+  is tagged `LinkCacheTags::for($provider, $id)`, for the host to invalidate
+  when the target moves: the one case where a public page changes without a
+  Publish, and it is what the feature is for.
+- **`content_blocks.links.areas`** (default `false`): suggest the other
+  content areas, through `ContentAreaProviderInterface` and
+  `ContentAreaUrlResolverInterface`.
+
+### Fixed
+
+- **Enter on a sidebar button clicks it again.** `cb-autosave` cancelled
+  every Enter in the form to stop a submit, which also cancelled the click a
+  keyboard user's Enter makes on a button: removing an image, adding a
+  collection entry. Buttons, links and `<summary>` now get their Enter;
+  only a submit button is still held back.
+
 ## [1.8.0] - 2026-12-15
 
 No migration, and no change to what a slider renders.

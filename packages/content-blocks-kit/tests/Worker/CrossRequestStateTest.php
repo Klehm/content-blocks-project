@@ -28,7 +28,7 @@ final class CrossRequestStateTest extends TestCase
         \ContentBlocks\Kit\ContentBlocksKitBundle::class =>
             'Bundle: $blocksConfig is written while the container is compiled, never during a request.',
         \ContentBlocks\Kit\Security\SafeLinkConstraint::class =>
-            'Constraint: a value object built per form field; $message is its option.',
+            'Constraint: a value object built per form field; $message and $references are its options.',
     ];
 
     /**

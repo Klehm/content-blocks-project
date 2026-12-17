@@ -55,6 +55,10 @@
             "cb-tree": {
                 "enabled": true,
                 "fetch": "eager"
+            },
+            "cb-link": {
+                "enabled": true,
+                "fetch": "eager"
             }
         },
         "@klehm/content-blocks-kit": {

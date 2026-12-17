@@ -138,6 +138,28 @@ final class PageController
     }
 
     /**
+     * A page on its slug: the URL the sandbox's link provider writes, so a
+     * renamed slug moves every link to it. See App\ContentBlocks\Link.
+     */
+    #[Route('/p/{slug}', name: 'app_page_slug', requirements: ['slug' => '[a-z0-9-]+'])]
+    public function showBySlug(string $slug): Response
+    {
+        $page = $this->em->getRepository(Page::class)->findOneBy(['slug' => $slug]);
+
+        return $page === null ? new Response('Page not found', 404) : $this->show((int) $page->getId());
+    }
+
+    #[Route(
+        '/{_locale}/p/{slug}',
+        name: 'app_page_slug_localized',
+        requirements: ['slug' => '[a-z0-9-]+', '_locale' => 'en|de|es'],
+    )]
+    public function showBySlugLocalized(string $slug): Response
+    {
+        return $this->showBySlug($slug);
+    }
+
+    /**
      * The same page in a translated locale.
      *
      * Note what this controller does *not* do: it never mentions translation.

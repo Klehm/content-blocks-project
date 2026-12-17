@@ -81,7 +81,8 @@ Flex writes that block for you: both packages carry the `symfony-ux` keyword, so
             "cb-collection-sort":       { "enabled": true, "fetch": "eager" },
             "cb-condition":             { "enabled": true, "fetch": "eager" },
             "cb-file-upload":           { "enabled": true, "fetch": "eager" },
-            "cb-tree":                  { "enabled": true, "fetch": "eager" }
+            "cb-tree":                  { "enabled": true, "fetch": "eager" },
+            "cb-link":                  { "enabled": true, "fetch": "eager" }
         }
     },
     "entrypoints": []

@@ -7,6 +7,14 @@ this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A field type built on a URL, email or textarea type reads as one.** The
+  workbench and the fallback marker read the core's new `LinkType` (built on
+  `UrlType`) as text, so a link that fell back to another language would
+  have received a `_lang` marker. A rich-text type built on `TextareaType`
+  still reads as `html`.
+
 ## [1.8.0] - 2026-12-15
 
 No change in the i18n package itself. Dependency tags for the render cache,

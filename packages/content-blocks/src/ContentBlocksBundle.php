@@ -328,6 +328,16 @@ final class ContentBlocksBundle extends AbstractBundle
                         ->end()
                     ->end()
                 ->end()
+                ->arrayNode('links')
+                    ->info('Link fields: a URL, or a reference to a page a LinkProviderInterface suggests, resolved at render.')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->booleanNode('areas')
+                            ->info('Suggest the other content areas, labelled by ContentAreaProviderInterface, linked through ContentAreaUrlResolverInterface.')
+                            ->defaultFalse()
+                        ->end()
+                    ->end()
+                ->end()
                 ->arrayNode('render_cache')
                     ->info('Caches the public render of an area, keyed on its published revision. Off by default; a block type implementing UncachedBlockInterface is rendered on every request.')
                     ->addDefaultsIfNotSet()
@@ -596,6 +606,13 @@ final class ContentBlocksBundle extends AbstractBundle
             ->set('content_blocks.upload.allowed_mime_types', $config['upload']['allowed_mime_types'])
             ->set('content_blocks.import.max_size', $config['import']['max_size']);
 
+        if ($config['links']['areas']) {
+            $container->services()
+                ->set(Link\AreaLinkProvider::class)
+                ->autowire()
+                ->tag('content_blocks.link_provider');
+        }
+
         // An env placeholder is a string: registered, decided per request.
         if ($config['render_cache']['enabled'] !== false) {
             $this->registerRenderCache($container, $config['render_cache']);
@@ -760,6 +777,8 @@ final class ContentBlocksBundle extends AbstractBundle
         // through every resolver. See bundle-boot.md#autoconfiguration
         $container->registerForAutoconfiguration(Rendering\BlockDataResolverInterface::class)
             ->addTag('content_blocks.block_data_resolver');
+        $container->registerForAutoconfiguration(Link\LinkProviderInterface::class)
+            ->addTag('content_blocks.link_provider');
         $container->registerForAutoconfiguration(Headless\BlockJsonNormalizerInterface::class)
             ->addTag('content_blocks.block_json_normalizer');
 

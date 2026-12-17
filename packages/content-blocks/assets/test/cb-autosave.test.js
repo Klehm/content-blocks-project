@@ -364,6 +364,32 @@ describe('cb-autosave', () => {
         expect(clickSpy).not.toHaveBeenCalled();
     });
 
+    it('Enter on a button is left alone, so the button is clicked', () => {
+        const { element, clickSpy } = setup();
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.innerHTML = '<span>×</span>';
+        element.appendChild(button);
+
+        const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+        button.firstChild.dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(false);
+        expect(clickSpy).not.toHaveBeenCalled();
+    });
+
+    it('Enter on a submit button is still kept from submitting', () => {
+        const { element } = setup();
+        const submit = document.createElement('button');
+        submit.type = 'submit';
+        element.appendChild(submit);
+
+        const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+        submit.dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(true);
+    });
+
     it('saves once when a structural re-render removes a collection item', async () => {
         vi.useRealTimers();
         const { controller, element, clickSpy, debounce } = setupCollection();

@@ -398,6 +398,19 @@ cb:
             error_refused: "Refused: %message%"
             retry: "Try again"
             units: "B|KB|MB|GB"
+    link:
+        placeholder: "URL, or search a page…"
+        clear: "Remove the link"
+        broken: "Target not found"
+        empty: "No page found"
+        failed: "Suggestions unavailable"
+        invalid: "This link reference is not valid."
+        not_found: "The linked page was not found."
+        count_one: "1 suggestion"
+        count: "%count% suggestions"
+        clear_named: "Remove the link to %label%"
+        provider:
+            area: "Content areas"
     upload:
         file: "Image file"
         drop_hint: "Drop an image here"

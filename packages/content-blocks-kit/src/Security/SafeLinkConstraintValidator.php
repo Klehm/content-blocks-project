@@ -18,6 +18,9 @@ final class SafeLinkConstraintValidator extends ConstraintValidator
         if ($value === null || $value === '' || !\is_string($value)) {
             return;
         }
+        if ($constraint->references && str_starts_with($value, 'cb-link:')) {
+            return;
+        }
         if (!SafeLink::isSafe($value)) {
             $this->context->buildViolation($constraint->message)
                 ->setTranslationDomain('content_blocks_kit')

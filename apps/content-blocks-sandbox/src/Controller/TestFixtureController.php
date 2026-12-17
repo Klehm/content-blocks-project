@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\Page;
 use ContentBlocks\Entity\Block;
 use ContentBlocks\Entity\SectionTemplate;
 use ContentBlocks\Rendering\Cache\RenderCacheTags;
@@ -102,6 +103,27 @@ final class TestFixtureController
         }
 
         return new JsonResponse(['invalidated' => $this->cacheTags->invalidate($tag)]);
+    }
+
+    /**
+     * Renames a page, as a host's admin would: the slug listener frees the
+     * cached pages linking to it.
+     */
+    #[Route('/test-fixtures/page/{id}/slug', name: 'app_test_fixture_page_slug', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function renamePage(int $id, Request $request): JsonResponse
+    {
+        if (!$this->debug) {
+            return new JsonResponse(['error' => 'Not available'], Response::HTTP_NOT_FOUND);
+        }
+        $page = $this->em->find(Page::class, $id);
+        $slug = json_decode($request->getContent(), true)['slug'] ?? null;
+        if ($page === null || !\is_string($slug) || preg_match('/^[a-z0-9-]+$/', $slug) !== 1) {
+            return new JsonResponse(['error' => 'Bad request'], Response::HTTP_BAD_REQUEST);
+        }
+        $page->setSlug($slug);
+        $this->em->flush();
+
+        return new JsonResponse(['slug' => $slug]);
     }
 
     /**
