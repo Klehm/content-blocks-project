@@ -1274,7 +1274,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks",
-                "reference": "d747bd34cbabcefae38db3cf370810c5cdbe90a2"
+                "reference": "b19dfea0f6b91e913573d927c0b078ef2c056e98"
             },
             "require": {
                 "doctrine/collections": "^1.8 || ^2.0 || ^3.0",
@@ -1319,8 +1319,8 @@
                     "bundle": "ContentBlocks\\ContentBlocksBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.8.x-dev",
-                    "dev-main": "1.8.x-dev"
+                    "dev-master": "1.9.x-dev",
+                    "dev-main": "1.9.x-dev"
                 }
             },
             "autoload": {
@@ -1369,7 +1369,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks-i18n",
-                "reference": "b4df5feb97274d689971832578487ca7f4b63207"
+                "reference": "be2a7680741c157deb53a04d0adebdcc4499fc4c"
             },
             "require": {
                 "doctrine/dbal": "^3.6 || ^4.0",
@@ -1401,8 +1401,8 @@
                     "bundle": "ContentBlocks\\I18n\\ContentBlocksI18nBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.8.x-dev",
-                    "dev-main": "1.8.x-dev"
+                    "dev-master": "1.9.x-dev",
+                    "dev-main": "1.9.x-dev"
                 }
             },
             "autoload": {
@@ -1450,7 +1450,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks-kit",
-                "reference": "a1000434b5990bc106ea947ed954963ca75fc1cd"
+                "reference": "8e4d3fd914ef2de325394a062d90dc0b1cb3d1e2"
             },
             "require": {
                 "klehm/content-blocks": "^1.8",
@@ -1477,8 +1477,8 @@
                     "bundle": "ContentBlocks\\Kit\\ContentBlocksKitBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.8.x-dev",
-                    "dev-main": "1.8.x-dev"
+                    "dev-master": "1.9.x-dev",
+                    "dev-main": "1.9.x-dev"
                 }
             },
             "autoload": {
@@ -1525,7 +1525,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks-media",
-                "reference": "62c8f18f16250d59534fe6f158c1fb7f919f4025"
+                "reference": "e1c01441d974d2427071c97577b3449cc6795a6f"
             },
             "require": {
                 "doctrine/dbal": "^3.6 || ^4.0",
@@ -1554,8 +1554,8 @@
                     "bundle": "ContentBlocks\\Media\\ContentBlocksMediaBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.8.x-dev",
-                    "dev-main": "1.8.x-dev"
+                    "dev-master": "1.9.x-dev",
+                    "dev-main": "1.9.x-dev"
                 }
             },
             "autoload": {
@@ -1602,7 +1602,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks-seo",
-                "reference": "9f887597d78463f69493b39cdcb1bdb2124d63c7"
+                "reference": "f9c4ba0229ea89e93fbdcef7b444aada9c30659c"
             },
             "require": {
                 "klehm/content-blocks": "^1.5",
@@ -1626,8 +1626,8 @@
                     "bundle": "ContentBlocks\\Seo\\ContentBlocksSeoBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.8.x-dev",
-                    "dev-main": "1.8.x-dev"
+                    "dev-master": "1.9.x-dev",
+                    "dev-main": "1.9.x-dev"
                 }
             },
             "autoload": {
