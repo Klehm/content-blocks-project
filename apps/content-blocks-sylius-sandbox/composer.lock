@@ -2709,16 +2709,16 @@
         },
         {
             "name": "sylius/grid-bundle",
-            "version": "v1.15.0",
+            "version": "v1.16.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Sylius/SyliusGridBundle.git",
-                "reference": "e1383c0ce867bdd9e2e89f16e1b5ec976120d808"
+                "reference": "2a3ace977b0342e6f0eff11c71eba49c9eb48166"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Sylius/SyliusGridBundle/zipball/e1383c0ce867bdd9e2e89f16e1b5ec976120d808",
-                "reference": "e1383c0ce867bdd9e2e89f16e1b5ec976120d808",
+                "url": "https://api.github.com/repos/Sylius/SyliusGridBundle/zipball/2a3ace977b0342e6f0eff11c71eba49c9eb48166",
+                "reference": "2a3ace977b0342e6f0eff11c71eba49c9eb48166",
                 "shasum": ""
             },
             "require": {
@@ -2734,7 +2734,7 @@
                 "symfony/options-resolver": "^6.4 || ^7.2 || ^8.0",
                 "symfony/property-access": "^6.4 || ^7.2 || ^8.0",
                 "symfony/validator": "^6.4 || ^7.2 || ^8.0",
-                "webmozart/assert": "^1.9"
+                "webmozart/assert": "^1.9 || ^2.3"
             },
             "conflict": {
                 "badev/pagerfanta-bundle": "<4.4",
@@ -2765,6 +2765,7 @@
                 "matthiasnoback/symfony-config-test": "^6.1",
                 "matthiasnoback/symfony-dependency-injection-test": "^6.1",
                 "pagerfanta/pagerfanta": "^3.7 || ^4.0",
+                "phparkitect/phparkitect": "^1.2",
                 "phpstan/extension-installer": "^1.4",
                 "phpstan/phpstan": "^2.0",
                 "phpstan/phpstan-phpunit": "^2.0",
@@ -2835,7 +2836,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Sylius/SyliusGridBundle/issues",
-                "source": "https://github.com/Sylius/SyliusGridBundle/tree/v1.15.0"
+                "source": "https://github.com/Sylius/SyliusGridBundle/tree/v1.16.3"
             },
             "funding": [
                 {
@@ -2843,7 +2844,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-01-29T15:38:54+00:00"
+            "time": "2026-12-17T09:19:36+00:00",
+            "published-time": "2026-12-17T11:12:10+00:00"
         },
         {
             "name": "sylius/registry",
