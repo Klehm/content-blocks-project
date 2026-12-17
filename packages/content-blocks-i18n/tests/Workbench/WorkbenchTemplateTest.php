@@ -122,6 +122,46 @@ final class WorkbenchTemplateTest extends TestCase
         $this->assertSame(1, substr_count($html, 'data-cb-render-url='), 'only the block entry has one');
     }
 
+    // A link row: the source's page, shared until this language picks another.
+    public function testALinkFieldRendersAsAPickerRow(): void
+    {
+        $link = static fn (string $path, ?string $value, string $status, ?array $picked): array => [
+            'path' => $path, 'pattern' => $path, 'label' => 'Link', 'labelDomain' => null,
+            'widget' => 'link', 'source' => 'cb-link:page:4', 'value' => $value,
+            'status' => $status, 'entryIndex' => null, 'media' => false, 'link' => true,
+            'linkSource' => ['label' => 'Über uns', 'url' => '/de/about', 'broken' => false],
+            'linkValue' => $picked,
+        ];
+        $block = [
+            'blockId' => 2, 'blockType' => 'button', 'blockLabel' => 'Button', 'sectionId' => 10,
+            'sectionNumber' => 1, 'blockNumber' => 2,
+            'fields' => [
+                $link('url', null, 'missing', null),
+                $link('alt', 'cb-link:page:9', 'translated', ['label' => 'Team', 'url' => '/de/team', 'broken' => false]),
+            ],
+            'progress' => ['locale' => 'de', 'total' => 1, 'translated' => 1, 'outdated' => 0, 'missing' => 0, 'percent' => 100, 'complete' => true],
+        ];
+
+        $html = $this->render(providers: [['name' => 'mine', 'label' => 'Mine']], extraBlocks: [$block], linksEnabled: true);
+
+        $this->assertStringContainsString('data-cb-link-url="/mnt/content_blocks_link_suggestions/7"', $html);
+        $this->assertMatchesRegularExpression('/data-status="shared"[^>]*\sdata-link>/', $html);
+        $this->assertMatchesRegularExpression('/data-status="translated"[^>]*\sdata-link>/', $html);
+        $this->assertStringContainsString('Über uns', $html);
+        $this->assertStringContainsString('data-link-token="cb-link:page:9"', $html);
+        $this->assertStringContainsString('aria-label="cb_i18n.workbench.link_clear_named"', $html);
+        $this->assertSame(2, substr_count($html, 'role="combobox"'));
+        $this->assertSame(2, substr_count($html, 'role="listbox"'));
+        // Never sent to an engine, never copied: ⚡ and → are the text row's.
+        $this->assertSame(1, substr_count($html, 'data-act="translateField"'));
+        $this->assertSame(1, substr_count($html, 'data-act="copySource"'));
+
+        // No provider: a plain text box, and nothing to fetch suggestions from.
+        $plain = $this->render(providers: [], extraBlocks: [$block]);
+        $this->assertStringNotContainsString('data-cb-link-url', $plain);
+        $this->assertStringNotContainsString('role="combobox"', $plain);
+    }
+
     // An image row: thumbnails and an upload, no text box and no ⚡.
     public function testAMediaFieldRendersAsAnUploadRow(): void
     {
@@ -277,7 +317,7 @@ final class WorkbenchTemplateTest extends TestCase
      * @param list<array{name: string, label: string}> $providers
      * @param list<array<string, mixed>> $publicLinks
      */
-    private function render(array $providers, array $publicLinks = [], ?string $host = null, array $extraBlocks = [], ?array $publishing = null, array $mediaKinds = [], array $fragments = []): string
+    private function render(array $providers, array $publicLinks = [], ?string $host = null, array $extraBlocks = [], ?array $publishing = null, array $mediaKinds = [], array $fragments = [], bool $linksEnabled = false): string
     {
         $template = '@ContentBlocksI18n/workbench/workbench.html.twig';
 
@@ -318,6 +358,7 @@ final class WorkbenchTemplateTest extends TestCase
             'providers' => $providers,
             'csrfToken' => 'tok',
             'mediaKinds' => $mediaKinds,
+            'linksEnabled' => $linksEnabled,
             ...($publishing === null ? [] : ['publishing' => $publishing]),
         ]);
     }

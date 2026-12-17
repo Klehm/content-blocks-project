@@ -196,3 +196,75 @@ test('the suggestions can be picked from the keyboard alone', async ({ page }) =
     await page.waitForTimeout(800);
     await expect(input).toHaveValue(`${marker}-nothing-matches`);
 });
+
+async function localizedHref(page, linkingPage, locale) {
+    const path = locale ? `/${locale}/page/${linkingPage.id}` : `/page/${linkingPage.id}`;
+    const html = await (await page.request.get(path)).text();
+
+    return html.match(/class="cb-kit-btn[^"]*"\s+href="([^"]*)"/)?.[1] ?? null;
+}
+
+test('a link is shared across languages until one points elsewhere', async ({ page }) => {
+    const first = unique('linkfr');
+    const second = unique('linkde');
+    await createPage(page, `E2E ${first}`, first);
+    await createPage(page, `E2E ${second}`, second);
+    const linking = await createPage(page, `E2E ${unique('linki18n')}`, unique('linki18n'));
+    const ctx = await builderContext(page, linking.builderUrl);
+    await addButton(page, ctx);
+
+    await page.goto(linking.builderUrl);
+    await launchBuilder(page);
+    await page.frameLocator('.cb-shell__iframe').locator('[data-cb-block-id]').first().click();
+    const form = page.locator('.cb-shell__sidebar .cb-block__edit-form');
+    await form.locator('.cb-link__input').fill(first);
+    const saved = page.waitForResponse((r) => r.url().includes('/_components/') && r.request().method() === 'POST');
+    await form.locator('.cb-link__option', { hasText: `E2E ${first}` }).click();
+    await saved;
+    await post(page, ctx, `/area/${ctx.areaId}/publish`);
+
+    // One reference, one URL per language: the German page links in German.
+    expect(await localizedHref(page, linking, null)).toBe(`/p/${first}`);
+    expect(await localizedHref(page, linking, 'de')).toBe(`/de/p/${first}`);
+
+    await page.goto(linking.builderUrl);
+    await launchBuilder(page);
+    await page.locator('.cb-shell__actions-toggle').click();
+    const [workbench] = await Promise.all([
+        page.waitForEvent('popup'),
+        page.locator('.cb-shell__action--translate').click(),
+    ]);
+    await workbench.waitForLoadState('domcontentloaded');
+    if (!workbench.url().endsWith('/de')) {
+        await workbench.goto(workbench.url().replace(/\/[^/]+$/, '/de'));
+    }
+
+    // Shared: not work left to do, and the source's page is named.
+    const row = workbench.locator('.cb-wb__row--link');
+    await expect(row).toHaveAttribute('data-status', 'shared');
+    await expect(row.locator('.cb-wb__source')).toContainText(`E2E ${first}`);
+    await expect(row.locator('[data-act="translateField"]')).toHaveCount(0);
+
+    const input = row.locator('[data-target="input"]');
+    await input.fill(second);
+    await expect(row.locator('[data-target="linkStatus"]')).toHaveText(/^1\b/);
+    await input.press('ArrowDown');
+    await input.press('Enter');
+    await expect(row).toHaveAttribute('data-status', 'translated');
+    const clear = row.locator('[data-target="linkClear"]');
+    await expect(clear).toBeFocused();
+    await expect(clear).toHaveAttribute('aria-label', new RegExp(`E2E ${second}`));
+
+    await workbench.locator('[data-act="publishLocale"]').click();
+    await expect(workbench.locator('[data-target="toast"]')).toContainText(/DE/);
+    expect(await localizedHref(page, linking, 'de')).toBe(`/de/p/${second}`);
+    expect(await localizedHref(page, linking, null)).toBe(`/p/${first}`);
+    expect(await localizedHref(page, linking, 'en')).toBe(`/en/p/${first}`);
+
+    // × gives the source's page back.
+    await clear.focus();
+    await workbench.keyboard.press('Enter');
+    await expect(row).toHaveAttribute('data-status', 'shared');
+    await expect(input).toBeVisible();
+    await expect(input).toBeFocused();
+});

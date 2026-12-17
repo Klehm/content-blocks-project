@@ -69,6 +69,35 @@ final class TranslationProgressTest extends TestCase
         $this->assertTrue(TranslationProgress::of('fr', [$media])->isEmpty());
     }
 
+    // A button points at the same page in every language until told not to.
+    public function testASharedLinkIsLeftOutOfProgress(): void
+    {
+        $link = static fn (FieldStatus $status): TranslatableField => new TranslatableField('url', 'url', 'L', null, 'link', 'cb-link:page:4', null, $status);
+
+        $progress = TranslationProgress::of('fr', [$this->field(FieldStatus::TRANSLATED), $link(FieldStatus::MISSING)]);
+        $this->assertSame(1, $progress->getTotal());
+        $this->assertTrue($progress->isComplete());
+
+        $progress = TranslationProgress::of('fr', [$this->field(FieldStatus::TRANSLATED), $link(FieldStatus::OUTDATED)]);
+        $this->assertSame(2, $progress->getTotal());
+        $this->assertFalse($progress->isComplete());
+
+        // A plain URL field is text: it still counts while missing.
+        $url = new TranslatableField('u', 'u', 'L', null, 'url', '/a', null, FieldStatus::MISSING);
+        $this->assertSame(1, TranslationProgress::of('fr', [$url])->getTotal());
+    }
+
+    public function testALinkFieldSaysSoToTheWorkbench(): void
+    {
+        $link = new TranslatableField('url', 'url', 'L', null, 'link', 'cb-link:page:4', null, FieldStatus::MISSING);
+
+        $this->assertTrue($link->isLink());
+        $this->assertTrue($link->isSharable());
+        $this->assertFalse($link->isMedia());
+        $this->assertTrue($link->toArray()['link']);
+        $this->assertFalse($this->field(FieldStatus::MISSING)->toArray()['link']);
+    }
+
     public function testAFullyTranslatedScopeIsNotEmpty(): void
     {
         $progress = TranslationProgress::of('fr', [$this->field(FieldStatus::TRANSLATED)]);

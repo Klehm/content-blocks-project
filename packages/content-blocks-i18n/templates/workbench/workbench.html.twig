@@ -54,6 +54,65 @@
         </div>
     </div>
 {% endmacro %}
+{# A link row: the source's target, shared until this language points
+   elsewhere. See docs/internals/i18n.md#link-fields #}
+{% macro link_chip(link, target) %}
+    {% trans_default_domain 'content_blocks_i18n' %}
+    <span class="cb-wb__link-label" {% if target %}data-target="linkLabel"{% endif %}>{{ link.label ?? '' }}</span>
+    <span class="cb-wb__link-url" {% if target %}data-target="linkUrl"{% endif %}>
+        {%- if link and link.broken %}{{ 'cb_i18n.workbench.link_broken'|trans }}{% else %}{{ link.url ?? '' }}{% endif -%}
+    </span>
+{% endmacro %}
+{% macro link_row(field, linksEnabled) %}
+    {% trans_default_domain 'content_blocks_i18n' %}
+    {% set listId = 'cb-wb-links-' ~ field.path|replace({'.': '-', '[': '-', ']': ''}) ~ '-' ~ random() %}
+    {% set label = field.labelDomain ? field.label|trans({}, field.labelDomain) : field.label %}
+    <div class="cb-wb__source">
+        <span class="cb-wb__label">
+            {{ label }}
+            {%- if field.entryIndex %} <span class="cb-wb__entry">#{{ field.entryIndex }}</span>{% endif %}
+        </span>
+        {% if field.linkSource ?? null %}
+            <p class="cb-wb__link{{ field.linkSource.broken ? ' cb-wb__link--broken' }}">{{ _self.link_chip(field.linkSource, false) }}</p>
+        {% else %}
+            <p class="cb-wb__source-text">{{ field.source }}</p>
+        {% endif %}
+        <p class="cb-wb__stale" {{ field.status != 'outdated' ? 'hidden' : '' }}>⟲ {{ 'cb_i18n.workbench.source_changed'|trans }}</p>
+    </div>
+
+    <div class="cb-wb__target">
+        {% set picked = field.linkValue ?? null %}
+        <div class="cb-wb__link-field">
+            <p class="cb-wb__link cb-wb__link--target{{ picked and picked.broken ? ' cb-wb__link--broken' }}" data-target="linkChip" {{ picked ? '' : 'hidden' }}>
+                {{ _self.link_chip(picked, true) }}
+                {% set clearLabel = picked ? 'cb_i18n.workbench.link_clear_named'|trans({'%label%': picked.label}) : 'cb_i18n.workbench.link_reset'|trans %}
+                <button type="button" class="cb-wb__link-clear" data-act="reset" data-target="linkClear"
+                        aria-label="{{ clearLabel }}" title="{{ clearLabel }}">×</button>
+            </p>
+            <input type="text" inputmode="url" autocomplete="off" data-target="input"
+                   value="{{ picked ? '' : field.value }}"
+                   {% if picked %}data-link-token="{{ field.value }}" hidden{% endif %}
+                   placeholder="{{ 'cb_i18n.workbench.link_placeholder'|trans }}"
+                   aria-label="{{ label }}"
+                   {% if linksEnabled %}
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ listId }}"
+                   {% endif %}>
+            {% if linksEnabled %}
+                <ul class="cb-wb__link-list" id="{{ listId }}" role="listbox" aria-label="{{ label }}" data-target="linkList" hidden></ul>
+                <div class="cb-wb__link-status" role="status" aria-live="polite" data-target="linkStatus"></div>
+            {% endif %}
+            <p class="cb-wb__link-shared">{{ 'cb_i18n.workbench.link_shared'|trans }}</p>
+        </div>
+
+        <div class="cb-wb__row-actions">
+            <button type="button" class="cb-wb__icon cb-wb__icon--approve" data-act="approve"
+                    title="{{ 'cb_i18n.workbench.mark_current'|trans }}">✓</button>
+            <button type="button" class="cb-wb__icon cb-wb__icon--link-reset" data-act="reset"
+                    title="{{ 'cb_i18n.workbench.link_reset'|trans }}"
+                    aria-label="{{ 'cb_i18n.workbench.link_reset'|trans }}">⨯</button>
+        </div>
+    </div>
+{% endmacro %}
 <!DOCTYPE html>
 <html lang="{{ app.request.locale|default('en') }}">
 <head>
@@ -89,7 +148,16 @@
      data-i18n-publish-failed="{{ 'cb_i18n.workbench.publish_failed'|trans }}"
      data-i18n-upload-failed="{{ 'cb_i18n.workbench.upload_failed'|trans }}"
      data-i18n-media-no-library="{{ 'cb_i18n.workbench.media_no_library'|trans }}"
-     data-i18n-translate-all-confirm="{{ 'cb_i18n.workbench.translate_all_confirm'|trans }}">
+     data-i18n-translate-all-confirm="{{ 'cb_i18n.workbench.translate_all_confirm'|trans }}"
+     {% if linksEnabled|default(false) %}
+     data-cb-link-url="{{ path('content_blocks_link_suggestions', { id: area.id }) }}"
+     data-i18n-link-empty="{{ 'cb_i18n.workbench.link_empty'|trans }}"
+     data-i18n-link-failed="{{ 'cb_i18n.workbench.link_failed'|trans }}"
+     data-i18n-link-count-one="{{ 'cb_i18n.workbench.link_count_one'|trans }}"
+     data-i18n-link-count="{{ 'cb_i18n.workbench.link_count'|trans }}"
+     {% endif %}
+     data-i18n-link-reset="{{ 'cb_i18n.workbench.link_reset'|trans }}"
+     data-i18n-link-clear-named="{{ 'cb_i18n.workbench.link_clear_named'|trans }}">
 
     <header class="cb-wb__topbar">
         <div class="cb-wb__topbar-left">
@@ -242,16 +310,20 @@
                     </h2>
 
                     {% for field in block.fields %}
-                        {# A file left as the source's is shared. #}
-                        {% set status = (field.media ?? false) and field.status == 'missing' ? 'shared' : field.status %}
-                        <div class="cb-wb__row cb-wb__row--{{ status }}{% if field.media ?? false %} cb-wb__row--media{% endif %}"
+                        {# A file or link left as the source's is shared. #}
+                        {% set sharable = (field.media ?? false) or (field.link ?? false) %}
+                        {% set status = sharable and field.status == 'missing' ? 'shared' : field.status %}
+                        <div class="cb-wb__row cb-wb__row--{{ status }}{% if field.media ?? false %} cb-wb__row--media{% endif %}{% if field.link ?? false %} cb-wb__row--link{% endif %}"
                              data-target="row"
                              data-status="{{ status }}"
                              data-block="{{ block.key ?? block.blockId }}"
                              data-path="{{ field.path }}"
-                             {% if field.media ?? false %}data-media="{{ field.widget }}"{% endif %}>
+                             {% if field.media ?? false %}data-media="{{ field.widget }}"{% endif %}
+                             {% if field.link ?? false %}data-link{% endif %}>
                             {% if field.media ?? false %}
                                 {{ _self.media_row(field, mediaKinds|default([])) }}
+                            {% elseif field.link ?? false %}
+                                {{ _self.link_row(field, linksEnabled|default(false)) }}
                             {% else %}
 
                             <div class="cb-wb__source">

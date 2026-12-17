@@ -11,6 +11,10 @@ const PREVIEW_RATIO_DEFAULT = 0.5;
 const PREVIEW_RATIO_STEP = 0.02;
 /** Mirrors the panes' CSS `min-width`. */
 const PANE_MIN_WIDTH = 320;
+const LINK_TOKEN = 'cb-link:';
+const LINK_SEARCH_DEBOUNCE_MS = 200;
+// What reads as a URL already: no point searching pages for it.
+const URL_LIKE = /^(\/|#|\?|[a-z][a-z0-9+.-]*:)/i;
 
 class Workbench {
     constructor(root) {
@@ -57,8 +61,13 @@ class Workbench {
 
         this.root.addEventListener('input', (event) => {
             const input = event.target.closest('[data-target="input"]');
-            if (input) this.edit(this._rowOf(input), input.value);
+            if (!input) return;
+            const row = this._rowOf(input);
+            this.edit(row, input.value);
+            if (this._isLinkRow(row)) this.searchLink(row);
         });
+
+        this._bindLinks();
 
         // `focusin` rather than `focus`: focus does not bubble, and delegating
         // is what keeps this working for rows added after first paint.
@@ -224,6 +233,10 @@ class Workbench {
 
         const input = row.querySelector('[data-target="input"]');
         if (input) input.value = '';
+        if (this._isLinkRow(row)) {
+            this._paintLink(row, null);
+            input?.focus();
+        }
 
         const blockId = row.dataset.block;
         const entry = this.pending.get(blockId) ?? { values: {}, timer: 0 };
@@ -409,6 +422,257 @@ class Workbench {
         if (value) preview.setAttribute('src', value);
         else preview.removeAttribute('src');
         preview.hidden = !value;
+    }
+
+    // ---- link fields ------------------------------------------------------
+
+    /**
+     * The builder's link field, for one language: typing searches the host's
+     * pages, a pick saves a reference at once, a blank is the source's link.
+     *
+     * @see docs/internals/i18n.md#link-fields
+     */
+    _bindLinks() {
+        this.root.addEventListener('focusin', (event) => {
+            if (!event.target.matches('[data-target="input"]')) return;
+            const row = this._rowOf(event.target);
+            if (this._isLinkRow(row) && event.target.value.trim() === '') this._fetchLinks(row, '');
+        });
+        this.root.addEventListener('focusout', (event) => {
+            if (!event.target.matches('[data-target="input"]')) return;
+            const row = this._rowOf(event.target);
+            if (this._isLinkRow(row)) this._closeLinks(row);
+        });
+        this.root.addEventListener('keydown', (event) => {
+            if (!event.target.matches('[data-target="input"]')) return;
+            const row = this._rowOf(event.target);
+            if (this._isLinkRow(row)) this._linkKeydown(row, event);
+        });
+        // On mousedown, so the input never blurs and the list stays.
+        this.root.addEventListener('mousedown', (event) => {
+            const option = event.target.closest('.cb-wb__link-option');
+            if (!option) return;
+            event.preventDefault();
+            const row = this._rowOf(option);
+            this.pickLink(row, this._linkState(row).items[Number(option.dataset.index)]);
+        });
+    }
+
+    _isLinkRow(row) {
+        return Boolean(row) && 'link' in row.dataset;
+    }
+
+    _linkState(row) {
+        row._cbLink ??= { items: [], active: -1, request: 0, timer: 0, abort: null };
+        return row._cbLink;
+    }
+
+    searchLink(row) {
+        const state = this._linkState(row);
+        window.clearTimeout(state.timer);
+        if (!this.root.dataset.cbLinkUrl) return;
+        const query = row.querySelector('[data-target="input"]').value.trim();
+        if (query.startsWith(LINK_TOKEN) || URL_LIKE.test(query)) {
+            this._closeLinks(row);
+            return;
+        }
+        state.timer = window.setTimeout(() => this._fetchLinks(row, query), LINK_SEARCH_DEBOUNCE_MS);
+    }
+
+    async _fetchLinks(row, query) {
+        const base = this.root.dataset.cbLinkUrl;
+        if (!base) return;
+        const state = this._linkState(row);
+        state.abort?.abort();
+        state.abort = new AbortController();
+        const request = ++state.request;
+        let groups;
+        try {
+            const response = await fetch(`${base}?q=${encodeURIComponent(query)}`, {
+                headers: { Accept: 'application/json' },
+                signal: state.abort.signal,
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            groups = (await response.json()).groups ?? [];
+        } catch (error) {
+            if (error?.name === 'AbortError') return;
+            groups = null;
+        }
+        // A slower answer to an older query must not paint over a newer one.
+        if (request !== state.request) return;
+        if (document.activeElement !== row.querySelector('[data-target="input"]')) return;
+
+        this._renderLinks(row, groups);
+    }
+
+    _renderLinks(row, groups) {
+        const list = row.querySelector('[data-target="linkList"]');
+        const input = row.querySelector('[data-target="input"]');
+        if (!list || !input) return;
+        const state = this._linkState(row);
+        list.replaceChildren();
+        state.items = [];
+        state.active = -1;
+        input.removeAttribute('aria-activedescendant');
+
+        if (groups === null || groups.length === 0) {
+            list.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+            this._sayLink(row, this._message(groups === null ? 'link_failed' : 'link_empty'), true);
+            return;
+        }
+
+        groups.forEach((group, g) => {
+            let parent = list;
+            if (groups.length > 1) {
+                const wrapper = document.createElement('li');
+                wrapper.setAttribute('role', 'group');
+                const heading = document.createElement('div');
+                heading.className = 'cb-wb__link-group';
+                heading.id = `${list.id}-g${g}`;
+                heading.textContent = group.label ?? '';
+                wrapper.setAttribute('aria-labelledby', heading.id);
+                parent = document.createElement('ul');
+                parent.setAttribute('role', 'none');
+                parent.className = 'cb-wb__link-group-list';
+                wrapper.append(heading, parent);
+                list.append(wrapper);
+            }
+            for (const item of group.items ?? []) {
+                const option = document.createElement('li');
+                option.className = 'cb-wb__link-option';
+                option.id = `${list.id}-o${state.items.length}`;
+                option.setAttribute('role', 'option');
+                option.setAttribute('aria-selected', 'false');
+                option.dataset.index = String(state.items.length);
+                const label = document.createElement('span');
+                label.className = 'cb-wb__link-label';
+                label.textContent = item.label ?? '';
+                const hint = document.createElement('span');
+                hint.className = 'cb-wb__link-url';
+                hint.textContent = item.hint ?? '';
+                option.append(label, hint);
+                parent.append(option);
+                state.items.push(item);
+            }
+        });
+        list.hidden = false;
+        input.setAttribute('aria-expanded', 'true');
+        const count = state.items.length;
+        this._sayLink(row, count === 1
+            ? this._message('link_count_one')
+            : this._message('link_count').replace('%count%', String(count)), false);
+    }
+
+    _linkKeydown(row, event) {
+        const list = row.querySelector('[data-target="linkList"]');
+        if (!list) return;
+        const state = this._linkState(row);
+        const input = event.target;
+
+        if (list.hidden) {
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                this._fetchLinks(row, input.value.trim());
+            }
+            return;
+        }
+
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            const count = state.items.length;
+            if (count === 0) return;
+            const step = event.key === 'ArrowDown' ? 1 : -1;
+            state.active = (state.active + step + count) % count;
+            list.querySelectorAll('[role="option"]').forEach((option, index) => {
+                const on = index === state.active;
+                option.setAttribute('aria-selected', String(on));
+                option.classList.toggle('is-active', on);
+                if (on) {
+                    input.setAttribute('aria-activedescendant', option.id);
+                    option.scrollIntoView?.({ block: 'nearest' });
+                }
+            });
+        } else if (event.key === 'Enter' && state.active >= 0) {
+            event.preventDefault();
+            this.pickLink(row, state.items[state.active]);
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            this._closeLinks(row);
+        }
+    }
+
+    /** Saved at once, like a file: there is no typing to wait for. */
+    async pickLink(row, item) {
+        if (!row || typeof item?.token !== 'string') return;
+        const input = row.querySelector('[data-target="input"]');
+        window.clearTimeout(this._linkState(row).timer);
+        this._closeLinks(row);
+        input.value = '';
+        this._paintLink(row, item.token, { label: item.label ?? '', url: item.hint ?? '' });
+        // The input it had is hidden now: focus would fall to the page.
+        row.querySelector('[data-target="linkClear"]')?.focus();
+
+        this.edit(row, item.token);
+        await this._flush(row.dataset.block);
+    }
+
+    _closeLinks(row) {
+        const state = this._linkState(row);
+        window.clearTimeout(state.timer);
+        state.abort?.abort();
+        state.items = [];
+        state.active = -1;
+        const list = row.querySelector('[data-target="linkList"]');
+        const input = row.querySelector('[data-target="input"]');
+        if (list) {
+            list.hidden = true;
+            list.replaceChildren();
+        }
+        input?.setAttribute('aria-expanded', 'false');
+        input?.removeAttribute('aria-activedescendant');
+        this._sayLink(row, '', false);
+    }
+
+    /** The live region: read out always, shown only for "nothing found". */
+    _sayLink(row, message, visible) {
+        const status = row.querySelector('[data-target="linkStatus"]');
+        if (!status) return;
+        status.textContent = message;
+        status.classList.toggle('is-visible', visible && message !== '');
+    }
+
+    /** A reference shows as its page; anything else is the text box. */
+    _paintLink(row, token, link = null) {
+        const chip = row.querySelector('[data-target="linkChip"]');
+        const input = row.querySelector('[data-target="input"]');
+        const clear = row.querySelector('[data-target="linkClear"]');
+        const picked = typeof token === 'string' && token.startsWith(LINK_TOKEN);
+        if (chip) chip.hidden = !picked;
+        if (input) {
+            input.hidden = picked;
+            if (picked) input.dataset.linkToken = token;
+            else delete input.dataset.linkToken;
+        }
+        if (!picked || !link) return;
+
+        row.querySelector('[data-target="linkLabel"]').textContent = link.label;
+        row.querySelector('[data-target="linkUrl"]').textContent = link.url;
+        chip?.classList.remove('cb-wb__link--broken');
+        const named = this._message('link_clear_named').replace('%label%', link.label);
+        clear?.setAttribute('aria-label', named);
+        if (clear) clear.title = named;
+    }
+
+    /** After a save: a chip painted by the pick stays as it is. */
+    _syncLink(row, value) {
+        const input = row.querySelector('[data-target="input"]');
+        if (value.startsWith(LINK_TOKEN)) {
+            if (input?.dataset.linkToken !== value) this._paintLink(row, value);
+            return;
+        }
+        this._paintLink(row, null);
+        if (input && document.activeElement !== input) input.value = value;
     }
 
     // ---- publishing one language ----------------------------------------
@@ -737,8 +1001,9 @@ class Workbench {
             );
             if (!row) continue;
 
-            // A file left as the source's is shared, not missing work.
-            const status = row.dataset.media && field.status === 'missing' ? 'shared' : field.status;
+            // A file or link left as the source's is shared, not missing work.
+            const sharable = row.dataset.media || this._isLinkRow(row);
+            const status = sharable && field.status === 'missing' ? 'shared' : field.status;
 
             row.classList.remove(
                 'cb-wb__row--missing', 'cb-wb__row--translated', 'cb-wb__row--outdated',
@@ -748,7 +1013,8 @@ class Workbench {
             row.dataset.status = status;
 
             const input = row.querySelector('[data-target="input"]');
-            if (input && document.activeElement !== input) input.value = field.value ?? '';
+            if (this._isLinkRow(row)) this._syncLink(row, field.value ?? '');
+            else if (input && document.activeElement !== input) input.value = field.value ?? '';
             if (row.dataset.media) this._paintMedia(row, field.value ?? '');
 
             const stale = row.querySelector('.cb-wb__stale');

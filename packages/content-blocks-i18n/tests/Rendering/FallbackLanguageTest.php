@@ -129,6 +129,22 @@ final class FallbackLanguageTest extends TestCase
         $this->assertSame(['heading' => 'en'], $data['_lang']);
     }
 
+    // A link is no prose: the source's page carries no language mark.
+    public function testALinkThatFellBackIsNotMarked(): void
+    {
+        $block = Entities::block(1, 'link_fixture');
+        $this->published($block, 'fr', ['text' => 'Lire']);
+
+        $data = $this->resolver('fr', [])->resolve(
+            $block,
+            RenderContext::forPublic(),
+            ['url' => 'https://example.com/', 'text' => 'Read'],
+        );
+
+        $this->assertArrayNotHasKey('_lang', $data);
+        $this->assertArrayNotHasKey('_block_lang', $data);
+    }
+
     public function testWithoutTheOptionNothingIsMarked(): void
     {
         $data = $this->resolver('fr', [], marker: false)

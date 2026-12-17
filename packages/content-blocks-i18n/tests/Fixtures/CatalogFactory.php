@@ -51,6 +51,7 @@ final class CatalogFactory
         $registry = new BlockTypeRegistry();
         $registry->register(new TranslatableFixtureBlock());
         $registry->register(new MediaFixtureBlock());
+        $registry->register(new LinkFixtureBlock());
 
         return $registry;
     }

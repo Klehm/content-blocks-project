@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace ContentBlocks\I18n\Tests;
 
 use ContentBlocks\I18n\ContentBlocksI18nBundle;
+use ContentBlocks\I18n\Controller\WorkbenchPageController;
 use ContentBlocks\I18n\Lifecycle\TranslationLocaleDrafts;
 use ContentBlocks\I18n\Lifecycle\TranslationUnpublishedChanges;
 use ContentBlocks\I18n\Snapshot\TranslationSnapshotExtension;
+use ContentBlocks\I18n\Workbench\WorkbenchLinks;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Reference;
 
 /**
  * The two services implementing core 1.2 seams are always registered: since
@@ -32,5 +35,11 @@ final class CoreSeamServicesTest extends TestCase
         $this->assertTrue($container->hasDefinition(TranslationUnpublishedChanges::class));
         // Core 1.5: still gated, so assert it is there on the current core.
         $this->assertTrue($container->hasDefinition(TranslationLocaleDrafts::class));
+        // Core 1.9: gated too, and handed to the workbench page.
+        $this->assertTrue($container->hasDefinition(WorkbenchLinks::class));
+        $this->assertEquals(
+            new Reference(WorkbenchLinks::class),
+            $container->getDefinition(WorkbenchPageController::class)->getArgument('$links'),
+        );
     }
 }

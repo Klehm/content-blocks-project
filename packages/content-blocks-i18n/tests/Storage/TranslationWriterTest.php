@@ -112,6 +112,34 @@ final class TranslationWriterTest extends TestCase
         $this->assertSame([], $this->store->find($block, 'fr')->getDraftValues());
     }
 
+    public function testALinkTakesAReferenceOrAUrlAndABlankIsTheSources(): void
+    {
+        $writer = $this->writer();
+        $block = Entities::block(1, 'link_fixture', draft: ['url' => 'cb-link:page:4', 'text' => 'Read']);
+
+        $result = $writer->write($block, 'de', ['url' => ' cb-link:page:9#team ']);
+        $this->assertSame(['url'], $result->written);
+        $this->assertSame('cb-link:page:9#team', $this->store->find($block, 'de')->getDraftValues()['url']);
+
+        $writer->write($block, 'de', ['url' => 'https://example.de/']);
+        $this->assertSame('https://example.de/', $this->store->find($block, 'de')->getDraftValues()['url']);
+
+        $result = $writer->write($block, 'de', ['url' => '']);
+        $this->assertSame(['url'], $result->cleared);
+        $this->assertSame([], $this->store->find($block, 'de')->getDraftValues());
+    }
+
+    public function testAMalformedLinkReferenceIsRefused(): void
+    {
+        $writer = $this->writer();
+        $block = Entities::block(1, 'link_fixture', draft: ['url' => 'cb-link:page:4']);
+
+        foreach (['cb-link:', 'cb-link:Page!:4', 'cb-link:page:'] as $value) {
+            $result = $writer->write($block, 'de', ['url' => $value]);
+            $this->assertSame(['url' => 'invalid_link'], $result->rejected, $value);
+        }
+    }
+
     /** @return array<string, mixed> */
     private function source(): array
     {

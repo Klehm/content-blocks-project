@@ -12,7 +12,8 @@ time, in the locale of the render. Integrator guide:
 [links.md](../guide/links.md).
 
 Built: the core seam, the resolution, the field, the cache tags, the `area`
-provider and the kit's fields. Not built yet: see [What is left](#what-is-left).
+provider, the kit's fields and translation. Not built yet: see
+[What is left](#what-is-left).
 
 ---
 
@@ -208,14 +209,14 @@ that is the point. The immutability nets are unaffected.
 
 ## What is left
 
-1. **i18n.** A link with no translation shown as *shared* and kept out of
-   `TranslationProgress` (the localized-media rule,
-   [i18n.md](i18n.md#localized-media)), link fields out of the
-   machine-translation batch, and the picker in the workbench row.
-2. **Rich text.** The TinyMCE and CKEditor link dialogs fed by the same
+Translation is built ([i18n.md](i18n.md#link-fields)): a link is shared until
+a language points elsewhere, never machine translated, and the workbench row
+has the picker.
+
+1. **Rich text.** The TinyMCE and CKEditor link dialogs fed by the same
    endpoint, `href` tokens resolved, an unresolved one unwrapped, and the
    sanitizer allowing `cb-link:` before resolution only.
-3. **Export between environments.** A transfer fragment carrying each token's
+2. **Export between environments.** A transfer fragment carrying each token's
    resolved URL and label, offered back on import when the id does not
    resolve.
 

@@ -193,11 +193,19 @@ next Publish of the linking page, unless they listen for the same change.
 This is the one case where the public page changes without a Publish, and it
 is what the feature is for. No builder action does it.
 
+## In other languages
+
+A reference resolves in the locale of the render: your provider receives it in
+`LinkContext::$locale` and returns the URL for that language. A German page
+links to the German page with nothing translated.
+
+With [content translation](./translation.md#links), a link field is *shared*
+until a language points elsewhere: it does not count against the page's
+progress, machine translation skips it, and the workbench row offers the same
+page search as the builder.
+
 ## Not yet
 
-- **Translation.** A reference resolves in each locale already, but the
-  workbench still shows it as text, and machine translation does not skip it
-  yet.
 - **Rich text.** Links inside a `rich_text` block are typed URLs.
 - **Export between sites.** An export carries references as they are. Imported
   into another site, they resolve against that site's ids. Prefer stable ids

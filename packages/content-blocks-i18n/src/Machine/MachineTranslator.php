@@ -228,8 +228,8 @@ final class MachineTranslator
                     continue;
                 }
 
-                // A file path is no text, and not work to skip either.
-                if ($field->isMedia()) {
+                // A path or a link is no text, and not work to skip either.
+                if ($field->isSharable()) {
                     continue;
                 }
 

@@ -32,9 +32,9 @@ than from a missing feature:
   A block cannot be hidden in one language, and a block added to the page
   appears in every language at once, in the source text until translated.
 - **Only tagged fields change.** Text, links, and the kit's image and video
-  files are tagged; enums, sizes and colours are not. A file stays shared
-  until an editor replaces it for a language ([Localized images and
-  videos](#localized-images-and-videos)).
+  files are tagged; enums, sizes and colours are not. A file or a link stays
+  shared until an editor replaces it for a language ([Localized images and
+  videos](#localized-images-and-videos), [Links](#links)).
 - **No implicit fallback between locales.** An untranslated field shows the
   source text; `fr_CA` reads `fr` first only if you configure it
   ([Fallback chain](#fallback-chain)).
@@ -280,6 +280,24 @@ Stored like any translation, a localized file is published with the page, kept
 by the asset sweep, and embedded in an export. `VideoUploadType` and
 `ImageUploadType` (or a type whose parent chain reaches one) are what mark a
 field as a file.
+
+## Links
+
+A link field built on the core's `LinkType` (every link of the kit) may hold a
+[reference to one of your pages](./links.md). Your provider builds its URL in
+the language of the render, so a German page already links to the German page:
+there is nothing to translate, unless that language should point elsewhere.
+
+- **Shared is not missing.** A link with no translation shows *Same link as the
+  source* and does not count against the page's progress.
+- **Never sent to an engine.** Machine translation skips link fields.
+- **Picked, not typed.** The workbench row names the source's page and offers
+  the builder's page search. A pick is saved at once; × goes back to the
+  source's link. A typed URL is saved as typed.
+- **Checked.** A blank value clears; a reference that does not parse is refused
+  with `invalid_link`.
+
+A plain `UrlType` field is still text: it counts while missing, as before.
 
 ## Draft, published, and publishing one language
 

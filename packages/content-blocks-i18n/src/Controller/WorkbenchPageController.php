@@ -17,6 +17,7 @@ use ContentBlocks\I18n\Progress\SectionTranslationView;
 use ContentBlocks\I18n\Progress\TranslationInspector;
 use ContentBlocks\I18n\Progress\TranslationProgress;
 use ContentBlocks\I18n\Workbench\WorkbenchBackUrlResolverInterface;
+use ContentBlocks\I18n\Workbench\WorkbenchLinks;
 use ContentBlocks\Preview\ContentAreaUrlResolverInterface;
 use ContentBlocks\Rendering\BlockRendererInterface;
 use ContentBlocks\Security\AccessCheckerInterface;
@@ -55,6 +56,8 @@ final class WorkbenchPageController
         private readonly ?TranslationDrafts $drafts = null,
         // Core 1.6: a media library offers *Library* on media rows.
         private readonly ?\ContentBlocks\Storage\MediaLibraryInterface $mediaLibrary = null,
+        // Core 1.9: link rows show the page a reference names.
+        private readonly ?WorkbenchLinks $links = null,
     ) {
     }
 
@@ -100,7 +103,8 @@ final class WorkbenchPageController
             'localeLabel' => $this->locales->getLabel($locale),
             'sourceLabel' => $this->locales->getLabel($this->locales->getSourceLocale()),
             'locales' => $this->locales->toArray(),
-            'blocks' => array_map(static fn (BlockTranslationView|ColumnTranslationView|SectionTranslationView $v): array => $v->toArray(), $views),
+            'blocks' => $this->blocks($views, $area, $locale),
+            'linksEnabled' => $this->links?->isEnabled() ?? false,
             'progress' => $progress->toArray(),
             'previewUrl' => $this->previewUrl($area, $locale),
             'assetVersions' => [
@@ -123,6 +127,23 @@ final class WorkbenchPageController
             'X-Frame-Options' => 'SAMEORIGIN',
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    /**
+     * @param list<
+     *     BlockTranslationView|ColumnTranslationView|SectionTranslationView
+     * > $views
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function blocks(array $views, ContentArea $area, string $locale): array
+    {
+        $blocks = array_map(
+            static fn (BlockTranslationView|ColumnTranslationView|SectionTranslationView $v): array => $v->toArray(),
+            $views,
+        );
+
+        return $this->links?->decorate($blocks, $area, $locale) ?? $blocks;
     }
 
     /**
