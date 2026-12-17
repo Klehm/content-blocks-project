@@ -204,9 +204,31 @@ until a language points elsewhere: it does not count against the page's
 progress, machine translation skips it, and the workbench row offers the same
 page search as the builder.
 
+## In rich text
+
+With a link provider, the link dialog of the kit's `rich_text` block lists your
+pages: TinyMCE under *Link list*, CKEditor as one button per provider under the
+URL field. A pick writes the reference into the `href`, and the render turns it
+into the URL like any other. A link whose target is gone loses its tag and
+keeps its text: no dead link on the page.
+
+The dialog has no search box, so it lists the 50 most relevant targets your
+`search()` returns for an empty query. A host that sets TinyMCE's own
+`link_list` keeps it. A host that sets CKEditor's `link.allowedProtocols` gets
+`cb-link` added to its list.
+
+## Export between sites
+
+An export carries, beside the content, the URL and label each reference had
+(`extensions."content-blocks/links"`). On import, a reference this site
+resolves is kept: it is the same site, or ids that are the same on both. One
+it does not resolve becomes the URL it had at export, fragment kept, so the
+link still goes somewhere and the editor can point it at a page again.
+
+An id that exists on both sites but names different pages cannot be told
+apart: prefer stable ids (a slug, a SKU) where you have one.
+
 ## Not yet
 
-- **Rich text.** Links inside a `rich_text` block are typed URLs.
-- **Export between sites.** An export carries references as they are. Imported
-  into another site, they resolve against that site's ids. Prefer stable ids
-  (a slug, a SKU) where you have one.
+- **Links in translations on export.** A reference inside a translated value
+  travels as is with the translations, without the fallback above.

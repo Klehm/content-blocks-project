@@ -101,4 +101,36 @@ test.describe('rich text on a host-bundled CKEditor', () => {
         await wrapper.locator('.ck-toolbar button[data-cke-tooltip-text="Show more items"]').click();
         await expect(wrapper.locator('button.ck-file-dialog-button')).toHaveCount(1);
     });
+
+    test('the link dialog lists the host\'s pages and stores a reference', async ({ page }) => {
+        const title = `Encore — link target ${Date.now()}`;
+        const created = await page.request.post('/page/create', { form: { title }, maxRedirects: 0 });
+        const targetId = /\/(\d+)$/.exec(created.headers()['location'] ?? '')?.[1];
+        expect(targetId).toBeTruthy();
+
+        const { frame, sidebar } = await openRichTextEditor(page);
+        const wrapper = sidebar.locator('[data-controller="cb-ckeditor"]');
+        await expect(wrapper).toHaveAttribute('data-cb-ckeditor-links-value', '1');
+
+        await wrapper.locator('.ck-editor__editable').click();
+        await page.keyboard.type('Read more');
+        await page.keyboard.press('Shift+Home');
+        await page.keyboard.press('ControlOrMeta+k');
+
+        // The balloon is adopted into the builder's dialog, out of the wrapper.
+        const balloon = page.locator('.ck-body-wrapper .ck-link-form');
+        await balloon.getByRole('button', { name: 'Pages' }).click();
+        await page.locator('.ck-body-wrapper').getByRole('button', { name: title }).click();
+        await balloon.getByRole('button', { name: 'Insert' }).click();
+
+        const textarea = wrapper.locator('textarea');
+        await expect.poll(() => textarea.inputValue())
+            .toContain(`<a href="cb-link:page:${targetId}">Read more</a>`);
+        // The editing view keeps the reference rather than showing `#`.
+        await expect(wrapper.locator('.ck-editor__editable a'))
+            .toHaveAttribute('href', `cb-link:page:${targetId}`);
+        // The render turns it into the page's URL.
+        await expect(frame.locator('[data-cb-block-id] a', { hasText: 'Read more' }))
+            .toHaveAttribute('href', `/page/${targetId}`, { timeout: 10000 });
+    });
 });

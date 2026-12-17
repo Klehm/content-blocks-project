@@ -44,7 +44,8 @@ return static function (ContainerConfigurator $container): void {
             '../src/RichText/RichTextSanitizerFactory.php',
             '../src/RichText/RichTextStyleSanitizer.php',
         ])
-        ->bind('$assets', service('assets.packages')->ignoreOnInvalid());
+        ->bind('$assets', service('assets.packages')->ignoreOnInvalid())
+        ->bind('$links', service('ContentBlocks\\Link\\LinkProviderRegistry')->ignoreOnInvalid());
 
     // Redefine this id to sanitize rich text your own way.
     $services->set('content_blocks_kit.rich_text_sanitizer')

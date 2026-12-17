@@ -196,11 +196,68 @@ that is the point. The immutability nets are unaffected.
 
 ---
 
+## In rich text
+
+The token fits in an `href`, so rich text needed no new storage, only three
+things.
+
+**The dialogs.** `AbstractRichTextEditor` renders `links: '1'` when the core's
+`LinkProviderRegistry` has a provider (bound with `ignoreOnInvalid()`, since
+the kit's floor predates it). The adapters then ask the suggestions endpoint
+with an empty query and `limit=50` (`fetchLinkGroups()` in
+`assets/lib/rich_text.js`): a dialog has no search box, so it gets a longer
+list rather than a typed query. TinyMCE takes it as `link_list`, a function it
+calls on each opening, nested by provider when there are two or more.
+CKEditor 5 takes one `LinkUI.registerLinksListProvider()` per provider after
+`create()`, `getItem(href)` naming the target in the link preview and
+`navigate` swallowing a click there (there is no page to open). A host's own
+`link_list` wins; a failed fetch is an empty list.
+
+**CKEditor's protocol list.** The editing view runs every `href` through
+`link.allowedProtocols` and shows `#` for one it does not know. That option
+*replaces* CKEditor's default (`https?`, `ftps?`, `mailto`) rather than adding
+to it, so the adapter writes the default plus `cb-link`, or the host's list
+plus `cb-link`. The data output never went through it: the stored HTML was
+right before, only the preview balloon was not.
+
+**The render.** `LinkTokens` (`@internal`) is the one reader of references in
+a payload, shared by `LinkTokenResolver` and the transfer extension: a whole
+value, or the `href` of an `<a>` in HTML (a regex on the one attribute, not a
+DOM parse of every rich-text field on every render). A resolved `href` is
+escaped back into its attribute; an unresolved one **unwraps** the anchor,
+keeping its inner HTML. An empty `href` would still be a link, to the page
+itself, which is worse than plain text.
+
+The sanitizer needed no change: resolution runs in the data resolver chain,
+before the view's `cb_kit_rich_html`, so the sanitizer only ever sees URLs, and
+a token that did not resolve is gone before it gets there. The headless
+`KitJsonNormalizer` reads the same resolved data.
+
+---
+
+## Export between environments
+
+`LinkTransferExtension` (core, `@internal`, key `content-blocks/links`) writes
+`{targets: {"page:42": {url, label}}}` for every reference the exported blocks
+hold that resolves (PREVIEW, source locale). On import, a reference the
+importing site **does not** resolve is replaced by its carried URL, fragment
+kept, in the draft data; one it resolves is kept. Trusting a resolving id is
+the choice: an import into the same site (the common case: copying a page)
+must keep its references, and comparing URLs across two sites would compare
+two hosts. The fragment is input: a URL must be relative or http(s), mailto or
+tel to be used.
+
+What it does not reach: references in i18n's translation rows, which travel in
+their own fragment. They resolve or render nothing, as before.
+
+---
+
 ## What the other copy paths do
 
 | Path | Behaviour |
 |---|---|
 | Clipboard, section templates, duplicate, *Insert content* | the token is a string and travels as is; same site, same ids, it resolves. A paste replays the form, so a token that does not resolve on the target site is dropped and reported |
+| Export / import | see [above](#export-between-environments) |
 | Undo | a token is a value like any other in `draft_data` |
 | Asset GC | a token is not a file path |
 | AI schema / AI writes | the schema says string, `uri-reference`; a model writes URLs |
@@ -209,16 +266,8 @@ that is the point. The immutability nets are unaffected.
 
 ## What is left
 
-Translation is built ([i18n.md](i18n.md#link-fields)): a link is shared until
-a language points elsewhere, never machine translated, and the workbench row
-has the picker.
-
-1. **Rich text.** The TinyMCE and CKEditor link dialogs fed by the same
-   endpoint, `href` tokens resolved, an unresolved one unwrapped, and the
-   sanitizer allowing `cb-link:` before resolution only.
-2. **Export between environments.** A transfer fragment carrying each token's
-   resolved URL and label, offered back on import when the id does not
-   resolve.
+Translation is built ([i18n.md](i18n.md#link-fields)), so are rich text and
+export ([above](#in-rich-text)).
 
 Open questions: a `linkRef` in the headless JSON for a client that routes
 internally; the target's section anchors as suggestions.

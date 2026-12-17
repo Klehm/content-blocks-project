@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import Controller, { buildColorMap, buildTinyMceConfig } from '../controllers/cb-tinymce_controller.js';
+import Controller, { buildColorMap, buildLinkList, buildTinyMceConfig } from '../controllers/cb-tinymce_controller.js';
 
 /**
  * Unit tests for the TinyMCE adapter.
@@ -11,9 +11,9 @@ import Controller, { buildColorMap, buildTinyMceConfig } from '../controllers/cb
  * config, which is exactly the surface this adapter is responsible for.
  */
 
-function mount({ scriptUrl = '', uploadUrl = '', config = '', palette = '' } = {}) {
+function mount({ scriptUrl = '', uploadUrl = '', config = '', palette = '', links = '' } = {}) {
     document.body.innerHTML = `
-        <dialog open data-cb-csrf-token="tok-123">
+        <dialog open data-cb-csrf-token="tok-123" data-cb-area-id="7" data-cb-api-base="/admin/cb">
             <div id="wrapper"><textarea id="content">&lt;p&gt;hi&lt;/p&gt;</textarea></div>
         </dialog>`;
 
@@ -28,6 +28,7 @@ function mount({ scriptUrl = '', uploadUrl = '', config = '', palette = '' } = {
     Object.defineProperty(controller, 'uploadUrlValue', { value: uploadUrl });
     Object.defineProperty(controller, 'configValue', { value: config });
     Object.defineProperty(controller, 'paletteValue', { value: palette });
+    Object.defineProperty(controller, 'linksValue', { value: links });
 
     return { controller, textarea };
 }
@@ -274,5 +275,61 @@ describe('cb-tinymce connect', () => {
         expect(error).toHaveBeenCalled();
         expect(textarea.isConnected).toBe(true);
         error.mockRestore();
+    });
+});
+
+const GROUPS = [
+    { key: 'page', label: 'Pages', items: [{ token: 'cb-link:page:1', label: 'Home', hint: '/' }] },
+    { key: 'product', label: 'Products', items: [{ token: 'cb-link:product:9', label: 'Mug' }] },
+    { key: 'empty', label: 'Empty', items: [] },
+];
+
+describe('buildLinkList', () => {
+    it('gives each provider its submenu, leaving out an empty one', () => {
+        expect(buildLinkList(GROUPS)).toEqual([
+            { title: 'Pages', menu: [{ title: 'Home (/)', value: 'cb-link:page:1' }] },
+            { title: 'Products', menu: [{ title: 'Mug', value: 'cb-link:product:9' }] },
+        ]);
+    });
+
+    it('lists the items alone when one provider has any', () => {
+        expect(buildLinkList([GROUPS[1], GROUPS[2]]))
+            .toEqual([{ title: 'Mug', value: 'cb-link:product:9' }]);
+    });
+});
+
+describe('cb-tinymce link list', () => {
+    it('asks the link endpoint of the area when the dialog opens', async () => {
+        const { tinymce } = stubTinyMce();
+        const fetch = vi.fn(async () => ({ ok: true, json: async () => ({ groups: GROUPS }) }));
+        vi.stubGlobal('fetch', fetch);
+        const { controller } = mount({ links: '1' });
+
+        await controller.connect();
+        expect(fetch).not.toHaveBeenCalled();
+        const list = await new Promise((resolve) => tinymce.config.link_list(resolve));
+
+        expect(fetch.mock.calls[0][0]).toBe('/admin/cb/area/7/links?q=&limit=50');
+        expect(list).toEqual(buildLinkList(GROUPS));
+    });
+
+    it('answers an empty list when the endpoint fails', async () => {
+        const { tinymce } = stubTinyMce();
+        vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false })));
+        const { controller } = mount({ links: '1' });
+
+        await controller.connect();
+
+        expect(await new Promise((resolve) => tinymce.config.link_list(resolve))).toEqual([]);
+    });
+
+    it('offers nothing without link providers, and keeps a host list', async () => {
+        const { tinymce } = stubTinyMce();
+        await mount().controller.connect();
+        expect(tinymce.config.link_list).toBeUndefined();
+
+        await mount({ links: '1', config: JSON.stringify({ link_list: '/host.json' }) })
+            .controller.connect();
+        expect(tinymce.config.link_list).toBe('/host.json');
     });
 });

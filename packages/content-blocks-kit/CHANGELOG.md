@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The rich-text link dialog lists your pages.** With a host link
+  provider, TinyMCE's *Link list* and CKEditor's links list offer its
+  targets and store a reference, resolved at render. A host's own TinyMCE
+  `link_list` is kept; CKEditor's `link.allowedProtocols` gets `cb-link`
+  added. New editor value `links`.
+
 ### Changed
 
 - **The link fields take a page reference.** `button`, `button_group`,

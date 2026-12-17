@@ -502,6 +502,8 @@ return static function (ContainerConfigurator $container): void {
             'priority' => ContentBlocks\Link\LinkTokenResolver::PRIORITY,
         ]);
     $services->set(ContentBlocks\Link\LinkResolver::class);
+    // Autoconfigured: `extensions."content-blocks/links"` in an export.
+    $services->set(ContentBlocks\Link\LinkTransferExtension::class);
     $services->set(ContentBlocks\Link\LinkProviderRegistry::class)
         ->args([tagged_iterator('content_blocks.link_provider')]);
 

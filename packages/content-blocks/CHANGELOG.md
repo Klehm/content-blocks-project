@@ -29,6 +29,14 @@ No migration. A host with a `controllers.json` written by hand adds
 - **`content_blocks.links.areas`** (default `false`): suggest the other
   content areas, through `ContentAreaProviderInterface` and
   `ContentAreaUrlResolverInterface`.
+- **References in rich text.** A `cb-link:` reference in the `href` of a link
+  inside HTML is resolved at render like a whole value. One whose target is
+  gone unwraps the link and keeps its text.
+- **References survive an export to another site.** An export carries the
+  URL and label of each reference (`extensions."content-blocks/links"`). On
+  import, a reference the site does not resolve becomes that URL.
+- **`limit` on the link suggestions endpoint** (1 to 50, default 10), for a
+  list with no search box.
 
 ### Fixed
 
