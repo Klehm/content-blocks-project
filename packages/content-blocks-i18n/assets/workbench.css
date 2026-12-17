@@ -273,6 +273,60 @@ body {
 /* The source's file is already what renders: nothing to go back to. */
 .cb-wb__row--shared .cb-wb__icon--media-reset { visibility: hidden; }
 
+/* ---- link fields ------------------------------------------------------ */
+
+.cb-wb__link { margin: 4px 0 0; display: flex; flex-direction: column; min-width: 0; }
+.cb-wb__link-label { overflow-wrap: anywhere; }
+.cb-wb__link-url { font-size: 12px; color: var(--cb-wb-muted); overflow-wrap: anywhere; }
+.cb-wb__link--broken .cb-wb__link-url { color: var(--cb-wb-danger); }
+
+.cb-wb__link-field {
+    position: relative; flex: 1 1 auto; min-width: 0;
+    display: flex; flex-direction: column; gap: 4px;
+}
+.cb-wb__link--target {
+    margin: 0; padding: 6px 32px 6px 8px; position: relative;
+    border-radius: var(--cb-wb-radius); background: var(--cb-wb-accent-soft);
+}
+.cb-wb__link--target[hidden], .cb-wb__link-field input[hidden] { display: none; }
+.cb-wb__link-clear {
+    position: absolute; top: 4px; right: 4px; width: 24px; height: 24px;
+    border: 0; border-radius: var(--cb-wb-radius); background: transparent;
+    color: var(--cb-wb-muted); cursor: pointer;
+}
+.cb-wb__link-clear:hover { color: var(--cb-wb-text); }
+.cb-wb__link-clear:focus-visible { outline: 2px solid var(--cb-wb-accent); }
+
+.cb-wb__link-list {
+    position: absolute; z-index: 5; top: 100%; left: 0; right: 0;
+    max-height: 260px; overflow-y: auto; margin: 2px 0 0; padding: 4px;
+    list-style: none; background: var(--cb-wb-surface);
+    border-radius: var(--cb-wb-radius); box-shadow: 0 6px 20px rgb(0 0 0 / .12);
+}
+.cb-wb__link-list[hidden] { display: none; }
+.cb-wb__link-group-list { margin: 0; padding: 0; list-style: none; }
+.cb-wb__link-group {
+    padding: 6px 8px 2px; font-size: 11px; font-weight: 600;
+    color: var(--cb-wb-muted); text-transform: uppercase;
+}
+.cb-wb__link-option {
+    display: flex; flex-direction: column; padding: 6px 8px;
+    border-radius: var(--cb-wb-radius); cursor: pointer;
+}
+.cb-wb__link-option:hover, .cb-wb__link-option.is-active { background: var(--cb-wb-accent-soft); }
+
+/* Read out always; seen only when nothing matched. */
+.cb-wb__link-status:not(.is-visible) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+}
+.cb-wb__link-status.is-visible { font-size: 12px; color: var(--cb-wb-muted); }
+
+.cb-wb__link-shared { margin: 0; font-size: 12px; color: var(--cb-wb-muted); }
+.cb-wb__row--link:not(.cb-wb__row--shared) .cb-wb__link-shared { display: none; }
+/* The source's link is already what renders: nothing to go back to. */
+.cb-wb__row--shared .cb-wb__icon--link-reset { visibility: hidden; }
+
 /* ---- toast ----------------------------------------------------------- */
 
 .cb-wb__toast {

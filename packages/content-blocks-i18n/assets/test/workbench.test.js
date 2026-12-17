@@ -49,6 +49,25 @@ function mediaRow({ block = '2', path = 'src', status = 'shared', value = '', ki
         </div>`;
 }
 
+/** A link row, matching the template's link_row macro. */
+function linkRow({ block = '3', path = 'url', status = 'shared', value = '', picked = null } = {}) {
+    return `
+        <div class="cb-wb__row cb-wb__row--${status} cb-wb__row--link" data-target="row"
+             data-status="${status}" data-block="${block}" data-path="${path}" data-link>
+            <p data-target="linkChip" ${picked ? '' : 'hidden'}>
+                <span data-target="linkLabel">${picked?.label ?? ''}</span>
+                <span data-target="linkUrl">${picked?.url ?? ''}</span>
+                <button type="button" data-act="reset" data-target="linkClear" aria-label="Revenir">×</button>
+            </p>
+            <input type="text" data-target="input" value="${picked ? '' : value}"
+                   ${picked ? `data-link-token="${value}" hidden` : ''}
+                   role="combobox" aria-expanded="false" aria-controls="links-${path}">
+            <ul id="links-${path}" role="listbox" data-target="linkList" hidden></ul>
+            <div role="status" data-target="linkStatus"></div>
+            <button type="button" data-act="approve"></button>
+        </div>`;
+}
+
 /**
  * The endpoint URLs Twig generates per block. They carry a mount prefix here on
  * purpose: the package's routes can be mounted anywhere, and a test that used
@@ -64,7 +83,7 @@ function blockUrls(id) {
             data-cb-render-url="/_content-blocks/block/${id}/render?locale=de"`;
 }
 
-function mount({ rows = [row()], providers = true, publish = { source: '0', locale: '0' } } = {}) {
+function mount({ rows = [row()], providers = true, publish = { source: '0', locale: '0' }, links = true } = {}) {
     const blocks = new Map();
     for (const markup of rows) {
         const id = /data-block="(\d+)"/.exec(markup)[1];
@@ -91,7 +110,13 @@ function mount({ rows = [row()], providers = true, publish = { source: '0', loca
              data-i18n-save-failed="Échec"
              data-i18n-translating="Traduction…"
              data-i18n-translate-failed="Traduction impossible"
-             data-i18n-translate-all-confirm="Sûr ?">
+             data-i18n-translate-all-confirm="Sûr ?"
+             ${links ? 'data-cb-link-url="/admin/content-blocks/area/7/links"' : ''}
+             data-i18n-link-empty="Aucune page"
+             data-i18n-link-failed="Indisponible"
+             data-i18n-link-count-one="1 suggestion"
+             data-i18n-link-count="%count% suggestions"
+             data-i18n-link-clear-named="Retirer le lien vers %label%">
             ${providers ? '<input type="hidden" data-target="provider" value="pseudo">' : ''}
             <button data-act="translateAll"></button>
             <div data-target="publish" data-source-pending="${publish.source}" data-locale-pending="${publish.locale}">
@@ -1010,5 +1035,171 @@ describe('a tab title entry', () => {
             .dispatchEvent(new Event('focusin', { bubbles: true }));
 
         expect(target.classList.contains('cb-wb-focus')).toBe(true);
+    });
+});
+
+describe('link fields', () => {
+    const GROUPS = [
+        { key: 'page', label: 'Pages', items: [
+            { token: 'cb-link:page:4', label: 'Über uns', hint: '/de/about' },
+            { token: 'cb-link:page:9', label: 'Team', hint: '/de/team' },
+        ] },
+        { key: 'area', label: 'Zonen', items: [{ token: 'cb-link:area:3', label: '#3', hint: '/page/3' }] },
+    ];
+
+    /** Suggestions on the links route, the saved row everywhere else. */
+    function stubLinks({ groups = GROUPS, saved = null } = {}) {
+        const calls = [];
+        global.fetch = vi.fn((url, options = {}) => {
+            calls.push({ url, body: options.body ? JSON.parse(options.body) : null });
+            let body = { block: { blockId: 3, fields: saved ? [saved] : [] } };
+            if (url.includes('/links?q=')) body = { groups };
+            if (url.includes('/render')) body = { hotReload: true, html: '<div data-cb-block-id="3"></div>' };
+
+            return Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
+        });
+
+        return calls;
+    }
+
+    async function search(root, query) {
+        const input = root.querySelector('[data-link] [data-target="input"]');
+        input.focus();
+        await vi.advanceTimersByTimeAsync(0);
+        input.value = query;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await vi.advanceTimersByTimeAsync(250);
+        await vi.advanceTimersByTimeAsync(0);
+
+        return input;
+    }
+
+    const key = (input, name) => input.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+
+    it('searches the host\'s pages, grouped, and says how many', async () => {
+        const root = mount({ rows: [row(), linkRow()] });
+        const calls = stubLinks();
+        new Workbench(root);
+
+        await search(root, 'ub');
+
+        expect(calls.map((c) => c.url)).toContain('/admin/content-blocks/area/7/links?q=ub');
+        const list = root.querySelector('[data-target="linkList"]');
+        expect(list.hidden).toBe(false);
+        const groups = [...list.children];
+        expect(groups.map((g) => g.getAttribute('role'))).toEqual(['group', 'group']);
+        expect(document.getElementById(groups[0].getAttribute('aria-labelledby')).textContent).toBe('Pages');
+        expect(list.querySelectorAll('[role="option"]')).toHaveLength(3);
+        const status = root.querySelector('[data-target="linkStatus"]');
+        expect(status.textContent).toBe('3 suggestions');
+        expect(status.classList.contains('is-visible')).toBe(false);
+    });
+
+    it('picks from the keyboard, saves the reference at once and focuses ×', async () => {
+        const root = mount({ rows: [row(), linkRow()] });
+        const calls = stubLinks({ saved: { path: 'url', status: 'translated', value: 'cb-link:page:9' } });
+        new Workbench(root);
+
+        const input = await search(root, 'te');
+        key(input, 'ArrowDown');
+        key(input, 'ArrowDown');
+        expect(input.getAttribute('aria-activedescendant')).toMatch(/-o1$/);
+        key(input, 'Enter');
+        await vi.advanceTimersByTimeAsync(0);
+        await vi.advanceTimersByTimeAsync(0);
+
+        const save = calls.find((c) => c.url === `${MOUNT}/block/3/de`);
+        expect(save.body).toEqual({ values: { url: 'cb-link:page:9' } });
+        const linkRowEl = root.querySelector('[data-link]');
+        expect(linkRowEl.querySelector('[data-target="linkChip"]').hidden).toBe(false);
+        expect(linkRowEl.querySelector('[data-target="linkLabel"]').textContent).toBe('Team');
+        expect(input.hidden).toBe(true);
+        expect(input.value).toBe('');
+        const clear = linkRowEl.querySelector('[data-target="linkClear"]');
+        expect(document.activeElement).toBe(clear);
+        expect(clear.getAttribute('aria-label')).toBe('Retirer le lien vers Team');
+        expect(linkRowEl.dataset.status).toBe('translated');
+    });
+
+    it('picks with the mouse without leaving the input first', async () => {
+        const root = mount({ rows: [linkRow()] });
+        const calls = stubLinks();
+        new Workbench(root);
+
+        await search(root, 'ub');
+        const option = root.querySelector('[role="option"]');
+        const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        option.dispatchEvent(down);
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(down.defaultPrevented).toBe(true);
+        expect(calls.find((c) => c.url === `${MOUNT}/block/3/de`).body)
+            .toEqual({ values: { url: 'cb-link:page:4' } });
+    });
+
+    it('says when nothing matches, outside the listbox', async () => {
+        const root = mount({ rows: [linkRow()] });
+        stubLinks({ groups: [] });
+        new Workbench(root);
+
+        await search(root, 'zz');
+
+        const list = root.querySelector('[data-target="linkList"]');
+        expect(list.hidden).toBe(true);
+        expect(list.children).toHaveLength(0);
+        const status = root.querySelector('[data-target="linkStatus"]');
+        expect(status.textContent).toBe('Aucune page');
+        expect(status.classList.contains('is-visible')).toBe(true);
+    });
+
+    it('does not search what reads as a URL, and saves it as typed', async () => {
+        const root = mount({ rows: [linkRow()] });
+        const calls = stubLinks();
+        new Workbench(root);
+
+        await search(root, 'https://example.de/');
+        await settle();
+
+        expect(calls.filter((c) => c.url.includes('q=https'))).toHaveLength(0);
+        expect(calls.find((c) => c.url === `${MOUNT}/block/3/de`).body)
+            .toEqual({ values: { url: 'https://example.de/' } });
+    });
+
+    it('× gives the source\'s link back and the text box with the focus', async () => {
+        const root = mount({ rows: [row({ status: 'translated' }), linkRow({
+            status: 'translated', value: 'cb-link:page:9', picked: { label: 'Team', url: '/de/team' },
+        })] });
+        const calls = stubLinks({ saved: { path: 'url', status: 'missing', value: null } });
+        new Workbench(root);
+
+        root.querySelector('[data-target="linkClear"]').click();
+        await settle();
+
+        expect(calls.find((c) => c.url === `${MOUNT}/block/3/de`).body).toEqual({ values: { url: null } });
+        const linkRowEl = root.querySelector('[data-link]');
+        const input = linkRowEl.querySelector('[data-target="input"]');
+        expect(linkRowEl.querySelector('[data-target="linkChip"]').hidden).toBe(true);
+        expect(input.hidden).toBe(false);
+        expect(input.dataset.linkToken).toBeUndefined();
+        expect(document.activeElement).toBe(input);
+        // Shared, not missing work.
+        expect(linkRowEl.dataset.status).toBe('shared');
+        expect(root.querySelector('[data-target="percent"]').textContent).toBe('100%');
+    });
+
+    it('Escape closes the list, and no host provider means no search', async () => {
+        const root = mount({ rows: [linkRow()] });
+        stubLinks();
+        new Workbench(root);
+        const input = await search(root, 'ub');
+        key(input, 'Escape');
+        expect(root.querySelector('[data-target="linkList"]').hidden).toBe(true);
+        expect(root.querySelector('[data-target="linkStatus"]').textContent).toBe('');
+
+        const plain = mount({ rows: [linkRow()], links: false });
+        const calls = stubLinks();
+        new Workbench(plain);
+        await search(plain, 'ub');
+        expect(calls.filter((c) => c.url.includes('/links'))).toHaveLength(0);
     });
 });

@@ -182,6 +182,46 @@
                 <source>cb_i18n.workbench.media_reset</source>
                 <target>Use the source file again</target>
             </trans-unit>
+            <trans-unit id="workbench.link_shared">
+                <source>cb_i18n.workbench.link_shared</source>
+                <target>Same link as the source</target>
+            </trans-unit>
+            <trans-unit id="workbench.link_placeholder">
+                <source>cb_i18n.workbench.link_placeholder</source>
+                <target>Type a URL or search a page</target>
+            </trans-unit>
+            <trans-unit id="workbench.link_reset">
+                <source>cb_i18n.workbench.link_reset</source>
+                <target>Use the source link again</target>
+            </trans-unit>
+            <trans-unit id="workbench.link_clear_named">
+                <source>cb_i18n.workbench.link_clear_named</source>
+                <target>Remove the link to %label%</target>
+            </trans-unit>
+            <trans-unit id="workbench.link_broken">
+                <source>cb_i18n.workbench.link_broken</source>
+                <target>Target not found</target>
+            </trans-unit>
+            <trans-unit id="workbench.link_empty">
+                <source>cb_i18n.workbench.link_empty</source>
+                <target>No page found</target>
+            </trans-unit>
+            <trans-unit id="workbench.link_failed">
+                <source>cb_i18n.workbench.link_failed</source>
+                <target>Suggestions unavailable</target>
+            </trans-unit>
+            <trans-unit id="workbench.link_count_one">
+                <source>cb_i18n.workbench.link_count_one</source>
+                <target>1 suggestion</target>
+            </trans-unit>
+            <trans-unit id="workbench.link_count">
+                <source>cb_i18n.workbench.link_count</source>
+                <target>%count% suggestions</target>
+            </trans-unit>
+            <trans-unit id="workbench.link_suggestions">
+                <source>cb_i18n.workbench.link_suggestions</source>
+                <target>Pages</target>
+            </trans-unit>
             <trans-unit id="workbench.upload_failed">
                 <source>cb_i18n.workbench.upload_failed</source>
                 <target>Upload failed</target>

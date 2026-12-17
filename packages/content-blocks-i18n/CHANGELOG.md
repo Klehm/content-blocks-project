@@ -7,6 +7,24 @@ this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+No migration.
+
+### Added
+
+- **Link fields are shared until a language points elsewhere.** A field
+  built on the core's `LinkType` (every kit link) reads as the new widget
+  `link`: with no translation it is *shared*, out of the progress, like a
+  file; machine translation skips it; the fallback marker leaves it alone; a
+  blank value clears and a malformed reference is refused (`invalid_link`).
+  The workbench row names the source's page and offers the builder's page
+  search for this language (keyboard and screen reader included). Needs the
+  core release that ships `LinkType`; earlier, nothing changes.
+
+### Changed
+
+- `TranslatableField::$widget` is `link` for a `LinkType` field, where it was
+  `url`. Code matching on `url` to find links reads `isLink()` instead.
+
 ### Fixed
 
 - **A field type built on a URL, email or textarea type reads as one.** The

@@ -22,7 +22,7 @@ final class FallbackLanguageMarker
     public const BLOCK_KEY = '_block_lang';
 
     /** Values that are not prose: a screen reader has nothing to voice. */
-    private const NOT_TEXT = ['url', 'email', 'image', 'video'];
+    private const NOT_TEXT = ['url', 'email', 'link', 'image', 'video'];
 
     public function __construct(
         private readonly TranslatableFieldsInterface $translatableFields,

@@ -194,6 +194,18 @@ return static function (ContainerConfigurator $container): void {
             ->arg('$mediaLibrary', service(ContentBlocks\Storage\MediaLibraryInterface::class)->nullOnInvalid());
     }
 
+    // Core 1.9 link references, gated until the core floor moves to ^1.9.
+    if (class_exists(ContentBlocks\Link\LinkResolver::class)) {
+        $services->set(ContentBlocks\I18n\Workbench\WorkbenchLinks::class)
+            ->autoconfigure(false)
+            ->args([
+                service(ContentBlocks\Link\LinkResolver::class)->nullOnInvalid(),
+                service(ContentBlocks\Link\LinkProviderRegistry::class)->nullOnInvalid(),
+            ]);
+        $services->get(WorkbenchPageController::class)
+            ->arg('$links', service(ContentBlocks\I18n\Workbench\WorkbenchLinks::class));
+    }
+
     // ---------- Assets ----------
 
     // Translated values reference files no block's data mentions. See

@@ -15,6 +15,7 @@ use ContentBlocks\I18n\Field\MediaPath;
 use ContentBlocks\I18n\Field\SourceDigest;
 use ContentBlocks\I18n\Field\TranslatableField;
 use ContentBlocks\I18n\Locale\TranslationLocales;
+use ContentBlocks\Link\LinkReference;
 use ContentBlocks\Section\ColumnSettings;
 use ContentBlocks\Translation\TranslatableFieldsInterface;
 
@@ -109,6 +110,17 @@ final class TranslationWriter
 
                 if ($value !== null && !MediaPath::isSafe($value)) {
                     $rejected[$path] = 'invalid_media';
+
+                    continue;
+                }
+            }
+
+            // A blank link is the source's link; a reference must parse.
+            if ($value !== null && $widget === TranslatableField::LINK_WIDGET) {
+                $value = trim($value) === '' ? null : trim($value);
+
+                if ($value !== null && !self::isLinkValue($value)) {
+                    $rejected[$path] = 'invalid_link';
 
                     continue;
                 }
@@ -374,5 +386,15 @@ final class TranslationWriter
     public function clear(Block $block, string $locale): void
     {
         $this->store->find($block, $locale)?->setDraftPayload([], []);
+    }
+
+    /** A typed URL is left to the view's guard, as the source's is. */
+    private static function isLinkValue(string $value): bool
+    {
+        if (!class_exists(LinkReference::class) || !str_starts_with($value, 'cb-link:')) {
+            return true;
+        }
+
+        return LinkReference::parse($value) !== null;
     }
 }

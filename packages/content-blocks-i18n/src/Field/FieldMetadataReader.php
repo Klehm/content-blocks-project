@@ -7,6 +7,7 @@ namespace ContentBlocks\I18n\Field;
 use ContentBlocks\BlockType\BlockTypeRegistry;
 use ContentBlocks\Form\Type\BlockFormType;
 use ContentBlocks\Form\Type\ImageUploadType;
+use ContentBlocks\Form\Type\LinkType;
 use ContentBlocks\Form\Type\VideoUploadType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -165,6 +166,11 @@ final class FieldMetadataReader implements ResetInterface
 
             if ($inner instanceof ImageUploadType) {
                 return 'image';
+            }
+
+            // Core 1.9: a link may hold a reference, shared until changed.
+            if (class_exists(LinkType::class) && $inner instanceof LinkType) {
+                return TranslatableField::LINK_WIDGET;
             }
         }
 

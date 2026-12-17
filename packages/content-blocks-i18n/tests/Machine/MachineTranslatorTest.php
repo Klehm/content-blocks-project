@@ -170,6 +170,19 @@ final class MachineTranslatorTest extends TestCase
         $this->assertSame(['caption'], array_keys($this->store->find($block, 'fr')->getDraftValues()));
     }
 
+    // An engine would answer `[fr] cb-link:page:4`.
+    public function testLinkFieldsAreNeitherSentNorCountedAsSkipped(): void
+    {
+        $provider = new RecordingProvider();
+        $block = Entities::block(1, 'link_fixture', draft: ['url' => 'cb-link:page:4', 'text' => 'Read more']);
+
+        $result = $this->translator($provider)->translateBlock($block, 'fr');
+
+        $paths = array_map(static fn (TranslationRequest $r): string => $r->path, $provider->received);
+        $this->assertSame(['1#text'], $paths);
+        $this->assertSame(0, $result->toArray()['skipped'] ?? 0);
+    }
+
     public function testAlreadyCorrectFieldsAreSkipped(): void
     {
         // Re-translating a field an editor hand-corrected is the fastest way to
