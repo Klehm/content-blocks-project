@@ -7,6 +7,15 @@ this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-17
+
+No change in the SEO package itself. Link fields that suggest the host's
+pages and store a reference, resolved at render, in rich text too and carried
+through an export (`klehm/content-blocks`); the kit's link fields and rich-text
+link dialogs offer those pages (`klehm/content-blocks-kit`); link fields
+shared until a language points elsewhere (`klehm/content-blocks-i18n`). The
+five packages are tagged together.
+
 ## [1.8.0] - 2026-12-15
 
 No change in the SEO package itself. Dependency tags for the render cache,

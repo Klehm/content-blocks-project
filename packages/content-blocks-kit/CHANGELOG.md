@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-17
+
+Still requires `klehm/content-blocks` ^1.8; page references need 1.9, and
+on 1.8 the link fields stay plain URL fields. No migration.
+
 ### Added
 
 - **The rich-text link dialog lists your pages.** With a host link

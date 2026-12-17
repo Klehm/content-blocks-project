@@ -1371,7 +1371,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks",
-                "reference": "d747bd34cbabcefae38db3cf370810c5cdbe90a2"
+                "reference": "b19dfea0f6b91e913573d927c0b078ef2c056e98"
             },
             "require": {
                 "doctrine/collections": "^1.8 || ^2.0 || ^3.0",
@@ -1416,8 +1416,8 @@
                     "bundle": "ContentBlocks\\ContentBlocksBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.8.x-dev",
-                    "dev-main": "1.8.x-dev"
+                    "dev-master": "1.9.x-dev",
+                    "dev-main": "1.9.x-dev"
                 }
             },
             "autoload": {
@@ -1466,7 +1466,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/content-blocks-kit",
-                "reference": "a1000434b5990bc106ea947ed954963ca75fc1cd"
+                "reference": "8e4d3fd914ef2de325394a062d90dc0b1cb3d1e2"
             },
             "require": {
                 "klehm/content-blocks": "^1.8",
@@ -1493,8 +1493,8 @@
                     "bundle": "ContentBlocks\\Kit\\ContentBlocksKitBundle"
                 },
                 "branch-alias": {
-                    "dev-master": "1.8.x-dev",
-                    "dev-main": "1.8.x-dev"
+                    "dev-master": "1.9.x-dev",
+                    "dev-main": "1.9.x-dev"
                 }
             },
             "autoload": {

@@ -58,8 +58,8 @@
             "bundle": "ContentBlocks\\Media\\ContentBlocksMediaBundle"
         },
         "branch-alias": {
-            "dev-master": "1.8.x-dev",
-            "dev-main": "1.8.x-dev"
+            "dev-master": "1.9.x-dev",
+            "dev-main": "1.9.x-dev"
         }
     },
     "repositories": {

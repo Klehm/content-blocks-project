@@ -7,6 +7,8 @@ this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-17
+
 No migration.
 
 ### Added
@@ -17,8 +19,8 @@ No migration.
   file; machine translation skips it; the fallback marker leaves it alone; a
   blank value clears and a malformed reference is refused (`invalid_link`).
   The workbench row names the source's page and offers the builder's page
-  search for this language (keyboard and screen reader included). Needs the
-  core release that ships `LinkType`; earlier, nothing changes.
+  search for this language (keyboard and screen reader included). Needs
+  `klehm/content-blocks` 1.9; earlier, nothing changes.
 
 ### Changed
 
