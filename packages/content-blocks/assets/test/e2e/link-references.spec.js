@@ -152,3 +152,47 @@ test('the suggestions are grouped by provider and need edit rights', async ({ pa
     const denied = await page.request.get(`${ctx.apiBase}/area/${ctx.areaId}/links?q=`);
     expect(denied.status()).toBe(403);
 });
+
+test('the suggestions can be picked from the keyboard alone', async ({ page }) => {
+    const marker = unique('linkkeys');
+    await createPage(page, `E2E ${marker}`, marker);
+    const linking = await createPage(page, `E2E ${unique('linkkb')}`, unique('linkkb'));
+    const ctx = await builderContext(page, linking.builderUrl);
+    await addButton(page, ctx);
+
+    await page.goto(linking.builderUrl);
+    await launchBuilder(page);
+    await page.frameLocator('.cb-shell__iframe').locator('[data-cb-block-id]').first().click();
+    const form = page.locator('.cb-shell__sidebar .cb-block__edit-form');
+    const input = form.locator('.cb-link__input');
+    const list = form.locator('.cb-link__list');
+    await expect(list).toHaveAttribute('aria-label', /\S/);
+
+    await input.fill(marker);
+    const status = form.locator('.cb-link__status');
+    await expect(status).toHaveText(/^1\b/);
+    await expect(status).not.toHaveClass(/cb-link__status--visible/);
+    await input.press('ArrowDown');
+    const active = await input.getAttribute('aria-activedescendant');
+    await expect(form.locator(`[id="${active}"]`)).toContainText(`E2E ${marker}`);
+
+    const saved = page.waitForResponse((r) => r.url().includes('/_components/') && r.request().method() === 'POST');
+    await input.press('Enter');
+    await saved;
+
+    // The input is gone: the focus lands on the remove button, named.
+    const clear = form.locator('.cb-link__clear');
+    await expect(clear).toBeFocused();
+    await expect(clear).toHaveAttribute('aria-label', new RegExp(`E2E ${marker}`));
+
+    await page.keyboard.press('Enter');
+    await expect(input).toBeVisible();
+    await expect(input).toBeFocused();
+    await input.fill(`${marker}-nothing-matches`);
+    await expect(status).toHaveClass(/cb-link__status--visible/);
+    await expect(list).toBeHidden();
+    await expect(input).toHaveAttribute('aria-expanded', 'false');
+    // Typed right after the ×: the save of the cleared value must not undo it.
+    await page.waitForTimeout(800);
+    await expect(input).toHaveValue(`${marker}-nothing-matches`);
+});

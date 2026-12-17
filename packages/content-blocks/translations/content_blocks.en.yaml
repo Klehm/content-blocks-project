@@ -406,6 +406,9 @@ cb:
         failed: "Suggestions unavailable"
         invalid: "This link reference is not valid."
         not_found: "The linked page was not found."
+        count_one: "1 suggestion"
+        count: "%count% suggestions"
+        clear_named: "Remove the link to %label%"
         provider:
             area: "Content areas"
     upload:

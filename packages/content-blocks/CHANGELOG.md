@@ -30,6 +30,14 @@ No migration. A host with a `controllers.json` written by hand adds
   content areas, through `ContentAreaProviderInterface` and
   `ContentAreaUrlResolverInterface`.
 
+### Fixed
+
+- **Enter on a sidebar button clicks it again.** `cb-autosave` cancelled
+  every Enter in the form to stop a submit, which also cancelled the click a
+  keyboard user's Enter makes on a button: removing an image, adding a
+  collection entry. Buttons, links and `<summary>` now get their Enter;
+  only a submit button is still held back.
+
 ## [1.8.0] - 2026-12-15
 
 No migration, and no change to what a slider renders.

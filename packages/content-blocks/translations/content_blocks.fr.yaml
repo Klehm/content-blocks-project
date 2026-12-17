@@ -406,6 +406,9 @@ cb:
         failed: "Suggestions indisponibles"
         invalid: "Cette référence de lien n'est pas valide."
         not_found: "La page liée est introuvable."
+        count_one: "1 suggestion"
+        count: "%count% suggestions"
+        clear_named: "Retirer le lien vers %label%"
         provider:
             area: "Zones de contenu"
     upload:

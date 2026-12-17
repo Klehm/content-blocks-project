@@ -612,10 +612,16 @@
         {{- block('form_widget_simple') -}}
     {%- else -%}
         {%- set list_id = id ~ '_links' -%}
+        {%- set field_label = label is same as(false) ? '' : (label is empty
+            ? name|humanize
+            : (translation_domain is same as(false) ? label : label|trans(label_translation_parameters, translation_domain))) -%}
         <div class="cb-link{{ link ? ' cb-link--picked' }}"
              data-controller="cb-link"
              data-i18n-cb-link-empty="{{ 'cb.link.empty'|trans({}, 'content_blocks') }}"
-             data-i18n-cb-link-failed="{{ 'cb.link.failed'|trans({}, 'content_blocks') }}">
+             data-i18n-cb-link-failed="{{ 'cb.link.failed'|trans({}, 'content_blocks') }}"
+             data-i18n-cb-link-count-one="{{ 'cb.link.count_one'|trans({}, 'content_blocks') }}"
+             data-i18n-cb-link-count="{{ 'cb.link.count'|trans({}, 'content_blocks') }}"
+             data-i18n-cb-link-clear-named="{{ 'cb.link.clear_named'|trans({}, 'content_blocks') }}">
             {# Rendered server-side too, so a Live morph keeps it. #}
             <div class="cb-link__chip{{ link and link.broken ? ' cb-link__chip--broken' }}"
                  data-cb-link-target="chip"
@@ -630,11 +636,15 @@
                         {%- endif -%}
                     </span>
                 </span>
+                {%- set clear_label = link
+                    ? 'cb.link.clear_named'|trans({'%label%': link.label}, 'content_blocks')
+                    : 'cb.link.clear'|trans({}, 'content_blocks') -%}
                 <button type="button"
                         class="cb-link__clear"
+                        data-cb-link-target="clear"
                         data-action="cb-link#clear"
-                        aria-label="{{ 'cb.link.clear'|trans({}, 'content_blocks') }}"
-                        title="{{ 'cb.link.clear'|trans({}, 'content_blocks') }}">×</button>
+                        aria-label="{{ clear_label }}"
+                        title="{{ clear_label }}">×</button>
             </div>
             {%- set attr = attr|merge({
                 'class': (attr.class|default('') ~ ' cb-link__input')|trim,
@@ -650,7 +660,11 @@
             {{- block('form_widget_simple') -}}
             {# Built by the controller; Live leaves it alone. #}
             <ul class="cb-link__list" id="{{ list_id }}" role="listbox"
+                {%- if field_label %} aria-label="{{ field_label }}"{% endif %}
                 data-cb-link-target="list" data-live-ignore hidden></ul>
+            {# Announces the count; shown only for "nothing found". #}
+            <div class="cb-link__status" role="status" aria-live="polite"
+                 data-cb-link-target="status" data-live-ignore></div>
         </div>
     {%- endif -%}
 {%- endblock cb_link_widget %}

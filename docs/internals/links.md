@@ -132,6 +132,30 @@ bit, in the controller (`cb-link`):
 - An answer to an older query is dropped (a request counter), and anything
   that reads as a URL already is not searched.
 
+Accessibility follows the ARIA combobox pattern: Tab leaves the field, the
+arrows move `aria-activedescendant`. Four points are easy to lose:
+
+- A pick hides the input, which held the focus: the focus goes to the chip's
+  ×, named after the page (*Remove the link to About*), not to `<body>`.
+- The listbox holds options only. The count and "nothing found" go to a
+  `role="status"` region beside it; the count is only heard, the message is
+  also shown.
+- Two providers or more: each one is a `role="group"` labelled by its heading.
+- The listbox is named after the field's label.
+
+`cb-autosave` used to cancel every Enter in the form. A cancelled Enter on a
+button is a click that never happens, so the × could not be pressed from the
+keyboard, and nor could any other sidebar button. It now leaves buttons, links
+and `<summary>` alone, submit buttons excepted.
+
+A save still in flight when the editor acts again (a pick, then × at once) is
+answered with the old state, and the morph put the chip back over the input
+they were typing in, which lost the focus. While the focus is inside the
+field, the controller snapshots it on Live's `render:started` and puts it back
+on `render:finished`, before the browser drops the focus of a hidden input. A
+legitimate server change cannot be lost that way: undo does not run from a
+text input, which has its own.
+
 What is typed is stored as typed: a query abandoned without a pick is a
 relative link, as it would have been before the feature. A separate search box
 would have made typing a URL a second mode.

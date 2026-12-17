@@ -79,8 +79,18 @@ export default class extends Controller {
     _onKeydown(event) {
         if (event.key !== 'Enter') return;
         if (this._isMultiline(event.target)) return;
+        if (this._activatesItself(event.target)) return;
         event.preventDefault();
         this._saveNow();
+    }
+
+    // A cancelled Enter is a click that never happens, for keyboard users.
+    _activatesItself(target) {
+        if (!(target instanceof HTMLElement)) return false;
+        const control = target.closest('button, a[href], summary');
+        if (control === null) return false;
+
+        return !(control instanceof HTMLButtonElement && control.type === 'submit');
     }
 
     _isMultiline(target) {

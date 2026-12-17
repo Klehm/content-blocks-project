@@ -1205,8 +1205,35 @@
     color: var(--cb-muted);
     font-size: var(--cb-form-font-size-xs);
 }
-.cb-shell .cb-link__note {
-    padding: 0.4rem 0.5rem;
+.cb-shell .cb-link__group-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+/* A live region: read out always, seen only when nothing was found. */
+.cb-shell .cb-link__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.cb-shell .cb-link__status--visible {
+    z-index: 20;
+    top: 100%;
+    right: 0;
+    left: 0;
+    width: auto;
+    height: auto;
+    margin-top: 0.25rem;
+    padding: 0.4rem 0.75rem;
+    overflow: visible;
+    clip-path: none;
+    border-radius: var(--cb-form-radius-sm);
+    background: var(--cb-panel);
+    box-shadow: var(--cb-shadow-control-hover);
     color: var(--cb-muted);
     font-size: var(--cb-form-font-size-xs);
+    white-space: normal;
 }
