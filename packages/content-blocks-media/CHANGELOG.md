@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-18
+
+No change in the media package itself. An edit held back by an invalid field
+says why, and fast edits on such a block no longer fail
+(`klehm/content-blocks`). The five packages are tagged together.
+
 ## [1.9.0] - 2026-12-17
 
 No change in the media package itself. Link fields that suggest the host's
