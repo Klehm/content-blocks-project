@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-18
+
+No change in the kit package itself. An edit held back by an invalid field
+says why, and fast edits on such a block no longer fail
+(`klehm/content-blocks`). The five packages are tagged together.
+Still requires `klehm/content-blocks` ^1.8.
+
 ## [1.9.0] - 2026-12-17
 
 Still requires `klehm/content-blocks` ^1.8; page references need 1.9, and
