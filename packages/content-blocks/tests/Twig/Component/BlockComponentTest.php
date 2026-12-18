@@ -27,6 +27,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
@@ -36,8 +38,10 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\Forms;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\Regex;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Component\Validator\Validation;
 use Symfony\Contracts\Translation\TranslatableInterface;
@@ -468,6 +472,108 @@ final class BlockComponentTest extends TestCase
         $this->assertCount(1, $component->getFormView()->vars['errors']);
     }
 
+    // Two edits queued behind a slow save reach one component as a batch.
+    public function testTwoSavesOfAnInvalidFormInOneBatch(): void
+    {
+        [$component, $block] = $this->makeSavingComponent(withType: true);
+        $block->setDraftData(['text' => '', 'type' => 'info']);
+        $component->formValues = ['text' => '', 'type' => 'warning'];
+        $component->validatedFields = ['content_block.type'];
+
+        $component->save();
+        $component->formValues['type'] = 'danger';
+        $component->save();
+
+        $this->assertSame(['text' => '', 'type' => 'danger'], $block->getDraftData());
+    }
+
+    // The link was refused long ago; it is why the new label is not saved.
+    public function testAnUntouchedErrorHoldingAnEditedCollectionIsShown(): void
+    {
+        [$component, $block] = $this->makeItemsComponent([['label' => 'Before', 'url' => 'bad']]);
+        $component->formValues['items'][0]['label'] = 'After';
+        $component->validatedFields = ['content_block.items.0.label'];
+
+        $component->save();
+
+        $this->assertSame('Before', $block->getDraftData()['items'][0]['label'] ?? null);
+        $this->assertCount(1, $this->itemErrors($component, 0, 'url'));
+        $this->assertCount(0, $this->itemErrors($component, 0, 'label'));
+    }
+
+    public function testAnErrorInACollectionStaysHiddenWhileItHoldsNothing(): void
+    {
+        [$component, $block] = $this->makeItemsComponent([['label' => 'Before', 'url' => 'bad']]);
+        $component->formValues['text'] = 'New';
+        $component->validatedFields = ['content_block.text'];
+
+        $component->save();
+
+        $this->assertSame('New', $block->getDraftData()['text'] ?? null);
+        $this->assertCount(0, $this->itemErrors($component, 0, 'url'));
+    }
+
+    public function testAnErrorHoldingARemovedEntryIsShown(): void
+    {
+        [$component] = $this->makeItemsComponent([
+            ['label' => 'One', 'url' => 'bad'],
+            ['label' => 'Two', 'url' => 'ok'],
+        ]);
+        unset($component->formValues['items'][1]);
+
+        $component->save();
+
+        $this->assertCount(1, $this->itemErrors($component, 0, 'url'));
+    }
+
+    public function testAnErrorHoldingAReorderIsShown(): void
+    {
+        [$component] = $this->makeItemsComponent([
+            ['label' => 'One', 'url' => 'bad'],
+            ['label' => 'Two', 'url' => 'ok'],
+        ]);
+
+        $component->moveCollectionItem(PropertyAccess::createPropertyAccessor(), 'content_block[items]', 0, 1);
+
+        $this->assertCount(1, $this->itemErrors($component, 1, 'url'));
+    }
+
+    // Nothing typed in it yet: the empty label is not an error to report.
+    public function testAnEntryJustAddedIsNotReportedAsInvalid(): void
+    {
+        [$component] = $this->makeItemsComponent([['label' => 'One', 'url' => 'ok']]);
+        $component->formValues['items'][1] = ['label' => '', 'url' => ''];
+
+        $component->save();
+
+        $this->assertCount(0, $this->itemErrors($component, 1, 'label'));
+    }
+
+    /**
+     * @param list<array<string, string>> $items
+     *
+     * @return array{0: BlockComponent, 1: Block}
+     */
+    private function makeItemsComponent(array $items): array
+    {
+        [$component, $block] = $this->makeSavingComponent(withItems: true);
+        $component->formValues = ['text' => 'Title', 'items' => $items];
+        $block->setDraftData($component->formValues);
+
+        return [$component, $block];
+    }
+
+    /** @return list<string> */
+    private function itemErrors(BlockComponent $component, int $index, string $field): array
+    {
+        $errors = [];
+        foreach ($component->getFormView()['items'][$index][$field]->vars['errors'] as $error) {
+            $errors[] = $error->getMessage();
+        }
+
+        return $errors;
+    }
+
     /** @return list<string> */
     private function errorsOn(BlockComponent $component, string $field): array
     {
@@ -492,6 +598,7 @@ final class BlockComponentTest extends TestCase
         ?BlockRendererInterface $renderer = null,
         bool $hotReload = true,
         bool $withDependent = false,
+        bool $withItems = false,
     ): array {
         $area = new ContentArea();
         $section = new Section();
@@ -541,9 +648,26 @@ final class BlockComponentTest extends TestCase
         if ($withType) {
             $builder->add('type', TextType::class);
         }
-        $form = $builder->getForm();
+        if ($withItems) {
+            $entry = new class () extends AbstractType {
+                public function buildForm(FormBuilderInterface $builder, array $options): void
+                {
+                    $builder
+                        ->add('label', TextType::class, ['constraints' => [new NotBlank()]])
+                        ->add('url', TextType::class, ['constraints' => [new Regex('/^(?!bad)/')]]);
+                }
+            };
+            $builder->add('items', CollectionType::class, [
+                'entry_type' => $entry::class,
+                'allow_add' => true,
+                'allow_delete' => true,
+            ]);
+        }
         $factory = $this->createMock(FormFactoryInterface::class);
-        $factory->method('create')->willReturn($form);
+        // A new form each time, filled from the draft, as the real one is.
+        $factory->method('create')->willReturnCallback(
+            static fn (string $type, mixed $data): FormInterface => $builder->getForm()->setData($data),
+        );
 
         $dependents = null;
         if ($withDependent) {

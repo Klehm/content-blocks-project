@@ -23,7 +23,10 @@ export default class extends Controller {
         // is re-applied after each render and follows moves made here.
         this._connected = true;
         this._state();
-        this._onRender = () => this._applyCollapsed();
+        this._onRender = () => {
+            this._openInvalid();
+            this._applyCollapsed();
+        };
         this._onClick = (event) => this._forgetDeleted(event);
         this._list().addEventListener('click', this._onClick);
         this._component()?.then((component) => {
@@ -114,6 +117,16 @@ export default class extends Controller {
         this._collapsed ??= this._items().map((item) => item.classList.contains(COLLAPSED));
         while (this._collapsed.length < this._items().length) this._collapsed.push(false);
         return this._collapsed;
+    }
+
+    /** Unfolds an entry when an error appears in it; the editor may refold. */
+    _openInvalid() {
+        const state = this._state();
+        const invalid = this._items().map((item) => item.querySelector('.cb-form-errors') !== null);
+        invalid.forEach((isInvalid, index) => {
+            if (isInvalid && !this._invalid?.[index]) state[index] = false;
+        });
+        this._invalid = invalid;
     }
 
     _applyCollapsed() {

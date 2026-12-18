@@ -269,5 +269,26 @@ describe('cb-collection-sort', () => {
             expect(folded(element)).toEqual([true, true]);
             controller.disconnect();
         });
+
+        it('unfolds an entry when an error appears in it, once', async () => {
+            const { controller, element } = setup({ count: 2, collapsed: [true, true] });
+            const hooks = {};
+            __setMockComponent({ action: vi.fn(), on: (name, cb) => { hooks[name] = cb; }, off: vi.fn() });
+            controller.connect();
+            await Promise.resolve();
+            await Promise.resolve();
+
+            const second = element.querySelectorAll('.cb-form-collection__item')[1];
+            second.querySelector('.cb-form-collection__item-body')
+                .insertAdjacentHTML('beforeend', '<ul class="cb-form-errors"><li>Invalid</li></ul>');
+            hooks['render:finished']();
+            expect(folded(element)).toEqual([true, false]);
+
+            // Refolded by the editor: the same error does not reopen it.
+            controller.toggle({ currentTarget: fold(second) });
+            hooks['render:finished']();
+            expect(folded(element)).toEqual([true, true]);
+            controller.disconnect();
+        });
     });
 });
