@@ -19,6 +19,7 @@ use ContentBlocks\Rendering\RenderContext;
 use ContentBlocks\Security\AccessCheckerInterface;
 use ContentBlocks\Security\ContentBlocksAccessDeniedException;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Form\ClearableErrorsInterface;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -186,7 +187,7 @@ final class BlockComponent
 
         $propertyAccessor->setValue($this->formValues, $propertyPath, $reordered);
 
-        $this->persistDraft();
+        $this->persistDraft($propertyPath);
     }
 
     /**
@@ -224,15 +225,17 @@ final class BlockComponent
      * gone or the form fails validation, which re-renders with errors.
      *
      * @see docs/internals/forms.md#the-block-form-is-the-whitelist
+     *
+     * @param string|null $reordered path of the collection just reordered
      */
-    private function persistDraft(): void
+    private function persistDraft(?string $reordered = null): void
     {
         $blockType = $this->getBlockType();
         if (!$blockType) {
             return;
         }
 
-        $data = $this->validData();
+        $data = $this->validData($reordered);
         if ($data === null) {
             return;
         }
@@ -307,14 +310,20 @@ final class BlockComponent
 
     /**
      * The submitted data, an invalid field kept at its stored value; null when
-     * nothing valid changed. Errors show on the fields the editor touched.
+     * nothing valid changed. Errors show where they hold an edit back.
      *
      * @see docs/internals/forms.md#an-invalid-field-does-not-hold-the-others
      *
      * @return array<string, mixed>|null
      */
-    private function validData(): ?array
+    private function validData(?string $reordered = null): ?array
     {
+        // A batch saves twice on one component: the view built below is null
+        // after an invalid save, so Live would submit the same form again.
+        if ($this->form?->isSubmitted()) {
+            $this->resetForm(true);
+        }
+
         // Validating everything resets the list of touched fields.
         $touched = $this->validatedFields;
         try {
@@ -348,12 +357,58 @@ final class BlockComponent
         $whole = \count($form->getErrors()) === 0;
 
         foreach ($form as $name => $child) {
-            $this->clearErrorsForNonValidatedFields($child, $form->getName() . '.' . $name);
+            $path = $form->getName() . '.' . $name;
+            if ($this->holdsAnEdit($path)) {
+                continue;
+            }
+            $stored = \is_array($initial[$name] ?? null) ? $initial[$name] : [];
+            if ($this->isCollection($child)
+                && ($reordered === "[$name]" || \count($child) !== \count($stored))) {
+                $this->clearBlankFieldErrors($child);
+            } else {
+                $this->clearErrorsForNonValidatedFields($child, $path);
+            }
         }
         // Built before the errors were cleared: build it again.
         $this->formView = null;
 
         return $whole && $data != $initial ? $data : null;
+    }
+
+    /** Whether the editor touched this field, or one inside it. */
+    private function holdsAnEdit(string $path): bool
+    {
+        foreach ($this->validatedFields as $touched) {
+            if ($touched === $path || str_starts_with($touched, $path . '.')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param FormInterface<mixed> $form */
+    private function isCollection(FormInterface $form): bool
+    {
+        return $form->getConfig()->hasOption('entry_type');
+    }
+
+    /**
+     * An entry just added is not filled in yet: its empty fields are not
+     * reported until the editor types in the collection.
+     *
+     * @param FormInterface<mixed> $form
+     */
+    private function clearBlankFieldErrors(FormInterface $form): void
+    {
+        if (!$form->getConfig()->getCompound()
+            && $form instanceof ClearableErrorsInterface
+            && \in_array($form->getViewData(), ['', null, []], true)) {
+            $form->clearErrors();
+        }
+        foreach ($form as $child) {
+            $this->clearBlankFieldErrors($child);
+        }
     }
 
     /**

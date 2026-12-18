@@ -44,8 +44,23 @@ text, a field the editor had not touched yet.
   error.
 
 The granularity is the top-level field: one invalid entry in a collection keeps
-the whole collection at its stored value until it is fixed. The editor sees the
-error on the entry they touched, and their input stays in the form.
+the whole collection at its stored value until it is fixed. Their input stays in
+the form.
+
+That granularity is why "errors where the editor has been" has an exception:
+**an error that holds an edit is shown, touched or not.** A button whose link
+was refused long ago kept its group from saving: a new label was dropped, every
+request answered 200, and nothing said why. So when a touched field sits inside
+an invalid top-level field, all the errors of that field stay. The same goes for
+a collection whose entries were added, removed, duplicated or reordered, which
+touches no field; there, empty fields stay quiet, since an entry just added is
+not filled in yet. `cb-collection-sort` unfolds an entry when an error appears
+in it.
+
+`validData()` also resets a form already submitted. Live batches the actions
+queued behind a slow request and runs them on one component; it resets the form
+between two submits only when a form view exists, and the view is null after an
+invalid save (see above). The second save then threw `AlreadySubmittedException`.
 
 ### Why the block form disables form-level CSRF
 

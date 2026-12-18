@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **An invalid field no longer loses the edits around it silently.** A
+  collection is saved whole, so one entry with a refused value (a link whose
+  page is gone, a choice removed from the config) held every edit in it, and
+  no error was shown because that field was not the one being edited. The
+  error now shows as soon as it holds an edit, a removal, a duplicate or a
+  reorder, and its entry unfolds.
+- **Fast edits of a block with an invalid field no longer answer 500.** Two
+  saves queued behind a slow one are sent as one batch, which failed with
+  `A form can only be submitted once`.
+
 ## [1.9.0] - 2026-12-17
 
 No migration. A host with a `controllers.json` written by hand adds
